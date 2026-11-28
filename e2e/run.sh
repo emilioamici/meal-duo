@@ -16,3 +16,4 @@ export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
 node e2e/share.e2e.cjs
 node e2e/responsive.e2e.cjs
 node e2e/reminders.e2e.cjs
+node e2e/whatsnew.e2e.cjs

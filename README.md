@@ -164,6 +164,11 @@ Con lo scope `drive.file` Drive nega l'accesso (`404`) ai file creati da altri *
 
 ---
 
+### Versioni e «Novità»
+La versione dell'app è `1.0.N` (in `package.json`; compare in fondo alle Impostazioni). **Ogni PR che si pubblica aumenta N di uno** (ora 1.0.29 → la prossima 1.0.30, …) e aggiunge in cima a `src/data/releases.ts` una voce con **cosa è cambiato per chi usa l'app**, in italiano e in inglese. Si passa a 2.0.0 solo quando lo decide il proprietario.
+
+Dopo il deploy, alla prima apertura l'app mostra una volta sola il foglio «Novità dell'aggiornamento» (le versioni saltate, al massimo 5); da *Impostazioni → Novità* si rivede la cronologia. Una prima installazione senza dati non mostra nulla (la versione si ricorda e basta). Controlli automatici: i test verificano che `package.json` e la prima voce di `releases.ts` coincidano e che le voci siano complete e ordinate; il workflow *Versione aumentata* (`scripts/check-version-bump.mjs`) fa fallire una PR che non aumenta la versione rispetto a `main`.
+
 ### Promemoria dei pasti
 In *Impostazioni → Promemoria pasti*: una notifica «è ora di Pranzo» (con gli alimenti del tuo piano) **a un orario** (per pasto, con i giorni scelti) oppure **a un evento**, tramite un indirizzo personale che un'automazione dell'app Comandi dell'iPhone può chiamare, come per Apple Wallet in MoneyDuo. Le notifiche le invia il Worker, quindi arrivano anche con l'app chiusa. **Richiede di aggiungere il cron a `wrangler.toml` e ripubblicare il Worker**: istruzioni, sicurezza e limiti in `worker/README.md`.
 

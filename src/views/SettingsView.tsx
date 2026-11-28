@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { APP_VERSION } from '../lib/version'
 import { AlarmClock, Bell, ChevronDown, Cloud, Database, FileJson, Palette, Plus, Search, ShieldCheck, Trash2, Users, Utensils } from 'lucide-react'
 import { Accordion, ConfirmButton, PageHeader, Sheet } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
@@ -32,7 +33,7 @@ export function SettingsView() {
   useLang()
   const [, refresh] = useState(0) // il riepilogo di Aspetto legge tema e lingua dal dispositivo: si ridisegna a ogni cambio
   const { db, members, sync, prefs } = useStore()
-  const { setMemberId } = useUi()
+  const { setMemberId, setWhatsNew } = useUi()
   const member = useActiveMember()
   const foods = liveFoods(db)
   const lp = getLangPref()
@@ -78,6 +79,11 @@ export function SettingsView() {
         <Accordion id="data" title={t('Backup e dati')} icon={<Database size={20} />} summary={t('{a} alimenti · {b} membri', { a: foods.length, b: members.length })}>
           <DataSection />
         </Accordion>
+
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-muted lg:col-span-2" data-testid="app-version">
+          <span>Meal Duo v{APP_VERSION}</span>
+          <button type="button" className="font-semibold text-brand" onClick={() => setWhatsNew('all')}>{t('Novità')}</button>
+        </p>
 
         <p className="flex gap-2 px-1 pb-4 text-xs text-muted lg:col-span-2"><ShieldCheck size={16} className="shrink-0" /><span>{t('I dati restano nel tuo Google Drive e su questo dispositivo. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')} · Meal Duo · <a className="font-semibold text-brand" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a></span></p>
       </div>

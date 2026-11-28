@@ -1,0 +1,55 @@
+/**
+ * End-to-end delle novità e della versione (Playwright, modalità demo locale).
+ */
+const { chromium, devices } = require('playwright')
+const { version } = require('../package.json')
+
+let failures = 0
+const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++ }
+
+async function open(browser, init = {}) {
+  const ctx = await browser.newContext({ ...devices['iPhone 14'], locale: 'it-IT', serviceWorkers: 'block' })
+  await ctx.addInitScript((kv) => { try { for (const [k, v] of Object.entries(kv)) if (localStorage.getItem('__seeded') === null) localStorage.setItem(k, v); localStorage.setItem('__seeded', '1') } catch {} }, init)
+  const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message))
+  await page.goto('http://localhost:4174/'); await page.waitForTimeout(800)
+  await page.getByText(/Prova senza account|without an account|demo/i).first().click(); await page.waitForTimeout(1000)
+  return { ctx, page, errs }
+}
+const seen = (page) => page.evaluate(() => localStorage.getItem('mealduo:seenVersion'))
+
+;(async () => {
+  const browser = await chromium.launch()
+
+  // chi aveva visto la versione precedente vede le novità una sola volta
+  let a = await open(browser, { 'mealduo:seenVersion': '1.0.28' })
+  ok(await a.page.getByRole('dialog', { name: /Novità dell'aggiornamento/ }).count() === 1, 'dopo l\'aggiornamento compare «Novità dell\'aggiornamento»')
+  ok(await a.page.getByText(`Versione ${version}`).count() === 1, `mostra la versione ${version}`)
+  ok(await a.page.getByText(/Promemoria dei pasti/).count() > 0, 'e cosa è cambiato')
+  await a.page.getByRole('button', { name: 'Ho capito' }).click(); await a.page.waitForTimeout(700)
+  ok(await a.page.getByRole('dialog').count() === 0 && (await seen(a.page)) === version, 'chiuso: la versione è ricordata')
+  await a.page.reload(); await a.page.waitForTimeout(900)
+  await a.page.getByText('Prova senza account', { exact: false }).first().click().catch(() => {}); await a.page.waitForTimeout(800)
+  ok(await a.page.getByRole('dialog').count() === 0, 'riaprendo l\'app non compare più')
+
+  // versione e cronologia dalle Impostazioni
+  await a.page.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await a.page.waitForTimeout(500)
+  ok((await a.page.getByTestId('app-version').innerText()).includes(`v${version}`), 'in fondo alle Impostazioni c\'è il numero di versione')
+  await a.page.getByTestId('app-version').getByRole('button', { name: 'Novità' }).click(); await a.page.waitForTimeout(600)
+  ok(await a.page.getByRole('dialog', { name: 'Novità' }).count() === 1 && await a.page.getByText(`Versione ${version}`).count() === 1, '«Novità» riapre la cronologia')
+  ok(a.errs.length === 0, 'nessun errore di pagina')
+  await a.ctx.close()
+
+  // prima installazione, senza dati: niente da raccontare
+  const b = await open(browser)
+  ok(await b.page.getByRole('dialog').count() === 0 && (await seen(b.page)) === version, 'prima installazione: nessun foglio, la versione viene solo ricordata')
+  await b.ctx.close()
+
+  // inglese
+  const c = await open(browser, { 'mealduo:seenVersion': '1.0.28', 'mealduo:lang': 'en' })
+  ok(await c.page.getByRole('dialog', { name: /What's new in this update/ }).count() === 1 && await c.page.getByText(/Meal reminders/).count() > 0, 'in inglese testi e novità sono in inglese')
+  await c.ctx.close()
+
+  await browser.close()
+  if (failures) { console.log(`\n${failures} controlli falliti`); process.exit(1) }
+  console.log('\ntutto ok')
+})().catch((e) => { console.error(e); process.exit(1) })

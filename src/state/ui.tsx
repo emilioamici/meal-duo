@@ -23,6 +23,9 @@ interface Ui {
   connectOpen: boolean
   setConnectOpen: (o: boolean) => void
   celebrate: (x: number, y: number, label: string) => void
+  /** foglio «Novità»: `new` = quelle dell'aggiornamento, `all` = tutta la cronologia (da Impostazioni) */
+  whatsNew: 'new' | 'all' | null
+  setWhatsNew: (w: 'new' | 'all' | null) => void
 }
 
 const Ctx = createContext<Ui | null>(null)
@@ -47,6 +50,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [filters, setFilters] = usePersisted<ShoppingFilters>('mealduo:filters', { excludedMemberIds: [], excludedDays: [] })
   const [grouped, setGrouped] = usePersisted<boolean>('mealduo:grouped', false)
   const [toast, setToast] = useState<string | null>(null)
+  const [whatsNew, setWhatsNew] = useState<'new' | 'all' | null>(null)
   const [celebration, setCelebration] = useState<CelebrationEvent | null>(null)
   // dopo il ritorno dal login con il Worker (redirect) si riapre da solo il flusso di collegamento
   const [connectOpen, setConnectOpen] = useState<boolean>(() => {
@@ -70,7 +74,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [celebration])
 
-  const value = useMemo<Ui>(() => ({ tab, setTab, memberId, setMemberId, day, setDay, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen }),
-    [tab, memberId, setMemberId, day, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen])
+  const value = useMemo<Ui>(() => ({ tab, setTab, memberId, setMemberId, day, setDay, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
+    [tab, memberId, setMemberId, day, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
