@@ -100,7 +100,7 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     const base = toBase(n, cleanUnit(unit))
     const picked = foodId ? foodById(db, foodId) : undefined
     commit((d) => {
-      const r = picked && normalizeName(picked.name) === normalizeName(name) ? { db: d, food: picked } : ensureFood(d, name, cleanUnit(unit))
+      const r = picked && normalizeName(picked.name) === normalizeName(name) ? { db: d, food: picked } : ensureFood(d, name, cleanUnit(unit), undefined, { exact: true })
       const cur = pantryList(r.db).find((e) => e.foodId === r.food.id && e.unit === base.unit)?.quantity ?? 0
       return setPantryQuantity(r.db, r.food.id, base.unit, cur + base.quantity)
     })

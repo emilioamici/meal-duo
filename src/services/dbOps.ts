@@ -4,7 +4,7 @@ import type {
 } from '../types'
 import { DAY_INDEXES } from '../types'
 import { nowIso, uid } from '../lib/ids'
-import { capitalize, findCanonical, guessCategory, normalizeName } from '../lib/foodMatch'
+import { capitalize, findCanonical, findExact, guessCategory, normalizeName } from '../lib/foodMatch'
 import { cleanUnit } from '../lib/units'
 import { getActor } from '../lib/actor'
 import { dateOfDay, mealKey, pantryStock, planConsumption, stockKey } from './pantry'
@@ -62,8 +62,10 @@ export function ensureFood(
   name: string,
   unit: string,
   category?: FoodCategory,
+  /** `exact`: abbina solo un nome identico (inserimento a mano); altrimenti anche plurali, ordine delle parole, typo e nomi contenuti (import) */
+  opts: { exact?: boolean } = {},
 ): { db: AppDatabase; food: FoodCatalogItem; created: boolean } {
-  const existing = findCanonical(db.foodCatalog, name)
+  const existing = opts.exact ? findExact(db.foodCatalog, name) : findCanonical(db.foodCatalog, name)
   if (existing) return { db, food: existing, created: false }
   const at = nowIso()
   const food: FoodCatalogItem = {

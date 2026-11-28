@@ -164,6 +164,9 @@ Con lo scope `drive.file` Drive nega l'accesso (`404`) ai file creati da altri *
 
 ---
 
+### Promemoria dei pasti
+In *Impostazioni → Promemoria pasti*: una notifica «è ora di Pranzo» (con gli alimenti del tuo piano) **a un orario** (per pasto, con i giorni scelti) oppure **a un evento**, tramite un indirizzo personale che un'automazione dell'app Comandi dell'iPhone può chiamare, come per Apple Wallet in MoneyDuo. Le notifiche le invia il Worker, quindi arrivano anche con l'app chiusa. **Richiede di aggiungere il cron a `wrangler.toml` e ripubblicare il Worker**: istruzioni, sicurezza e limiti in `worker/README.md`.
+
 ### Telefono, tablet e PC
 Il layout si adatta alla larghezza (breakpoint Tailwind `md` = 768 px, `lg` = 1024 px, `xl` = 1280 px):
 
@@ -270,6 +273,7 @@ Formato (`meal-duo-plan` v1):
 - `days` può essere un array (`day`: «Lunedì», «lun», «monday»…) oppure un oggetto indicizzato per nome del giorno. I giorni mancanti restano vuoti.
 - `quantity`: numero > 0 (accetta anche `"1,5"`). `unit`: `g`, `kg`, `ml`, `l`, `pz`, `cucchiaio`… (se manca → `g` con avviso).
 - Gli errori indicano il percorso preciso (`days[2].meals[1].items[0]: …`).
+- **Inserimento a mano:** quello che scrivi è un alimento nuovo, a meno che tu non scelga un suggerimento o scriva un nome identico (o un sinonimo). «Caffè» non diventa «Caffè e latte di avena» solo perché ne contiene le parole. L'abbinamento furbo qui sotto vale solo per l'import.
 - **Normalizzazione dei nomi:** l'import associa i nomi al catalogo solo quando la corrispondenza è inequivocabile (stesso nome, plurale/singolare, ordine delle parole, alias, typo di 1 lettera, o un solo alimento che contiene tutte le parole). «Pollo» con due alimenti «Petto di pollo» e «Cosce di pollo» è ambiguo → viene creato come nuovo; l'anteprima mostra sempre cosa verrà associato o creato, e **Impostazioni → Catalogo alimenti** permette di unire i duplicati in un secondo momento.
 
 ---
