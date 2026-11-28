@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { findCanonical, findDuplicatePairs, guessCategory, normalizeName, searchFoods } from './foodMatch'
+import { findCanonical, findDuplicatePairs, findExact, guessCategory, normalizeName, searchFoods } from './foodMatch'
 import type { FoodCatalogItem } from '../types'
 import { fixtureDb } from '../test-helpers'
-import { keepBoth } from '../services/dbOps'
+import { ensureFood, keepBoth } from '../services/dbOps'
 import { parseDb } from '../services/dbSchema'
 import { mergeDatabases } from '../services/merge'
 
@@ -83,5 +83,28 @@ describe('«sono diversi: tieni entrambi»', () => {
     const db = keepBoth({ ...fixtureDb(), foodCatalog: foods() }, 'f1', 'f0')
     expect(findDuplicatePairs(parseDb(JSON.parse(JSON.stringify(db))).foodCatalog).map(([a]) => a.name)).toEqual(['Riso'])
     expect(findDuplicatePairs(mergeDatabases(db, { ...db, foodCatalog: foods() }).foodCatalog)).toHaveLength(1)
+  })
+})
+
+describe('inserimento a mano: un nome nuovo resta nuovo', () => {
+  const mk = (): FoodCatalogItem[] => [
+    { id: 'c1', name: 'Caffè e latte di avena', unit: 'ml', category: 'Latticini e uova', updatedAt: '' },
+    { id: 'c2', name: 'Petto di pollo', unit: 'g', category: 'Carne e pesce', updatedAt: '', aliases: ['pollo arrosto'] },
+  ]
+  it('findExact: solo nome o sinonimo identici (maiuscole e accenti non contano)', () => {
+    expect(findExact(mk(), 'caffe e LATTE di avena')?.id).toBe('c1')
+    expect(findExact(mk(), 'Pollo arrosto')?.id).toBe('c2')
+    expect(findExact(mk(), 'Caffè')).toBeUndefined()          // contenuto in un altro nome: non basta
+    expect(findExact(mk(), 'Pollo')).toBeUndefined()
+    expect(findExact(mk(), 'Latte di avena caffè e')).toBeUndefined() // stessi token in altro ordine: per l'import sì, a mano no
+  })
+  it('ensureFood a mano crea «Caffè» invece di riusare «Caffè e latte di avena»; l\'import continua ad abbinare', () => {
+    const db = { ...fixtureDb(), foodCatalog: mk() }
+    const manual = ensureFood(db, 'Caffè', 'ml', undefined, { exact: true })
+    expect(manual.created).toBe(true); expect(manual.food.name).toBe('Caffè'); expect(manual.db.foodCatalog).toHaveLength(3)
+    const same = ensureFood(manual.db, 'caffè', 'ml', undefined, { exact: true })
+    expect(same.created).toBe(false); expect(same.food.id).toBe(manual.food.id)           // il secondo «caffè» riusa quello appena creato
+    expect(ensureFood(db, 'Caffè e latte di avena', 'ml', undefined, { exact: true }).created).toBe(false)
+    expect(ensureFood({ ...db, foodCatalog: [mk()[1]] }, 'Pollo', 'g').food.id).toBe('c2')  // import: «Pollo» → unico «Petto di pollo»
   })
 })

@@ -49,7 +49,7 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
     const picked = foodId ? foodById(db, foodId) : undefined
     const reuse = picked && normalizeName(picked.name) === normalizeName(name)
     commit((d) => {
-      const r = reuse ? { db: d, food: picked } : ensureFood(d, name, u)
+      const r = reuse ? { db: d, food: picked } : ensureFood(d, name, u, undefined, { exact: true })
       return upsertItem(r.db, memberId, day, targetMeal, { id: item?.id ?? uid('it'), foodId: r.food.id, quantity: qn, unit: u })
     })
     showToast(item ? t('Alimento aggiornato') : t('Alimento aggiunto'))

@@ -117,6 +117,17 @@ export function findCanonical(catalog: FoodCatalogItem[], name: string): FoodCat
   return undefined
 }
 
+/**
+ * Solo il nome (o un sinonimo) identico, dopo la normalizzazione (maiuscole, accenni, punteggiatura). Si usa quando l'utente scrive
+ * un alimento a mano: se non sceglie un suggerimento, quello che ha scritto è un alimento nuovo, anche se contiene le parole di un
+ * altro («Caffè» non è «Caffè e latte di avena»). L'abbinamento furbo di findCanonical serve all'import, dove nessuno sceglie.
+ */
+export function findExact(catalog: FoodCatalogItem[], name: string): FoodCatalogItem | undefined {
+  const nq = normalizeName(name)
+  if (!nq) return undefined
+  return catalog.filter((f) => !f.deleted).find((f) => candidateNames(f).some((n) => normalizeName(n) === nq))
+}
+
 /** Coppie di alimenti probabilmente duplicati (per la funzione "Unisci duplicati"). */
 export function findDuplicatePairs(catalog: FoodCatalogItem[]): [FoodCatalogItem, FoodCatalogItem][] {
   const live = catalog.filter((f) => !f.deleted)

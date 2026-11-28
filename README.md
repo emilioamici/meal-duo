@@ -270,6 +270,7 @@ Formato (`meal-duo-plan` v1):
 - `days` può essere un array (`day`: «Lunedì», «lun», «monday»…) oppure un oggetto indicizzato per nome del giorno. I giorni mancanti restano vuoti.
 - `quantity`: numero > 0 (accetta anche `"1,5"`). `unit`: `g`, `kg`, `ml`, `l`, `pz`, `cucchiaio`… (se manca → `g` con avviso).
 - Gli errori indicano il percorso preciso (`days[2].meals[1].items[0]: …`).
+- **Inserimento a mano:** quello che scrivi è un alimento nuovo, a meno che tu non scelga un suggerimento o scriva un nome identico (o un sinonimo). «Caffè» non diventa «Caffè e latte di avena» solo perché ne contiene le parole. L'abbinamento furbo qui sotto vale solo per l'import.
 - **Normalizzazione dei nomi:** l'import associa i nomi al catalogo solo quando la corrispondenza è inequivocabile (stesso nome, plurale/singolare, ordine delle parole, alias, typo di 1 lettera, o un solo alimento che contiene tutte le parole). «Pollo» con due alimenti «Petto di pollo» e «Cosce di pollo» è ambiguo → viene creato come nuovo; l'anteprima mostra sempre cosa verrà associato o creato, e **Impostazioni → Catalogo alimenti** permette di unire i duplicati in un secondo momento.
 
 ---
