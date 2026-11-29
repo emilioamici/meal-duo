@@ -9,6 +9,7 @@ import { ShoppingView } from './views/ShoppingView'
 import { SettingsView } from './views/SettingsView'
 import { OverlayCtx } from './state/overlay'
 import { ConnectSheet } from './components/ConnectSheet'
+import { WhatsNew } from './components/WhatsNew'
 import { IdentityGuard } from './components/IdentityGuard'
 import { NotificationCenter, NotificationToast } from './components/Notifications'
 import { useLang } from './i18n'
@@ -72,6 +73,7 @@ function AppShell() {
           <NotificationToast />
           <NotificationCenter />
           <ConnectSheet />
+          <WhatsNew />
           <IdentityGuard />
         </div>
       </div>

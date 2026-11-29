@@ -1,0 +1,14 @@
+/** Versione dell'app (1.0.N, da package.json) e confronto tra versioni. */
+export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'
+
+const parts = (v: string): number[] => v.split('.').map((x) => Number.parseInt(x, 10) || 0)
+
+/** <0 se a è più vecchia di b, 0 se uguali, >0 se più nuova. */
+export function compareVersions(a: string, b: string): number {
+  const x = parts(a), y = parts(b)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0)
+    if (d) return d
+  }
+  return 0
+}

@@ -487,4 +487,9 @@ export const EN: Record<string, string> = {
   "Promemoria pasti": "Meal reminders",
   "A un orario o a un evento (automazione iPhone)": "At a set time or on an event (iPhone automation)",
   "Ogni giorno": "Every day",
+  "Novità": "What's new",
+  "Novità dell'aggiornamento": "What's new in this update",
+  "Ho capito": "Got it",
+  "Versione {v}": "Version {v}",
+  "in uso": "current",
 }
