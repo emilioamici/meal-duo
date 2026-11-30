@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.35',
+    date: '2026-12-01',
+    title: { it: 'Spesa: i già presi in fondo', en: 'Shopping: done items at the bottom' },
+    items: [
+      { it: 'Nella lista della spesa gli articoli già spuntati o già coperti dalla dispensa passano in fondo, in una scheda «Già presi o in dispensa»; in alto restano solo quelli da comprare.', en: 'In the shopping list, items already ticked or already covered by the pantry move to the bottom, in a “Got or already in the pantry” card; only what you still need to buy stays on top.' },
+    ],
+  },
+  {
     version: '1.0.34',
     date: '2026-12-01',
     title: { it: 'Oggi come le transazioni', en: 'Today like the transactions' },
