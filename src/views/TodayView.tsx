@@ -111,10 +111,9 @@ export function TodayView() {
                     return (
                       <motion.li key={it.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
                         <ListRow label={t('Rimuovi {name}', { name })} onDelete={() => commit((d) => removeItem(d, member.id, day, it.id, weekStart))}>
-                          <button className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-line/30 active:bg-line/50 ${isDone(meal.id) ? 'opacity-60' : ''}`} onClick={() => setItemSheet({ mealId: meal.id, item: it })}>
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-base font-bold uppercase text-brand" aria-hidden>{name.charAt(0)}</span>
-                            <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{name}</span></span>
-                            <span className="shrink-0 font-bold tabular-nums">{formatQuantity(it.quantity, it.unit)}</span>
+                          <button className={`flex w-full items-center gap-3 px-4 py-2 text-left transition hover:bg-line/30 active:bg-line/50 ${isDone(meal.id) ? 'opacity-60' : ''}`} onClick={() => setItemSheet({ mealId: meal.id, item: it })}>
+                            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{name}</span></span>
+                            <span className="shrink-0 text-sm font-bold tabular-nums">{formatQuantity(it.quantity, it.unit)}</span>
                           </button>
                         </ListRow>
                       </motion.li>
@@ -122,7 +121,7 @@ export function TodayView() {
                   })}
                 </AnimatePresence>
                 <li>
-                  <button className="flex w-full items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-brand hover:bg-line/30 active:bg-line/50" aria-label={t('Aggiungi alimento a {name}', { name: meal.name })} onClick={() => setItemSheet({ mealId: meal.id })}><Plus size={16} strokeWidth={2.4} />{t('Aggiungi alimento')}</button>
+                  <button className="flex w-full items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-brand hover:bg-line/30 active:bg-line/50" aria-label={t('Aggiungi alimento a {name}', { name: meal.name })} onClick={() => setItemSheet({ mealId: meal.id })}><Plus size={16} strokeWidth={2.4} />{t('Aggiungi alimento')}</button>
                 </li>
               </ul>
             </motion.section>

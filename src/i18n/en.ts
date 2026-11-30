@@ -562,4 +562,5 @@ export const EN: Record<string, string> = {
   "Storico": "History",
   "Dopo la data di fine": "After the end date",
   "Cosa ho mangiato · report Excel": "What I ate · Excel report",
+  "Già presi o in dispensa": "Got or already in the pantry",
 }

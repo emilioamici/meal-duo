@@ -29,7 +29,36 @@ export function ShoppingView() {
   const extras = liveExtras(db)
   const progress = shoppingProgress(db, lines)
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
-  const sections = grouped ? groupByCategory(lines) : [{ category: '', lines }]
+  // da comprare in alto; già prese o già coperte dalla dispensa in fondo, come gli articoli da ripristinare
+  const settled = (l: ShoppingLine) => l.checked || l.inPantry >= l.total
+  const active = lines.filter((l) => !settled(l))
+  const done = lines.filter(settled)
+  const sections = (grouped ? groupByCategory(active) : [{ category: '', lines: active }]).filter((x) => x.lines.length > 0)
+
+  const renderLine = (l: ShoppingLine) => (
+                  <motion.li key={l.key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
+                    <ListRow label={t('Rimuovi {name}', { name: l.name })} onDelete={() => commit((d) => hideLine(d, l.key))}>
+                      <div className={`flex items-center gap-3 px-4 py-3 ${l.checked ? 'opacity-60' : ''}`}>
+                        <CheckBubble checked={l.checked} label={t(l.checked ? '{name}: da comprare' : '{name}: preso', { name: l.name })} onClick={(e) => onToggleLine(e, l)} />
+                        <span className="min-w-0 flex-1">
+                          <span className={`block truncate font-semibold ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
+                          <span className="block truncate text-xs text-muted">{[t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].filter(Boolean).join(' · ')}</span>
+                          {l.perMember.length > 1 && (
+                            <span className="mt-0.5 flex flex-wrap gap-1">
+                              {l.perMember.map((p) => <span key={p.memberId} className="inline-block rounded-full bg-line/70 px-2 py-0.5 text-[10px] font-medium text-muted">{memberMap.get(p.memberId)?.name ?? '?'} {formatCompact(p.quantity, l.unit)}</span>)}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex shrink-0 items-baseline gap-1">
+                          <input className="w-16 rounded-lg border-b border-dashed border-line bg-transparent px-1 text-right font-bold tabular-nums focus:border-brand focus:bg-bg focus:outline-none" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
+                            onFocus={(e) => e.currentTarget.select()}
+                            onChange={(e) => setDrafts((d) => ({ ...d, [l.key]: e.target.value }))} onBlur={() => onQtyBlur(l)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+                          <span className="text-xs font-semibold text-muted">{l.unit}</span>
+                        </span>
+                      </div>
+                    </ListRow>
+                  </motion.li>
+  )
 
   const toggleMember = (id: string) => setFilters({ ...filters, excludedMemberIds: filters.excludedMemberIds.includes(id) ? filters.excludedMemberIds.filter((x) => x !== id) : [...filters.excludedMemberIds, id] })
   const toggleDay = (d: DayIndex) => setFilters({ ...filters, excludedDays: filters.excludedDays.includes(d) ? filters.excludedDays.filter((x) => x !== d) : [...filters.excludedDays, d] })
@@ -137,30 +166,7 @@ export function ShoppingView() {
             <ul className="divide-y divide-line/50">
               {/* una riga eliminata esce scorrendo di lato */}
               <AnimatePresence initial={false}>
-                {s.lines.map((l) => (
-                  <motion.li key={l.key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
-                    <ListRow label={t('Rimuovi {name}', { name: l.name })} onDelete={() => commit((d) => hideLine(d, l.key))}>
-                      <div className={`flex items-center gap-3 px-4 py-3 ${l.checked ? 'opacity-60' : ''}`}>
-                        <CheckBubble checked={l.checked} label={t(l.checked ? '{name}: da comprare' : '{name}: preso', { name: l.name })} onClick={(e) => onToggleLine(e, l)} />
-                        <span className="min-w-0 flex-1">
-                          <span className={`block truncate font-semibold ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
-                          <span className="block truncate text-xs text-muted">{[t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].filter(Boolean).join(' · ')}</span>
-                          {l.perMember.length > 1 && (
-                            <span className="mt-0.5 flex flex-wrap gap-1">
-                              {l.perMember.map((p) => <span key={p.memberId} className="inline-block rounded-full bg-line/70 px-2 py-0.5 text-[10px] font-medium text-muted">{memberMap.get(p.memberId)?.name ?? '?'} {formatCompact(p.quantity, l.unit)}</span>)}
-                            </span>
-                          )}
-                        </span>
-                        <span className="flex shrink-0 items-baseline gap-1">
-                          <input className="w-16 rounded-lg border-b border-dashed border-line bg-transparent px-1 text-right font-bold tabular-nums focus:border-brand focus:bg-bg focus:outline-none" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
-                            onFocus={(e) => e.currentTarget.select()}
-                            onChange={(e) => setDrafts((d) => ({ ...d, [l.key]: e.target.value }))} onBlur={() => onQtyBlur(l)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
-                          <span className="text-xs font-semibold text-muted">{l.unit}</span>
-                        </span>
-                      </div>
-                    </ListRow>
-                  </motion.li>
-                ))}
+                {s.lines.map(renderLine)}
               </AnimatePresence>
             </ul>
           </section>
@@ -188,6 +194,20 @@ export function ShoppingView() {
                     </motion.li>
                   )
                 })}
+              </AnimatePresence>
+            </ul>
+          </section>
+        )}
+
+        {done.length > 0 && (
+          <section className="card overflow-hidden" data-testid="settled-lines">
+            <header className="flex justify-between border-b border-line/60 bg-line/20 px-4 py-2 text-xs font-semibold text-muted">
+              <span>{t('Già presi o in dispensa')}</span>
+              <span className="tabular-nums">{done.length}</span>
+            </header>
+            <ul className="divide-y divide-line/50">
+              <AnimatePresence initial={false}>
+                {done.map(renderLine)}
               </AnimatePresence>
             </ul>
           </section>
