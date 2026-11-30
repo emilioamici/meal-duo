@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.33',
+    date: '2026-12-01',
+    title: { it: 'Report Excel più facile da trovare', en: 'Excel report easier to find' },
+    items: [
+      { it: 'In «Settimana» c\'è il pulsante «Cosa ho mangiato · report Excel» che apre lo Storico con il download.', en: 'In “Week” there is a “What I ate · Excel report” button that opens the History with the download.' },
+      { it: 'Corretti i campi data (Dal/Al e data di fine), che su iPhone uscivano dalla scheda.', en: 'Fixed the date fields (From/To and end date), which spilled out of the card on iPhone.' },
+    ],
+  },
+  {
     version: '1.0.32',
     date: '2026-12-01',
     title: { it: 'Storico, report Excel e piani ricorrenti', en: 'History, Excel report and recurring plans' },

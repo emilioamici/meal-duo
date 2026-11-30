@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronRight, Copy } from 'lucide-react'
+import { ChevronRight, Copy, FileSpreadsheet } from 'lucide-react'
 import { PageHeader, Segmented } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
@@ -38,11 +38,12 @@ export function WeekView() {
 
       {view === 'history' ? (
         <>
-          <HistoryPanel memberId={member.id} weekStart={weekStart} />
           <ReportCard memberId={member.id} />
+          <HistoryPanel memberId={member.id} weekStart={weekStart} />
         </>
       ) : (
       <>
+      <button className="glass-btn mt-3 w-full" data-testid="open-report" onClick={() => setView('history')}><FileSpreadsheet size={16} />{t('Cosa ho mangiato · report Excel')}</button>
       <RecurrenceCard memberId={member.id} memberName={member.name} />
       {state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
       {state === 'ended' && <EndedNotice memberId={member.id} />}

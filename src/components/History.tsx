@@ -64,9 +64,9 @@ export function ReportCard({ memberId }: { memberId: string }) {
     <div className="card mt-3 space-y-3 p-4" data-testid="report-card">
       <div className="flex items-center gap-2"><FileSpreadsheet size={20} className="text-brand" /><p className="font-bold">{t('Report in Excel')}</p></div>
       <p className="text-sm text-muted">{t('Scarica quello che hai mangiato in un periodo, con i totali per alimento.')}</p>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs font-semibold text-muted">{t('Dal')}<input type="date" className="field mt-1" value={from} max={todayIso()} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="text-xs font-semibold text-muted">{t('Al')}<input type="date" className="field mt-1" value={to} max={todayIso()} onChange={(e) => setTo(e.target.value)} /></label>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+        <label className="min-w-0 text-xs font-semibold text-muted">{t('Dal')}<input type="date" className="field mt-1" value={from} max={todayIso()} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="min-w-0 text-xs font-semibold text-muted">{t('Al')}<input type="date" className="field mt-1" value={to} max={todayIso()} onChange={(e) => setTo(e.target.value)} /></label>
       </div>
       <select className="field" aria-label={t('Persone nel report')} value={who} onChange={(e) => setWho(e.target.value)}>
         {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}

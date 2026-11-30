@@ -38,7 +38,7 @@ const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++
   ok(await page.getByTestId('week-setup').count() === 0, 'si può copiare da una settimana già pianificata')
 
   // storico + report
-  await page.getByRole('button', { name: 'Storico' }).click(); await page.waitForTimeout(400)
+  await page.getByTestId('open-report').click(); await page.waitForTimeout(400)
   ok(await page.getByTestId('report-card').count() === 1, 'lo Storico ha il report Excel')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Scarica Excel' }).click()])
   const path = await dl.path(); const buf = fs.readFileSync(path)
