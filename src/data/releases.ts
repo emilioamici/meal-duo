@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.34',
+    date: '2026-12-01',
+    title: { it: 'Oggi come le transazioni', en: 'Today like the transactions' },
+    items: [
+      { it: 'In «Oggi» ogni pasto è una scheda con la barra del nome in alto, il tondo per segnarlo come completato e gli alimenti in righe con la quantità a destra.', en: 'In “Today” each meal is a card with the name bar on top, a round button to mark it done, and foods as rows with the quantity on the right.' },
+      { it: 'Scorri un alimento verso sinistra per eliminarlo; «Aggiungi alimento» è l\'ultima riga di ogni pasto.', en: 'Swipe a food left to delete it; “Add food” is the last row of each meal.' },
+    ],
+  },
+  {
     version: '1.0.33',
     date: '2026-12-01',
     title: { it: 'Report Excel più facile da trovare', en: 'Excel report easier to find' },
