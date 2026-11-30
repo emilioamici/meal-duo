@@ -96,6 +96,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
   .btn-danger { @apply text-exp; }
 
   .field { @apply w-full rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-muted/70 focus:border-brand focus:ring-2 focus:ring-brand/25; }
+  /* iOS Safari: il campo data vuoto sfora e collassa; lo si fissa a larghezza e altezza */
+  .field[type='date'] { @apply block min-w-0 max-w-full appearance-none text-left; width: 100%; min-height: 46px; box-sizing: border-box; }
+  .field[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
   .label { @apply mb-1.5 mt-4 block px-1 text-xs font-semibold uppercase tracking-wide text-muted; }
 
   .chip { @apply inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-sm font-medium text-ink transition active:scale-95; }
