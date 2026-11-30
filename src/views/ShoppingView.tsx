@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { AnimatePresence, motion, useAnimationControls, useMotionValue, useTransform } from 'framer-motion'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Plus, RotateCcw, ShoppingCart, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { PageHeader, Segmented, Sheet, ConfirmButton, EmptyCard, Avatar, Accordion } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
@@ -123,60 +123,68 @@ export function ShoppingView() {
             text={excludedCount > 0 ? t('I filtri attuali escludono tutti i piani: riattiva qualche membro o giorno.') : t('Aggiungi alimenti ai piani per generare la spesa.')} />
         )}
         {sections.map((s) => (
-          <div key={s.category || 'all'}>
-            {s.category && <h2 className="mb-2 mt-1 px-1 text-xs font-semibold uppercase tracking-wide text-muted">{t(s.category)}</h2>}
-            <ul className="space-y-2 md:grid md:grid-cols-2 md:items-start md:gap-2 md:space-y-0">
+          <section key={s.category || 'all'} className="card overflow-hidden">
+            <header className="flex justify-between border-b border-line/60 bg-line/20 px-4 py-2 text-xs font-semibold text-muted">
+              <span>{s.category ? t(s.category) : t('Articoli')}</span>
+              <span className="tabular-nums">{s.lines.filter((l) => !l.checked).length}/{s.lines.length}</span>
+            </header>
+            <ul className="divide-y divide-line/50">
+              {/* una riga eliminata esce scorrendo di lato */}
               <AnimatePresence initial={false}>
                 {s.lines.map((l) => (
-                  <motion.li key={l.key} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
-                    <SwipeRow label={t('Rimuovi {name}', { name: l.name })} onDelete={() => commit((d) => hideLine(d, l.key))}>
-                      <div className={`card flex items-start gap-3 p-3 ${l.checked ? 'opacity-60' : ''}`}>
-                        <CheckButton checked={l.checked} label={t(l.checked ? '{name}: da comprare' : '{name}: preso', { name: l.name })} onClick={(e) => onToggleLine(e, l)} />
-                        <div className="min-w-0 flex-1 pt-0.5">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className={`min-w-0 truncate font-semibold leading-tight ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
-                            <span className="flex shrink-0 items-baseline gap-1">
-                              <input className="w-[4.5rem] rounded-xl border border-line bg-bg px-2 py-1 text-right font-extrabold" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
-                                onPointerDown={(e) => e.stopPropagation()} onFocus={(e) => e.currentTarget.select()}
-                                onChange={(e) => setDrafts((d) => ({ ...d, [l.key]: e.target.value }))} onBlur={() => onQtyBlur(l)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
-                              <span className="text-sm font-semibold text-muted">{l.unit}</span>
+                  <motion.li key={l.key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
+                    <ListRow label={t('Rimuovi {name}', { name: l.name })} onDelete={() => commit((d) => hideLine(d, l.key))}>
+                      <div className={`flex items-center gap-3 px-4 py-3 ${l.checked ? 'opacity-60' : ''}`}>
+                        <CheckBubble checked={l.checked} label={t(l.checked ? '{name}: da comprare' : '{name}: preso', { name: l.name })} onClick={(e) => onToggleLine(e, l)} />
+                        <span className="min-w-0 flex-1">
+                          <span className={`block truncate font-semibold ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
+                          <span className="block truncate text-xs text-muted">{[t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].filter(Boolean).join(' · ')}</span>
+                          {l.perMember.length > 1 && (
+                            <span className="mt-0.5 flex flex-wrap gap-1">
+                              {l.perMember.map((p) => <span key={p.memberId} className="inline-block rounded-full bg-line/70 px-2 py-0.5 text-[10px] font-medium text-muted">{memberMap.get(p.memberId)?.name ?? '?'} {formatCompact(p.quantity, l.unit)}</span>)}
                             </span>
-                          </div>
-                          <p className="mt-0.5 text-xs text-muted">
-                            {[t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) }),
-                              ...(l.perMember.length > 1 ? l.perMember.map((p) => `${memberMap.get(p.memberId)?.name ?? '?'} ${formatCompact(p.quantity, l.unit)}`) : [])].filter(Boolean).join(' · ')}
-                          </p>
-                        </div>
+                          )}
+                        </span>
+                        <span className="flex shrink-0 items-baseline gap-1">
+                          <input className="w-16 rounded-lg border-b border-dashed border-line bg-transparent px-1 text-right font-bold tabular-nums focus:border-brand focus:bg-bg focus:outline-none" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
+                            onFocus={(e) => e.currentTarget.select()}
+                            onChange={(e) => setDrafts((d) => ({ ...d, [l.key]: e.target.value }))} onBlur={() => onQtyBlur(l)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+                          <span className="text-xs font-semibold text-muted">{l.unit}</span>
+                        </span>
                       </div>
-                    </SwipeRow>
+                    </ListRow>
                   </motion.li>
                 ))}
               </AnimatePresence>
             </ul>
-          </div>
+          </section>
         ))}
 
         {extras.length > 0 && (
-          <div>
-            <h2 className="mb-2 mt-1 px-1 text-xs font-semibold uppercase tracking-wide text-muted">{t('Extra')}</h2>
-            <ul className="space-y-2 md:grid md:grid-cols-2 md:items-start md:gap-2 md:space-y-0">
+          <section className="card overflow-hidden">
+            <header className="flex justify-between border-b border-line/60 bg-line/20 px-4 py-2 text-xs font-semibold text-muted">
+              <span>{t('Extra')}</span>
+              <span className="tabular-nums">{extras.filter((x) => !extraChecked(db, x)).length}/{extras.length}</span>
+            </header>
+            <ul className="divide-y divide-line/50">
               <AnimatePresence initial={false}>
                 {extras.map((x) => {
                   const done = extraChecked(db, x)
                   return (
-                    <motion.li key={x.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
-                      <SwipeRow label={t('Rimuovi {name}', { name: x.name })} onDelete={() => commit((d) => removeExtra(d, x.id))}>
-                        <div className={`card flex items-center gap-3 p-3 ${done ? 'opacity-60' : ''}`}>
-                          <CheckButton checked={done} label={t(done ? '{name}: da comprare' : '{name}: preso', { name: x.name })} onClick={(e) => onToggleExtra(e, x)} />
-                          <span className={`min-w-0 flex-1 truncate font-semibold ${done ? 'line-through' : ''}`}>{x.name}{x.quantity && <span className="ml-2 text-sm font-medium text-muted">{x.quantity}</span>}</span>
+                    <motion.li key={x.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
+                      <ListRow label={t('Rimuovi {name}', { name: x.name })} onDelete={() => commit((d) => removeExtra(d, x.id))}>
+                        <div className={`flex items-center gap-3 px-4 py-3 ${done ? 'opacity-60' : ''}`}>
+                          <CheckBubble checked={done} label={t(done ? '{name}: da comprare' : '{name}: preso', { name: x.name })} onClick={(e) => onToggleExtra(e, x)} />
+                          <span className={`min-w-0 flex-1 truncate font-semibold ${done ? 'line-through' : ''}`}>{x.name}</span>
+                          {x.quantity && <span className="shrink-0 text-sm font-semibold text-muted">{x.quantity}</span>}
                         </div>
-                      </SwipeRow>
+                      </ListRow>
                     </motion.li>
                   )
                 })}
               </AnimatePresence>
             </ul>
-          </div>
+          </section>
         )}
 
         {hiddenKeys.length > 0 && (
@@ -198,13 +206,13 @@ export function ShoppingView() {
   )
 }
 
-/** Pulsante «preso»: a riposo un carrello con un check in trasparenza, da spuntato il check pieno. */
-function CheckButton({ checked, label, onClick }: { checked: boolean; label: string; onClick: (e: React.MouseEvent) => void }) {
+/** «Preso»: un tondo come la categoria nelle Transazioni di Money Duo; a riposo un carrello con un check in trasparenza, da preso il check pieno. */
+function CheckBubble({ checked, label, onClick }: { checked: boolean; label: string; onClick: (e: React.MouseEvent) => void }) {
   return (
-    <motion.button whileTap={{ scale: 0.82 }} onClick={onClick} role="checkbox" aria-checked={checked} aria-label={label}
-      className={`glass-btn !h-10 !w-10 shrink-0 !p-0 ${checked ? 'btn-primary' : ''}`}>
+    <motion.button whileTap={{ scale: 0.85 }} onClick={onClick} role="checkbox" aria-checked={checked} aria-label={label}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${checked ? 'bg-brand text-onbrand' : 'bg-brand/15 text-brand'}`}>
       {checked ? <Check size={20} strokeWidth={3} /> : (
-        <span className="relative block h-5 w-5 opacity-40" aria-hidden>
+        <span className="relative block h-5 w-5 opacity-50" aria-hidden>
           <ShoppingCart size={20} strokeWidth={2} />
           <Check size={9} strokeWidth={4} className="absolute left-[8px] top-[3.5px]" />
         </span>
@@ -213,29 +221,71 @@ function CheckButton({ checked, label, onClick }: { checked: boolean; label: str
   )
 }
 
-const SWIPE_OPEN = 84
+const ACTION_W = 72
 
-/** Riga che si trascina verso sinistra per mostrare «elimina». */
-function SwipeRow({ children, label, onDelete }: { children: React.ReactNode; label: string; onDelete: () => void }) {
-  const x = useMotionValue(0)
-  const controls = useAnimationControls()
-  const [open, setOpen] = useState(false)
-  const reveal = useTransform(x, [-SWIPE_OPEN, -12, 0], [1, 0.2, 0])
-  const settle = (to: number) => { setOpen(to !== 0); void controls.start({ x: to, transition: { type: 'spring', stiffness: 500, damping: 40 } }) }
+/**
+ * Riga con azione nascosta, come nelle Transazioni di Money Duo: scorrendola verso sinistra compare «Elimina».
+ * Il trascinamento non parte dal campo della quantità. Con il mouse il cestino compare al passaggio e con il focus.
+ */
+function ListRow({ children, label, onDelete }: { children: React.ReactNode; label: string; onDelete: () => void }) {
+  const [offset, setOffset] = useState(0)
+  const [drag, setDrag] = useState(false)
+  const g = useRef({ id: -1, sx: 0, sy: 0, base: 0, mode: '' as '' | 'h' | 'v' })
+  const root = useRef<HTMLDivElement>(null)
+  const opened = offset < 0
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    if (opened || drag) { setShow(true); return }
+    const id = setTimeout(() => setShow(false), 250)
+    return () => clearTimeout(id)
+  }, [opened, drag])
+  useEffect(() => {
+    if (!opened) return
+    const away = (e: PointerEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOffset(0) }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [opened])
+
+  const down = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('input') || (e.pointerType === 'mouse' && e.button !== 0)) return
+    g.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, base: offset, mode: '' }
+  }
+  const move = (e: React.PointerEvent) => {
+    const s = g.current
+    if (e.pointerId !== s.id || s.mode === 'v') return
+    const dx = e.clientX - s.sx, dy = e.clientY - s.sy
+    if (!s.mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+      s.mode = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v'
+      if (s.mode === 'h') { e.currentTarget.setPointerCapture(e.pointerId); setDrag(true) }
+      return
+    }
+    setOffset(Math.max(-ACTION_W, Math.min(0, s.base + dx)))
+  }
+  const up = (e: React.PointerEvent) => {
+    const s = g.current
+    if (e.pointerId !== s.id) return
+    if (s.mode === 'h') { setDrag(false); setOffset((o) => (o < -ACTION_W / 2 ? -ACTION_W : 0)) }
+    s.id = -1
+  }
+
   return (
-    <div className="group relative">
-      <motion.div className="absolute inset-y-0 right-0 flex items-center justify-end" style={{ width: SWIPE_OPEN, opacity: reveal, pointerEvents: open ? 'auto' : 'none' }}>
-        <button className="flex h-full w-[4.5rem] items-center justify-center rounded-[1.25rem] bg-exp text-onbrand" aria-label={label} tabIndex={open ? 0 : -1} onClick={onDelete}><Trash2 size={20} /></button>
-      </motion.div>
-      <motion.div drag="x" dragDirectionLock dragConstraints={{ left: -SWIPE_OPEN, right: 0 }} dragElastic={0.1} dragMomentum={false}
-        className="relative z-10" style={{ x, touchAction: 'pan-y' }} animate={controls} onDragEnd={() => settle(x.get() < -SWIPE_OPEN / 2 ? -SWIPE_OPEN : 0)}>
+    <div ref={root} className="group relative overflow-hidden">
+      {show && (
+        <div className="absolute inset-y-0 right-0 flex" style={{ width: ACTION_W }}>
+          <button className="flex w-full flex-col items-center justify-center gap-1 bg-exp text-[11px] font-semibold text-onbrand" aria-label={label} onClick={() => { setOffset(0); onDelete() }}>
+            <Trash2 size={18} />{t('Elimina')}
+          </button>
+        </div>
+      )}
+      <div className="relative touch-pan-y bg-surface" style={{ transform: `translateX(${offset}px)`, transition: drag ? 'none' : 'transform .2s ease-out' }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {children}
-      </motion.div>
-      {/* con il mouse (tablet con tastiera, PC) il cestino compare al passaggio e con il focus: non serve trascinare */}
-      <button type="button" aria-label={label} onClick={onDelete}
-        className="absolute -right-2 -top-2 z-20 hidden h-7 w-7 items-center justify-center rounded-full bg-exp text-onbrand opacity-0 shadow transition focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">
-        <Trash2 size={14} />
-      </button>
+        <button type="button" aria-label={label} onClick={onDelete}
+          className="absolute right-1 top-1 hidden h-6 w-6 items-center justify-center rounded-full bg-exp text-onbrand opacity-0 shadow transition focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">
+          <Trash2 size={12} />
+        </button>
+      </div>
     </div>
   )
 }

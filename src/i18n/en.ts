@@ -490,4 +490,6 @@ export const EN: Record<string, string> = {
   "Alimenti": "Foods",
   "Pasti": "Meals",
   "Peso": "Weight",
+  "Articoli": "Items",
+  "Elimina": "Delete",
 }

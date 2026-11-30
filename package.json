@@ -1,7 +1,7 @@
 {
   "name": "meal-duo",
   "private": true,
-  "version": "1.0.30",
+  "version": "1.0.31",
   "type": "module",
   "description": "Meal Duo — piani alimentari settimanali condivisi e lista della spesa di famiglia (PWA)",
   "scripts": {
