@@ -6,6 +6,7 @@ import { Sheet, ConfirmButton } from './ui'
 import { FoodInput } from './FoodInput'
 import { useStore } from '../state/store'
 import { variantQuantities } from '../services/variants'
+import { dayPlan } from '../services/planning'
 import { addMeal, copyDay, ensureFood, foodById, liveFoods, removeItem, removeMeal, renameMeal, upsertItem } from '../services/dbOps'
 import { COMMON_UNITS, cleanUnit, formatQuantity, round2 } from '../lib/units'
 import { normalizeName } from '../lib/foodMatch'
@@ -19,8 +20,8 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
   open: boolean; onClose: () => void; memberId: string; day: DayIndex; mealId?: string; item?: MealItem
 }) {
   const { db, commit } = useStore()
-  const { showToast } = useUi()
-  const meals = db.plans[memberId]?.days[day]?.meals ?? []
+  const { showToast, weekStart } = useUi()
+  const meals = dayPlan(db, memberId, weekStart, day)?.meals ?? []
   const [name, setName] = useState('')
   const [foodId, setFoodId] = useState<string | undefined>()
   const [qty, setQty] = useState('')
@@ -50,7 +51,7 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
     const reuse = picked && normalizeName(picked.name) === normalizeName(name)
     commit((d) => {
       const r = reuse ? { db: d, food: picked } : ensureFood(d, name, u, undefined, { exact: true })
-      return upsertItem(r.db, memberId, day, targetMeal, { id: item?.id ?? uid('it'), foodId: r.food.id, quantity: qn, unit: u })
+      return upsertItem(r.db, memberId, day, targetMeal, { id: item?.id ?? uid('it'), foodId: r.food.id, quantity: qn, unit: u }, weekStart)
     })
     showToast(item ? t('Alimento aggiornato') : t('Alimento aggiunto'))
     onClose()
@@ -103,7 +104,7 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
       </div>
       {item && (
         <ConfirmButton className="mt-2 w-full" label={<><Trash2 size={16} />{t('Elimina alimento')}</>}
-          onConfirm={() => { commit((d) => removeItem(d, memberId, day, item.id)); onClose() }} />
+          onConfirm={() => { commit((d) => removeItem(d, memberId, day, item.id, weekStart)); onClose() }} />
       )}
     </Sheet>
   )
@@ -114,11 +115,12 @@ export function MealSheet({ open, onClose, memberId, day, meal }: {
   open: boolean; onClose: () => void; memberId: string; day: DayIndex; meal?: { id: string; name: string }
 }) {
   const { commit } = useStore()
+  const { weekStart } = useUi()
   const [name, setName] = useState('')
   useEffect(() => { if (open) setName(meal?.name ?? '') }, [open, meal?.id, meal?.name])
   const save = () => {
     if (!name.trim()) return
-    commit((d) => (meal ? renameMeal(d, memberId, day, meal.id, name) : addMeal(d, memberId, day, name)))
+    commit((d) => (meal ? renameMeal(d, memberId, day, meal.id, name, weekStart) : addMeal(d, memberId, day, name, weekStart)))
     onClose()
   }
   return (
@@ -133,7 +135,7 @@ export function MealSheet({ open, onClose, memberId, day, meal }: {
       )}
       {meal && (
         <ConfirmButton className="mt-2 w-full" label={<><Trash2 size={16} />{t('Elimina pasto')}</>}
-          onConfirm={() => { commit((d) => removeMeal(d, memberId, day, meal.id)); onClose() }} />
+          onConfirm={() => { commit((d) => removeMeal(d, memberId, day, meal.id, weekStart)); onClose() }} />
       )}
     </Sheet>
   )
@@ -142,14 +144,14 @@ export function MealSheet({ open, onClose, memberId, day, meal }: {
 /* ---------------- Copia un giorno su altri giorni ---------------- */
 export function CopyDaySheet({ open, onClose, memberId, from }: { open: boolean; onClose: () => void; memberId: string; from: DayIndex }) {
   const { commit } = useStore()
-  const { showToast } = useUi()
+  const { showToast, weekStart } = useUi()
   const [targets, setTargets] = useState<DayIndex[]>([])
   useEffect(() => { if (open) setTargets([]) }, [open, from])
   const toggle = (d: DayIndex) => setTargets((t) => (t.includes(d) ? t.filter((x) => x !== d) : [...t, d]))
   return (
     <Sheet open={open} onClose={onClose} title={t('Copia {day}', { day: dayLong(from) })}
       footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={targets.length === 0}
-        onClick={() => { commit((d) => copyDay(d, memberId, from, targets)); showToast(tp(targets.length, 'Copiato su {n} giorno', 'Copiato su {n} giorni', { n: targets.length })); onClose() }}>
+        onClick={() => { commit((d) => copyDay(d, memberId, from, targets, weekStart)); showToast(tp(targets.length, 'Copiato su {n} giorno', 'Copiato su {n} giorni', { n: targets.length })); onClose() }}>
         {targets.length ? tp(targets.length, 'Copia su {n} giorno', 'Copia su {n} giorni', { n: targets.length }) : t('Copia su …')}
       </button>}>
       <p className="text-sm text-muted">{tb('Scegli i giorni su cui copiare pasti e alimenti. I giorni scelti verranno <b>sostituiti</b>.')}</p>

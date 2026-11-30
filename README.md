@@ -22,7 +22,7 @@
 3. [Setup Google Cloud Console](#3-setup-google-cloud-console-client-id--drive-api)
 4. [Accesso, condivisione e inviti](#4-accesso-condivisione-e-inviti)
 5. [Sincronizzazione, offline e conflitti](#5-sincronizzazione-offline-e-conflitti) · [Worker e notifiche push](#5b-worker-e-notifiche-push-facoltativo) · [Varianti, pasti e dispensa](#5c-varianti-pasti-completati-e-dispensa)
-6. [Import / export del piano in JSON](#6-import--export-del-piano-in-json)
+6. [Import / export del piano in JSON](#6-import--export-del-piano-in-json) · [Storico, report Excel e piani ricorrenti](#6a-storico-report-excel-e-piani-ricorrenti)
 7. [Deploy su GitHub Pages](#7-deploy-su-github-pages)
 8. [Icona dell'app](#8-icona-dellapp)
 9. [Test](#9-test)
@@ -238,6 +238,15 @@ Ogni notifica compare nella **campanella** dell'app (anche senza Worker, ricevut
 **Come è salvata.** La dispensa non è una quantità ma un registro nel database (`pantry`): acquisti (chiave `riga|resetAt`), correzioni e pasti completati, ognuno con la propria chiave e con il merge last-write-wins per record. La giacenza si calcola (acquisti + correzioni − pasti completati), quindi due dispositivi che lavorano insieme non si sovrascrivono e la stessa spunta su due telefoni conta una volta. Chi usa ancora una versione vecchia dell'app non conosce questi campi: finché non si aggiorna può ometterli quando scrive.
 
 ---
+
+## 6a. Storico, report Excel e piani ricorrenti
+
+- **Piano ricorrente o settimana per settimana** (per persona, scheda *Settimana*): *Ogni settimana* è il comportamento di sempre (un piano che vale per tutte le settimane); *Una alla volta* richiede un piano per ogni settimana, inseribile a mano, copiato da una settimana passata o dal piano ricorrente. Cambiare modalità non cancella nulla.
+- **Data di fine** (solo ricorrente): ultimo giorno incluso in cui il piano vale; dopo, niente pasti, spesa né promemoria. Si può togliere o cambiare.
+- **Storico**: *Settimana → Storico* mostra, per la settimana scelta, i pasti spuntati con gli alimenti. Al completamento si salva un'istantanea (nome e alimenti), quindi modificare il piano dopo non altera lo storico. I pasti spuntati prima della 1.0.32 sono ricostruiti dal piano (marcati «ricostruito»).
+- **Report Excel**: periodo da–a, persona o famiglia, opzione per includere i pasti previsti ma non spuntati. File `.xlsx` generato nel browser (nessuna dipendenza) con fogli *Pasti*, *Totali per alimento* e *Info*.
+- **Import/export JSON**: agiscono sul piano della settimana guardata (in modalità ricorrente, sul piano ricorrente).
+- **Worker**: i promemoria seguono le stesse regole (modalità e data di fine): dopo l'aggiornamento serve ridistribuire il Worker.
 
 ## 6. Import / export del piano in JSON
 

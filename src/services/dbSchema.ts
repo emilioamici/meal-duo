@@ -1,5 +1,6 @@
 /** Validazione/normalizzazione difensiva di un database letto da Drive o da localStorage. */
-import type { AppDatabase, DayPlan, FoodCategory, FoodVariant, Meal, PantryState, WeeklyPlan } from '../types'
+import type { AppDatabase, DayPlan, FoodCategory, FoodVariant, Meal, PantryState, PlanSettings, WeeklyPlan } from '../types'
+import { isIso } from '../lib/weeks'
 import { DAY_INDEXES } from '../types'
 import { EPOCH, emptyDay } from './dbOps'
 import { FOOD_CATEGORIES } from '../lib/foodMatch'
@@ -34,13 +35,20 @@ function parsePantry(raw: unknown): PantryState {
   for (const [k, o] of rec(p.adjustments)) {
     if (typeof o.foodId === 'string' && o.foodId && typeof o.quantity === 'number' && Number.isFinite(o.quantity)) adjustments[k] = { id: k, foodId: o.foodId, unit: str(o.unit, 'g'), quantity: o.quantity, ...base(o) }
   }
+  const snapshot = (o: Record<string, unknown>) => {
+    const items = Array.isArray(o.items) ? o.items.filter(isObj).flatMap((c) => {
+      const quantity = num(c.quantity)
+      return typeof c.foodId === 'string' && c.foodId && quantity ? [{ foodId: c.foodId, quantity, unit: str(c.unit, 'g') }] : []
+    }) : undefined
+    return { name: typeof o.name === 'string' && o.name ? o.name : undefined, items: items && items.length ? items : undefined }
+  }
   const meals: PantryState['meals'] = {}
   for (const [k, o] of rec(p.meals)) {
     const consumed = (Array.isArray(o.consumed) ? o.consumed : []).filter(isObj).flatMap((c) => {
       const quantity = num(c.quantity)
       return typeof c.foodId === 'string' && c.foodId && quantity ? [{ foodId: c.foodId, unit: str(c.unit, 'g'), quantity }] : []
     })
-    meals[k] = { key: k, memberId: str(o.memberId), date: str(o.date), mealId: str(o.mealId), done: o.done === true, consumed, missing: typeof o.missing === 'number' && o.missing > 0 ? o.missing : undefined, ...base(o) }
+    meals[k] = { key: k, memberId: str(o.memberId), date: str(o.date), mealId: str(o.mealId), done: o.done === true, consumed, missing: typeof o.missing === 'number' && o.missing > 0 ? o.missing : undefined, ...snapshot(o), ...base(o) }
   }
   return { purchases, adjustments, meals }
 }
@@ -72,28 +80,36 @@ export function parseDb(raw: unknown): AppDatabase {
     deleted: f.deleted === true ? true : undefined,
   }))
 
+  const parsePlan = (memberId: string, p: Record<string, unknown>): WeeklyPlan => {
+    const srcDays = Array.isArray(p.days) ? p.days : []
+    const days: DayPlan[] = DAY_INDEXES.map((i) => {
+      const d = srcDays[i]
+      if (!isObj(d)) return emptyDay(EPOCH, [])
+      const meals: Meal[] = (Array.isArray(d.meals) ? d.meals : []).filter(isObj).map((m) => ({
+        id: str(m.id) || uid('meal'),
+        name: str(m.name, 'Pasto'),
+        items: (Array.isArray(m.items) ? m.items : []).filter(isObj).map((it) => ({
+          id: str(it.id) || uid('it'),
+          foodId: str(it.foodId),
+          quantity: typeof it.quantity === 'number' && Number.isFinite(it.quantity) ? it.quantity : 0,
+          unit: str(it.unit, 'g'),
+        })),
+      }))
+      return { meals, updatedAt: iso(d.updatedAt), by: by(d.by), deleted: d.deleted === true ? true : undefined }
+    })
+    return { memberId, days, updatedAt: iso(p.updatedAt), by: by(p.by), deleted: p.deleted === true ? true : undefined }
+  }
   const plans: Record<string, WeeklyPlan> = {}
-  if (isObj(raw.plans)) {
-    for (const [memberId, p] of Object.entries(raw.plans)) {
-      if (!isObj(p)) continue
-      const srcDays = Array.isArray(p.days) ? p.days : []
-      const days: DayPlan[] = DAY_INDEXES.map((i) => {
-        const d = srcDays[i]
-        if (!isObj(d)) return emptyDay(EPOCH, [])
-        const meals: Meal[] = (Array.isArray(d.meals) ? d.meals : []).filter(isObj).map((m) => ({
-          id: str(m.id) || uid('meal'),
-          name: str(m.name, 'Pasto'),
-          items: (Array.isArray(m.items) ? m.items : []).filter(isObj).map((it) => ({
-            id: str(it.id) || uid('it'),
-            foodId: str(it.foodId),
-            quantity: typeof it.quantity === 'number' && Number.isFinite(it.quantity) ? it.quantity : 0,
-            unit: str(it.unit, 'g'),
-          })),
-        }))
-        return { meals, updatedAt: iso(d.updatedAt), by: by(d.by), deleted: d.deleted === true ? true : undefined }
-      })
-      plans[memberId] = { memberId, days, updatedAt: iso(p.updatedAt), by: by(p.by), deleted: p.deleted === true ? true : undefined }
-    }
+  if (isObj(raw.plans)) for (const [memberId, p] of Object.entries(raw.plans)) if (isObj(p)) plans[memberId] = parsePlan(memberId, p)
+  const weekPlans: Record<string, WeeklyPlan> = {}
+  if (isObj(raw.weekPlans)) for (const [k, p] of Object.entries(raw.weekPlans)) {
+    const m = /^(.+)\|(\d{4}-\d{2}-\d{2})$/.exec(k)
+    if (m && isObj(p) && isIso(m[2])) weekPlans[k] = parsePlan(m[1], p)
+  }
+  const planSettings: Record<string, PlanSettings> = {}
+  if (isObj(raw.planSettings)) for (const [memberId, o] of Object.entries(raw.planSettings)) {
+    if (!isObj(o) || (o.mode !== 'recurring' && o.mode !== 'weekly')) continue
+    planSettings[memberId] = { memberId, mode: o.mode, endDate: isIso(o.endDate) ? o.endDate : undefined, by: by(o.by), updatedAt: iso(o.updatedAt), deleted: o.deleted === true ? true : undefined }
   }
 
   const sh = isObj(raw.shopping) ? raw.shopping : {}
@@ -120,6 +136,8 @@ export function parseDb(raw: unknown): AppDatabase {
     members,
     foodCatalog,
     plans,
+    planSettings,
+    weekPlans,
     shopping: { checks, extras, resetAt: iso(sh.resetAt) },
     pantry: parsePantry(raw.pantry),
     lastUpdated: iso(raw.lastUpdated),

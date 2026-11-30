@@ -17,3 +17,4 @@ node e2e/share.e2e.cjs
 node e2e/responsive.e2e.cjs
 node e2e/reminders.e2e.cjs
 node e2e/whatsnew.e2e.cjs
+node e2e/plans.e2e.cjs

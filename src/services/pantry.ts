@@ -2,20 +2,13 @@
  * Dispensa. Si riempie quando dalla lista della spesa si spunta un articolo (con la quantità presa) e si svuota
  * quando si completa un pasto che lo contiene. Giacenza = acquisti + correzioni − pasti completati (registro, vedi PantryState).
  */
-import type { AppDatabase, ConsumedItem, DayIndex, FoodCategory, MealItem } from '../types'
+import type { AppDatabase, ConsumedItem, FoodCategory, MealItem } from '../types'
 import { round2, toBase } from '../lib/units'
 import { variantsOf } from './variants'
 
 export const stockKey = (foodId: string, unit: string) => `${foodId}|${unit}`
 
 export const mealKey = (memberId: string, date: string, mealId: string) => `${memberId}|${date}|${mealId}`
-
-/** Data locale (YYYY-MM-DD) del giorno `day` della settimana corrente (lunedì = 0). */
-export function dateOfDay(day: DayIndex, ref: Date = new Date()): string {
-  const d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - ((ref.getDay() + 6) % 7) + day)
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
 
 /** Giacenza grezza per `foodId|unitBase` (può essere negativa: si azzera solo in visualizzazione). */
 export function pantryStock(db: AppDatabase): Map<string, number> {

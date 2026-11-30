@@ -1,4 +1,4 @@
-import type { AppDatabase, DayIndex } from '../types'
+import type { AppDatabase, DayIndex, WeeklyPlan } from '../types'
 import { DAY_INDEXES } from '../types'
 import { dayLong, t, tp } from '../i18n'
 import { extraChecked, isChecked } from '../services/shoppingListEngine'
@@ -63,24 +63,28 @@ export function diffNotifications(prev: AppDatabase, next: AppDatabase, me: stri
     })
   }
 
-  // ----- il mio piano modificato da un altro
-  const prevPlan = prev.plans[me]
-  const nextPlan = next.plans[me]
-  if (nextPlan && !nextPlan.deleted) {
-    const changed = DAY_INDEXES.filter((d) => {
+  // ----- il mio piano modificato da un altro (settimana tipo e piani delle singole settimane)
+  const records: [string, WeeklyPlan | undefined, WeeklyPlan | undefined][] = [['t', prev.plans[me], next.plans[me]]]
+  for (const [k, p] of Object.entries(next.weekPlans ?? {})) if (k.startsWith(`${me}|`)) records.push([k, prev.weekPlans?.[k], p])
+  const byWho = new Map<string, { days: DayIndex[]; stamp: number }>()
+  for (const [, prevPlan, nextPlan] of records) {
+    if (!nextPlan || nextPlan.deleted) continue
+    for (const d of DAY_INDEXES) {
       const n = nextPlan.days[d]
-      return n && !n.deleted && n.by && n.by !== me && n.updatedAt !== prevPlan?.days[d]?.updatedAt
-    })
-    const byWho = new Map<string, DayIndex[]>()
-    for (const d of changed) byWho.set(nextPlan.days[d].by!, [...(byWho.get(nextPlan.days[d].by!) ?? []), d])
-    for (const [by, days] of byWho) {
-      const stamp = Math.max(...days.map((d) => Date.parse(nextPlan.days[d].updatedAt)))
-      out.push({
-        id: `plan:${me}:${by}:${days.join('')}:${stamp}`, kind: 'plan', at, read: false, tag: `plan:${me}:${by}`, memberId: me, day: days[0],
-        title: days.length > GROUP_AFTER ? t('{who} ha aggiornato il tuo piano', { who: who(by) }) : t('{who} ha modificato il tuo piano', { who: who(by) }),
-        body: days.length > GROUP_AFTER ? tp(days.length, '{n} giorno modificato', '{n} giorni modificati', { n: days.length }) : days.map((d) => dayLong(d)).join(', '),
-      })
+      if (!(n && !n.deleted && n.by && n.by !== me && n.updatedAt !== prevPlan?.days[d]?.updatedAt)) continue
+      const cur = byWho.get(n.by) ?? { days: [], stamp: 0 }
+      if (!cur.days.includes(d)) cur.days.push(d)
+      cur.stamp = Math.max(cur.stamp, Date.parse(n.updatedAt))
+      byWho.set(n.by, cur)
     }
+  }
+  for (const [by, { days: unsorted, stamp }] of byWho) {
+    const days = [...unsorted].sort()
+    out.push({
+      id: `plan:${me}:${by}:${days.join('')}:${stamp}`, kind: 'plan', at, read: false, tag: `plan:${me}:${by}`, memberId: me, day: days[0],
+      title: days.length > GROUP_AFTER ? t('{who} ha aggiornato il tuo piano', { who: who(by) }) : t('{who} ha modificato il tuo piano', { who: who(by) }),
+      body: days.length > GROUP_AFTER ? tp(days.length, '{n} giorno modificato', '{n} giorni modificati', { n: days.length }) : days.map((d) => dayLong(d)).join(', '),
+    })
   }
   return out
 }

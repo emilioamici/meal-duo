@@ -11,6 +11,7 @@ import { buildShoppingList, extraChecked, groupByCategory, liveExtras, shoppingP
 import { addExtra, checkLine, hideLine, removeExtra, resetShopping, restoreLines, setPurchaseQuantity, toggleExtra, uncheckLine } from '../services/dbOps'
 import { PantryPanel } from '../components/PantryPanel'
 import { formatCompact, formatQuantity, round2 } from '../lib/units'
+import { currentWeekStart, shiftWeek } from '../lib/weeks'
 import { t, dayShort, tp } from '../i18n'
 
 export function ShoppingView() {
@@ -18,10 +19,12 @@ export function ShoppingView() {
   const { filters, setFilters, grouped, setGrouped, celebrate } = useUi()
   const [extraOpen, setExtraOpen] = useState(false)
   const [mode, setMode] = useState<'list' | 'pantry'>('list')
+  const [next, setNext] = useState(false) // spesa per la prossima settimana
+  const weekStart = next ? shiftWeek(currentWeekStart(), 1) : currentWeekStart()
   const [drafts, setDrafts] = useState<Record<string, string>>({}) // quantità modificate in lista, finché non si spunta
 
-  const lines = useMemo(() => buildShoppingList(db, filters), [db, filters])
-  const hiddenKeys = useMemo(() => buildShoppingList(db, filters, true).filter((l) => l.hidden).map((l) => l.key), [db, filters])
+  const lines = useMemo(() => buildShoppingList(db, filters, false, weekStart), [db, filters, weekStart])
+  const hiddenKeys = useMemo(() => buildShoppingList(db, filters, true, weekStart).filter((l) => l.hidden).map((l) => l.key), [db, filters, weekStart])
   const extras = liveExtras(db)
   const progress = shoppingProgress(db, lines)
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
@@ -73,6 +76,8 @@ export function ShoppingView() {
       <PageHeader title={t('Spesa')} subtitle={progress.total === 0 ? t('Nessun articolo') : remaining === 0 ? t('Tutto nel carrello!') : t('{n} da comprare', { n: remaining })} right={<HeaderActions />} />
 
       <Segmented value={mode} onChange={(v) => setMode(v as 'list' | 'pantry')} options={[{ id: 'list', label: t('Lista') }, { id: 'pantry', label: t('Dispensa') }]} />
+
+      {mode === 'list' && <div className="mt-2"><Segmented value={next ? 'next' : 'this'} onChange={(v) => setNext(v === 'next')} options={[{ id: 'this', label: t('Questa settimana') }, { id: 'next', label: t('Prossima settimana') }]} /></div>}
 
       {mode === 'pantry' ? <PantryPanel fabOpen /> : <>
       <MascotPeek kind="zenitsu" side="left">

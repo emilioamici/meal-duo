@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { DayIndex, ShoppingFilters } from '../types'
 import { todayIndex } from '../lib/ids'
+import { currentWeekStart } from '../lib/weeks'
 
 export type Tab = 'today' | 'week' | 'shop' | 'settings'
 
@@ -13,6 +14,9 @@ interface Ui {
   setMemberId: (id: string) => void
   day: DayIndex
   setDay: (d: DayIndex) => void
+  /** la settimana guardata (lunedì AAAA-MM-GG): condivisa da Oggi, Settimana, fogli e import; riparte da quella corrente */
+  weekStart: string
+  setWeekStart: (w: string) => void
   filters: ShoppingFilters
   setFilters: (f: ShoppingFilters) => void
   grouped: boolean
@@ -46,6 +50,7 @@ function usePersisted<T>(key: string, initial: T): [T, (v: T) => void] {
 export function UiProvider({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<Tab>('today')
   const [memberId, setMemberId] = usePersisted<string | undefined>('mealduo:member', undefined)
+  const [weekStart, setWeekStart] = useState<string>(currentWeekStart())
   const [day, setDay] = useState<DayIndex>(todayIndex())          // focus automatico sul giorno corrente
   const [filters, setFilters] = usePersisted<ShoppingFilters>('mealduo:filters', { excludedMemberIds: [], excludedDays: [] })
   const [grouped, setGrouped] = usePersisted<boolean>('mealduo:grouped', false)
@@ -74,7 +79,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [celebration])
 
-  const value = useMemo<Ui>(() => ({ tab, setTab, memberId, setMemberId, day, setDay, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
-    [tab, memberId, setMemberId, day, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
+  const value = useMemo<Ui>(() => ({ tab, setTab, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
+    [tab, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
