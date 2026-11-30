@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.31',
+    date: '2026-12-01',
+    title: { it: 'Lista della spesa come le transazioni', en: 'Shopping list like the transactions' },
+    items: [
+      { it: 'Gli articoli della spesa sono righe in un\'unica scheda per categoria, con il tondo per segnare «preso», il nome, i dettagli sotto e la quantità a destra.', en: 'Shopping items are rows in a single card per category, with a round button to mark “got”, the name, details below and the quantity on the right.' },
+      { it: 'Scorri una riga verso sinistra per eliminarla; con il mouse il cestino compare al passaggio.', en: 'Swipe a row left to delete it; with a mouse the bin appears on hover.' },
+    ],
+  },
+  {
     version: '1.0.30',
     date: '2026-11-30',
     title: { it: 'Un design più essenziale', en: 'A simpler design' },
