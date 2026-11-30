@@ -17,6 +17,7 @@ import { Gate } from './components/Gate'
 import { isLocalMode } from './lib/localMode'
 import { pendingInvite } from './sync/invite'
 import { isPristine } from './services/dbOps'
+import { markSeen, seenVersion } from './lib/whatsNew'
 import { buildShoppingList, shoppingProgress } from './services/shoppingListEngine'
 
 function AppShell() {
@@ -90,6 +91,9 @@ function AppShell() {
 function Root() {
   const { sync, db } = useStore()
   useLang() // al cambio lingua si ridisegna tutto
+  // prima installazione (nessun dato né famiglia): niente da raccontare, si ricorda la versione già dalla schermata di accesso,
+  // così chi crea la famiglia dopo non vede subito «Novità»
+  useEffect(() => { if (seenVersion() === null && isPristine(db) && !sync.fileId) markSeen() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [local, setLocal] = useState(() => !pendingInvite() && (isLocalMode() || !isPristine(db))) // chi ha già dati propri non vede il Gate; un invito lo apre sempre
   if (!sync.fileId && !local) return <><Background /><Gate onLocal={() => setLocal(true)} /></>
   const locked = !!sync.fileId && sync.status === 'auth'

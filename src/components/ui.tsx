@@ -51,12 +51,12 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 /* ---------- Header (statico, scorre con il contenuto) ---------- */
 export function PageHeader({ title, subtitle, left, right }: { title: string; subtitle?: string; left?: ReactNode; right?: ReactNode }) {
   return (
-    <header className="flex items-start justify-between gap-3 pb-4 pt-2">
+    <header className="flex items-start justify-between gap-3 pb-3 pt-2">
       <div className="flex min-w-0 items-center gap-2">
         {left}
         <div className="min-w-0">
-          <h1 className="truncate text-3xl font-extrabold tracking-tight">{title}</h1>
-          {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+          <h1 className="truncate text-2xl font-extrabold tracking-tight">{title}</h1>
+          {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">{right}</div>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Pencil, Plus } from 'lucide-react'
-import { PageHeader, CleanBar, EmptyCard } from '../components/ui'
+import { Check, Plus } from 'lucide-react'
+import { PageHeader, EmptyCard } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
 import { MealIcon } from '../components/FoodIcon'
@@ -25,7 +25,6 @@ export function TodayView() {
   const plan = db.plans[member.id]?.days[day]
   const meals = plan?.meals ?? []
   const totals = dayTotals(plan)
-  const filled = meals.filter((m) => m.items.length > 0).length
   const today = todayIndex()
 
   const [itemSheet, setItemSheet] = useState<{ mealId?: string; item?: MealItem } | null>(null)
@@ -67,20 +66,10 @@ export function TodayView() {
 
       <div className="mt-2">
         <MascotPeek kind="mochi" side="right">
-          <div className="card p-4">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-4xl font-extrabold leading-none">{totals.foods}</p>
-                <p className="mt-1 text-sm text-muted">{tp(totals.foods, '{n} alimento nel piano di {name}', '{n} alimenti nel piano di {name}', { n: totals.foods, name: member.name })}</p>
-              </div>
-              <div className="text-right text-sm">
-                {totals.grams > 0 && <p className="font-semibold">{formatQuantity(totals.grams, 'g')}</p>}
-                {totals.ml > 0 && <p className="font-semibold">{formatQuantity(totals.ml, 'ml')}</p>}
-                {totals.pieces > 0 && <p className="font-semibold">{formatQuantity(totals.pieces, 'pz')}</p>}
-              </div>
-            </div>
-            <div className="mt-3"><CleanBar pct={meals.length ? Math.round((filled / meals.length) * 100) : 0} height={10} /></div>
-            <p className="mt-1.5 text-xs text-muted">{t('{done} di {total} pasti pianificati', { done: filled, total: meals.length })}{doneCount > 0 && ` · ${t('{n} completati', { n: doneCount })}`}</p>
+          <div className="card grid grid-cols-3 divide-x divide-line/70 py-3 text-center">
+            <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Alimenti')}</p><p className="font-bold tabular-nums">{totals.foods}</p></div>
+            <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Pasti')}</p><p className="font-bold tabular-nums">{doneCount}/{meals.length}</p></div>
+            <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Peso')}</p><p className="font-bold tabular-nums">{totals.grams > 0 ? formatQuantity(totals.grams, 'g') : '—'}</p></div>
           </div>
         </MascotPeek>
       </div>
@@ -97,14 +86,11 @@ export function TodayView() {
                   className={`glass-btn !h-10 !w-10 shrink-0 !p-0 ${isDone(meal.id) ? 'btn-primary' : ''}`}>
                   <Check size={20} strokeWidth={3} className={isDone(meal.id) ? '' : 'opacity-30'} />
                 </motion.button>
-                <div className="min-w-0 flex-1">
-                  <h2 className={`flex items-center gap-1.5 text-lg font-bold leading-tight ${isDone(meal.id) ? 'line-through' : ''}`}><MealIcon name={meal.name} size={17} className="shrink-0 text-brand" /><span className="truncate">{meal.name}</span></h2>
+                <button className="min-w-0 flex-1 text-left" aria-label={t('Modifica pasto {name}', { name: meal.name })} onClick={() => setMealSheet({ meal })}>
+                  <h2 className={`flex items-center gap-1.5 text-base font-bold leading-tight ${isDone(meal.id) ? 'line-through' : ''}`}><MealIcon name={meal.name} size={16} className="shrink-0 text-brand" /><span className="truncate">{meal.name}</span></h2>
                   <p className="text-xs text-muted">{meal.items.length === 0 ? t('Nessun alimento') : tp(meal.items.length, '{n} alimento', '{n} alimenti', { n: meal.items.length })}</p>
-                </div>
-                <div className="flex shrink-0 gap-1.5">
-                  <button className="glass-btn !h-10 !w-10 !p-0" aria-label={t('Modifica pasto {name}', { name: meal.name })} onClick={() => setMealSheet({ meal })}><Pencil size={16} /></button>
-                  <button className="glass-btn btn-primary !h-10 !w-10 !p-0" aria-label={t('Aggiungi alimento a {name}', { name: meal.name })} onClick={() => setItemSheet({ mealId: meal.id })}><Plus size={18} strokeWidth={2.6} /></button>
-                </div>
+                </button>
+                <button className="shrink-0 rounded-full p-2 text-brand hover:bg-line/50 active:scale-90" aria-label={t('Aggiungi alimento a {name}', { name: meal.name })} onClick={() => setItemSheet({ mealId: meal.id })}><Plus size={20} strokeWidth={2.4} /></button>
               </div>
               {meal.items.length > 0 && (
                 <ul className="mt-2 divide-y divide-line/60">
@@ -126,14 +112,7 @@ export function TodayView() {
           <div className="md:col-span-2 xl:col-span-3"><EmptyCard mascot={<MascotImg kind="zenitsu-pizza" className="mx-auto h-24 w-auto" />} title={t('Nessun pasto per questo giorno')} text={t('Aggiungi un pasto per iniziare a pianificare.')} /></div>
         )}
 
-        {meals.length > 0 && doneCount === meals.length && (
-          <div className="card flex items-center gap-3 p-3 md:col-span-2 xl:col-span-3">
-            <MascotImg kind="mochi-rice" className="h-16 w-auto shrink-0" />
-            <div><p className="font-bold">{t('Giornata completata!')}</p><p className="text-sm text-muted">{t('Hai mangiato tutto quello che avevi in programma.')}</p></div>
-          </div>
-        )}
-
-        <button className="glass-btn w-full md:col-span-2 xl:col-span-3" onClick={() => setMealSheet({})}><Plus size={16} />{t('Aggiungi pasto')}</button>
+        <button className="py-2 text-sm font-semibold text-brand md:col-span-2 xl:col-span-3" onClick={() => setMealSheet({})}>+ {t('Aggiungi pasto')}</button>
       </div>
 
       <Fab label={t('Aggiungi alimento')} onClick={() => setItemSheet({ mealId: meals[0]?.id })} />
