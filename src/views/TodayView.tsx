@@ -5,13 +5,14 @@ import { PageHeader, EmptyCard } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
 import { MealIcon } from '../components/FoodIcon'
+import { ListRow } from '../components/ListRow'
 import { MemberPills } from '../components/MemberPills'
 import { ItemSheet, MealSheet } from '../components/Sheets'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { useActiveMember } from '../state/hooks'
 import { DAY_INDEXES, type MealItem } from '../types'
-import { foodById, setMealDone } from '../services/dbOps'
+import { foodById, removeItem, setMealDone } from '../services/dbOps'
 import { mealKey } from '../services/pantry'
 import { afterEnd, dayPlan, weekState } from '../services/planning'
 import { EndedNotice, WeekNav, WeekSetup } from '../components/PlanWeek'
@@ -88,33 +89,42 @@ export function TodayView() {
       {state === 'ok' && <div className="mt-3 space-y-3 md:grid md:grid-cols-2 md:items-start md:gap-3 md:space-y-0 xl:grid-cols-3">
         <AnimatePresence initial={false}>
           {meals.map((meal, i) => (
-            <motion.section key={meal.id} layout className="card p-3"
+            <motion.section key={meal.id} layout className="card overflow-hidden"
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.04 } }}
               exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
-              <div className="flex items-center justify-between gap-2 px-1">
+              <header className="flex items-center gap-2 border-b border-line/60 bg-line/20 px-4 py-2 text-xs font-semibold text-muted">
+                <button className="flex min-w-0 flex-1 items-center gap-1.5 text-left" aria-label={t('Modifica pasto {name}', { name: meal.name })} onClick={() => setMealSheet({ meal })}>
+                  <MealIcon name={meal.name} size={14} className="shrink-0 text-brand" />
+                  <span className={`truncate text-sm font-bold text-ink ${isDone(meal.id) ? 'line-through' : ''}`}>{meal.name}</span>
+                  <span className="shrink-0">· {meal.items.length === 0 ? t('Nessun alimento') : tp(meal.items.length, '{n} alimento', '{n} alimenti', { n: meal.items.length })}</span>
+                </button>
                 <motion.button whileTap={{ scale: 0.82 }} role="checkbox" aria-checked={isDone(meal.id)} disabled={future || (meal.items.length === 0 && !isDone(meal.id))}
                   aria-label={t(isDone(meal.id) ? '{name}: completato' : '{name}: da completare', { name: meal.name })} onClick={(e) => toggleMeal(e, meal.id, meal.name)}
-                  className={`glass-btn !h-10 !w-10 shrink-0 !p-0 ${isDone(meal.id) ? 'btn-primary' : ''}`}>
-                  <Check size={20} strokeWidth={3} className={isDone(meal.id) ? '' : 'opacity-30'} />
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition disabled:opacity-40 ${isDone(meal.id) ? 'bg-brand text-onbrand' : 'bg-brand/15 text-brand'}`}>
+                  <Check size={18} strokeWidth={3} className={isDone(meal.id) ? '' : 'opacity-60'} />
                 </motion.button>
-                <button className="min-w-0 flex-1 text-left" aria-label={t('Modifica pasto {name}', { name: meal.name })} onClick={() => setMealSheet({ meal })}>
-                  <h2 className={`flex items-center gap-1.5 text-base font-bold leading-tight ${isDone(meal.id) ? 'line-through' : ''}`}><MealIcon name={meal.name} size={16} className="shrink-0 text-brand" /><span className="truncate">{meal.name}</span></h2>
-                  <p className="text-xs text-muted">{meal.items.length === 0 ? t('Nessun alimento') : tp(meal.items.length, '{n} alimento', '{n} alimenti', { n: meal.items.length })}</p>
-                </button>
-                <button className="shrink-0 rounded-full p-2 text-brand hover:bg-line/50 active:scale-90" aria-label={t('Aggiungi alimento a {name}', { name: meal.name })} onClick={() => setItemSheet({ mealId: meal.id })}><Plus size={20} strokeWidth={2.4} /></button>
-              </div>
-              {meal.items.length > 0 && (
-                <ul className="mt-2 divide-y divide-line/60">
-                  {meal.items.map((it) => (
-                    <li key={it.id}>
-                      <button className="flex w-full items-center justify-between gap-3 px-1 py-2.5 text-left active:bg-line/30" onClick={() => setItemSheet({ mealId: meal.id, item: it })}>
-                        <span className="min-w-0 truncate font-semibold leading-tight">{foodById(db, it.foodId)?.name ?? '—'}</span>
-                        <span className="shrink-0 text-sm font-semibold text-muted">{formatQuantity(it.quantity, it.unit)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              </header>
+              <ul className="divide-y divide-line/50">
+                <AnimatePresence initial={false}>
+                  {meal.items.map((it) => {
+                    const name = foodById(db, it.foodId)?.name ?? '—'
+                    return (
+                      <motion.li key={it.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
+                        <ListRow label={t('Rimuovi {name}', { name })} onDelete={() => commit((d) => removeItem(d, member.id, day, it.id, weekStart))}>
+                          <button className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-line/30 active:bg-line/50 ${isDone(meal.id) ? 'opacity-60' : ''}`} onClick={() => setItemSheet({ mealId: meal.id, item: it })}>
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-base font-bold uppercase text-brand" aria-hidden>{name.charAt(0)}</span>
+                            <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{name}</span></span>
+                            <span className="shrink-0 font-bold tabular-nums">{formatQuantity(it.quantity, it.unit)}</span>
+                          </button>
+                        </ListRow>
+                      </motion.li>
+                    )
+                  })}
+                </AnimatePresence>
+                <li>
+                  <button className="flex w-full items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-brand hover:bg-line/30 active:bg-line/50" aria-label={t('Aggiungi alimento a {name}', { name: meal.name })} onClick={() => setItemSheet({ mealId: meal.id })}><Plus size={16} strokeWidth={2.4} />{t('Aggiungi alimento')}</button>
+                </li>
+              </ul>
             </motion.section>
           ))}
         </AnimatePresence>
