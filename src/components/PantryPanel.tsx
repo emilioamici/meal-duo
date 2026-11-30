@@ -4,7 +4,6 @@ import { Sheet, EmptyCard, ConfirmButton } from './ui'
 import { FoodInput } from './FoodInput'
 import { Fab } from './Chrome'
 import { MascotImg } from './Mascots'
-import { CategoryIcon } from './FoodIcon'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { ensureFood, foodById, liveFoods, setPantryQuantity } from '../services/dbOps'
@@ -30,12 +29,9 @@ export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
           {list.map((e) => (
             <li key={`${e.foodId}|${e.unit}`}>
               <button className="card flex w-full items-center justify-between gap-3 p-3 text-left active:bg-line/30" onClick={() => setEdit(e)} aria-label={t('Modifica {name} in dispensa', { name: e.name })}>
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand"><CategoryIcon category={e.category} size={18} /></span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold leading-tight">{e.name}</span>
-                    <span className="block text-xs text-muted">{t(e.category)}</span>
-                  </span>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold leading-tight">{e.name}</span>
+                  <span className="block text-xs text-muted">{t(e.category)}</span>
                 </span>
                 <span className="shrink-0 font-extrabold">{formatQuantity(e.quantity, e.unit)}</span>
               </button>

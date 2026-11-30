@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.30',
+    date: '2026-11-30',
+    title: { it: 'Un design più essenziale', en: 'A simpler design' },
+    items: [
+      { it: 'Oggi e Spesa hanno un riepilogo a tre numeri al posto della scheda grande con la barra: alimenti, pasti completati e peso; da comprare, presi e totale.', en: 'Today and Shopping now have a three-number summary instead of the big card with a bar: foods, meals done and weight; to buy, got and total.' },
+      { it: 'Meno decorazioni: tolte le icone dai singoli alimenti (spesa, dispensa, catalogo), i badge per persona e il banner di fine giornata. Le informazioni di ogni articolo stanno in una riga sola.', en: 'Fewer decorations: removed the icons from individual foods (shopping, pantry, catalogue), the per-person badges and the end-of-day banner. Each item\'s details fit on one line.' },
+      { it: 'Nei pasti il titolo apre la modifica e resta un solo «+» discreto; titoli di pagina più piccoli.', en: 'In meals the title opens editing and a single discreet “+” remains; smaller page titles.' },
+    ],
+  },
+  {
     version: '1.0.29',
     date: '2026-11-28',
     title: { it: 'Promemoria dei pasti e novità a ogni aggiornamento', en: 'Meal reminders and news on every update' },

@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion, useAnimationControls, useMotionValue, useTransform } from 'framer-motion'
 import { Check, Plus, RotateCcw, ShoppingCart, SlidersHorizontal, Trash2, X } from 'lucide-react'
-import { PageHeader, CleanBar, Segmented, Sheet, ConfirmButton, EmptyCard, Avatar, Accordion } from '../components/ui'
+import { PageHeader, Segmented, Sheet, ConfirmButton, EmptyCard, Avatar, Accordion } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
-import { CategoryIcon } from '../components/FoodIcon'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
-import { DAY_INDEXES, type DayIndex, type ExtraItem, type FoodCategory, type Member, type ShoppingLine } from '../types'
+import { DAY_INDEXES, type DayIndex, type ExtraItem, type ShoppingLine } from '../types'
 import { buildShoppingList, extraChecked, groupByCategory, liveExtras, shoppingProgress } from '../services/shoppingListEngine'
 import { addExtra, checkLine, hideLine, removeExtra, resetShopping, restoreLines, setPurchaseQuantity, toggleExtra, uncheckLine } from '../services/dbOps'
 import { PantryPanel } from '../components/PantryPanel'
@@ -77,17 +76,10 @@ export function ShoppingView() {
 
       {mode === 'pantry' ? <PantryPanel fabOpen /> : <>
       <MascotPeek kind="zenitsu" side="left">
-        <div className="card p-4">
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-4xl font-extrabold leading-none">{remaining}</p>
-              <p className="mt-1 text-sm text-muted">{t('articoli da comprare')}{excludedCount > 0 && <span className="font-semibold text-brand"> {t('· filtri attivi')}</span>}</p>
-            </div>
-            {remaining === 0 && progress.total > 0
-              ? <MascotImg kind="zenitsu-fish" className="-my-2 h-16 w-auto" />
-              : <p className="text-sm font-semibold text-muted">{progress.done}/{progress.total}</p>}
-          </div>
-          <div className="mt-3"><CleanBar pct={progress.pct} height={10} /></div>
+        <div className="card grid grid-cols-3 divide-x divide-line/70 py-3 text-center">
+          <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Da comprare')}</p><p className="font-bold tabular-nums">{remaining}{excludedCount > 0 && <span className="text-brand">*</span>}</p></div>
+          <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Presi')}</p><p className="font-bold tabular-nums">{progress.done}</p></div>
+          <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Totale')}</p><p className="font-bold tabular-nums">{progress.total}</p></div>
         </div>
       </MascotPeek>
 
@@ -132,7 +124,7 @@ export function ShoppingView() {
         )}
         {sections.map((s) => (
           <div key={s.category || 'all'}>
-            {s.category && <h2 className="mb-2 mt-1 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-muted"><CategoryIcon category={s.category as FoodCategory} size={14} className="text-brand" />{t(s.category)}</h2>}
+            {s.category && <h2 className="mb-2 mt-1 px-1 text-xs font-semibold uppercase tracking-wide text-muted">{t(s.category)}</h2>}
             <ul className="space-y-2 md:grid md:grid-cols-2 md:items-start md:gap-2 md:space-y-0">
               <AnimatePresence initial={false}>
                 {s.lines.map((l) => (
@@ -142,7 +134,7 @@ export function ShoppingView() {
                         <CheckButton checked={l.checked} label={t(l.checked ? '{name}: da comprare' : '{name}: preso', { name: l.name })} onClick={(e) => onToggleLine(e, l)} />
                         <div className="min-w-0 flex-1 pt-0.5">
                           <div className="flex items-center justify-between gap-3">
-                            <span className={`flex min-w-0 items-center gap-1.5 font-semibold leading-tight ${l.checked ? 'line-through' : ''}`}><CategoryIcon category={l.category} size={15} className="shrink-0 text-brand/70" /><span className="truncate">{l.name}</span></span>
+                            <span className={`min-w-0 truncate font-semibold leading-tight ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
                             <span className="flex shrink-0 items-baseline gap-1">
                               <input className="w-[4.5rem] rounded-xl border border-line bg-bg px-2 py-1 text-right font-extrabold" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
                                 onPointerDown={(e) => e.stopPropagation()} onFocus={(e) => e.currentTarget.select()}
@@ -150,12 +142,10 @@ export function ShoppingView() {
                               <span className="text-sm font-semibold text-muted">{l.unit}</span>
                             </span>
                           </div>
-                          <p className="mt-1 text-xs font-semibold text-muted">
-                            {t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) })}{l.inPantry > 0 && ` · ${t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })}`}
+                          <p className="mt-0.5 text-xs text-muted">
+                            {[t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) }),
+                              ...(l.perMember.length > 1 ? l.perMember.map((p) => `${memberMap.get(p.memberId)?.name ?? '?'} ${formatCompact(p.quantity, l.unit)}`) : [])].filter(Boolean).join(' · ')}
                           </p>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {l.perMember.map((p) => <MemberBadge key={p.memberId} member={memberMap.get(p.memberId)} text={formatCompact(p.quantity, l.unit)} />)}
-                          </div>
                         </div>
                       </div>
                     </SwipeRow>
@@ -247,15 +237,6 @@ function SwipeRow({ children, label, onDelete }: { children: React.ReactNode; la
         <Trash2 size={14} />
       </button>
     </div>
-  )
-}
-
-function MemberBadge({ member, text }: { member?: Member; text: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2 py-0.5 text-[11px] font-semibold text-ink">
-      <span className="h-2 w-2 rounded-full" style={{ background: member?.color ?? '#cbd5e1' }} />
-      {member?.name ?? '?'}: {text}
-    </span>
   )
 }
 

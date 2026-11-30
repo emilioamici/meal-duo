@@ -85,7 +85,6 @@ export function SideNav({ shopBadge }: { shopBadge: number }) {
           )
         })}
       </nav>
-      <p className="hidden px-6 pb-5 text-xs text-muted lg:block">{t('Suggerimento: i tasti 1–4 cambiano schermata.')}</p>
     </aside>
   )
 }
