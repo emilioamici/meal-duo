@@ -3,6 +3,11 @@
  */
 const { chromium, devices } = require('playwright')
 const { version } = require('../package.json')
+// titolo della voce più recente (it/en) e versione precedente, letti da releases.ts: il test non invecchia a ogni PR
+const rel = require('fs').readFileSync(__dirname + '/../src/data/releases.ts', 'utf8')
+const titleIt = rel.match(/title: \{ it: '((?:[^'\\]|\\.)*)'/)[1].replace(/\\'/g, "'")
+const titleEn = rel.match(/title: \{ it: '(?:[^'\\]|\\.)*', en: '((?:[^'\\]|\\.)*)'/)[1].replace(/\\'/g, "'")
+const prev = version.replace(/\.(\d+)$/, (_, n) => '.' + (Number(n) - 1))
 
 let failures = 0
 const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++ }
@@ -21,10 +26,10 @@ const seen = (page) => page.evaluate(() => localStorage.getItem('mealduo:seenVer
   const browser = await chromium.launch()
 
   // chi aveva visto la versione precedente vede le novità una sola volta
-  let a = await open(browser, { 'mealduo:seenVersion': '1.0.28' })
+  let a = await open(browser, { 'mealduo:seenVersion': prev })
   ok(await a.page.getByRole('dialog', { name: /Novità dell'aggiornamento/ }).count() === 1, 'dopo l\'aggiornamento compare «Novità dell\'aggiornamento»')
   ok(await a.page.getByText(`Versione ${version}`).count() === 1, `mostra la versione ${version}`)
-  ok(await a.page.getByText(/Promemoria dei pasti/).count() > 0, 'e cosa è cambiato')
+  ok(await a.page.getByText(titleIt).count() > 0, 'e cosa è cambiato')
   await a.page.getByRole('button', { name: 'Ho capito' }).click(); await a.page.waitForTimeout(700)
   ok(await a.page.getByRole('dialog').count() === 0 && (await seen(a.page)) === version, 'chiuso: la versione è ricordata')
   await a.page.reload(); await a.page.waitForTimeout(900)
@@ -45,8 +50,8 @@ const seen = (page) => page.evaluate(() => localStorage.getItem('mealduo:seenVer
   await b.ctx.close()
 
   // inglese
-  const c = await open(browser, { 'mealduo:seenVersion': '1.0.28', 'mealduo:lang': 'en' })
-  ok(await c.page.getByRole('dialog', { name: /What's new in this update/ }).count() === 1 && await c.page.getByText(/Meal reminders/).count() > 0, 'in inglese testi e novità sono in inglese')
+  const c = await open(browser, { 'mealduo:seenVersion': prev, 'mealduo:lang': 'en' })
+  ok(await c.page.getByRole('dialog', { name: /What's new in this update/ }).count() === 1 && await c.page.getByText(titleEn).count() > 0, 'in inglese testi e novità sono in inglese')
   await c.ctx.close()
 
   await browser.close()
