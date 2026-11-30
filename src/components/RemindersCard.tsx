@@ -9,6 +9,7 @@ import {
   type ReminderRule, type RemindersState,
 } from '../sync/reminders'
 import { normalizeName } from '../lib/foodMatch'
+import { allPlansOf } from '../services/planning'
 import { DAY_INDEXES } from '../types'
 import { t, dayShort, tp } from '../i18n'
 
@@ -31,7 +32,7 @@ export function RemindersCard() {
 
   const meals = useMemo(() => {
     const names = new Set<string>()
-    for (const d of (me ? db.plans[me.id]?.days : undefined) ?? []) for (const m of d.meals) if (m.name.trim()) names.add(m.name.trim())
+    for (const p of me ? allPlansOf(db, me.id) : []) for (const d of p.days) for (const m of d.meals) if (m.name.trim()) names.add(m.name.trim())
     return [...names]
   }, [db, me])
 

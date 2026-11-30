@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { fixtureDb, put } from '../test-helpers'
 import { checkLine, hideLine, mergeFoods, removeVariant, resetShopping, restoreLines, setMealDone, setPantryQuantity, setPurchaseQuantity, setVariant, uncheckLine } from './dbOps'
-import { dateOfDay, pantryList, pantryStock } from './pantry'
+import { pantryList, pantryStock } from './pantry'
+import { currentWeekStart, dateOfDay, weekStartOf } from '../lib/weeks'
 import { variantQuantities, variantsOf } from './variants'
 import { buildShoppingList } from './shoppingListEngine'
 import { mergeDatabases, sameState } from './merge'
@@ -16,14 +17,13 @@ const line = (db: AppDatabase, key: string) => buildShoppingList(db).find((l) =>
 const withRice = () => put(fixtureDb(), 'a', 0, 'riso', 150, 'g')
 const mealId = (db: AppDatabase) => db.plans.a.days[0].meals[2].id
 
-describe('dateOfDay', () => {
-  it('lunedì = 0 della settimana corrente, in data locale', () => {
-    const wed = new Date(2026, 10, 18) // mercoledì
-    expect(dateOfDay(0, wed)).toBe('2026-11-16')
-    expect(dateOfDay(2, wed)).toBe('2026-11-18')
-    expect(dateOfDay(6, wed)).toBe('2026-11-22')
-    expect(dateOfDay(0, new Date(2026, 10, 22))).toBe('2026-11-16') // domenica
-    expect(dateOfDay(1, new Date(2026, 11, 31))).toBe('2026-12-29') // attraversa l'anno
+describe('settimane', () => {
+  it('lunedì = 0 della settimana, in data locale; attraversa mese e anno', () => {
+    expect(weekStartOf(new Date(2026, 10, 18))).toBe('2026-11-16')   // mercoledì
+    expect(weekStartOf(new Date(2026, 10, 22))).toBe('2026-11-16')   // domenica
+    expect(weekStartOf(new Date(2026, 10, 23))).toBe('2026-11-23')   // lunedì
+    expect(dateOfDay('2026-11-16', 6)).toBe('2026-11-22')
+    expect(dateOfDay('2026-12-28', 4)).toBe('2027-01-01')
   })
 })
 
@@ -136,7 +136,7 @@ describe('pasto completato', () => {
     let db = checkLine(withRice(), line(withRice(), 'riso|g'), 500)
     db = setMealDone(db, 'a', 0, mealId(db), true)
     expect(stock(db, 'riso')).toBe(350)
-    expect(Object.values(db.pantry.meals)[0].date).toBe(dateOfDay(0))
+    expect(Object.values(db.pantry.meals)[0].date).toBe(dateOfDay(currentWeekStart(), 0))
     db = setMealDone(db, 'a', 0, mealId(db), false)
     expect(stock(db, 'riso')).toBe(500)
   })

@@ -131,6 +131,9 @@ export interface MealLog extends Versioned {
   consumed: ConsumedItem[]
   /** alimenti che non erano (abbastanza) in dispensa */
   missing?: number
+  /** nome del pasto e alimenti previsti al momento del completamento: servono allo storico («cosa ho mangiato»), che non deve dipendere dal piano di oggi */
+  name?: string
+  items?: { foodId: string; quantity: number; unit: string }[]
 }
 
 /**
@@ -143,13 +146,30 @@ export interface PantryState {
   meals: Record<string, MealLog>
 }
 
+/**
+ * Come vale il piano di un membro: `recurring` = la stessa settimana tipo per tutte le settimane (con una data di fine facoltativa,
+ * compresa), `weekly` = un piano per ogni settimana, inserito a mano o copiato da una settimana passata.
+ * Sta in un record a parte (non dentro il piano) perché il merge dei piani sceglie la testa per data dell'ultima modifica di un giorno.
+ */
+export interface PlanSettings extends Versioned {
+  memberId: string
+  mode: 'recurring' | 'weekly'
+  /** AAAA-MM-GG, ultimo giorno compreso in cui il piano ricorrente vale */
+  endDate?: string
+}
+
 export interface AppDatabase {
   schema: 'meal-duo-db'
   version: 1
   houseName: string
   members: Member[]
   foodCatalog: FoodCatalogItem[]
+  /** la settimana tipo di ogni membro (piano ricorrente) */
   plans: Record<string, WeeklyPlan>
+  /** impostazioni di ricorrenza per membro (assenti = ricorrente, senza fine) */
+  planSettings: Record<string, PlanSettings>
+  /** piani per singola settimana (modalità «una settimana alla volta»): chiave `${memberId}|${lunedì AAAA-MM-GG}` */
+  weekPlans: Record<string, WeeklyPlan>
   shopping: ShoppingCheckState
   pantry: PantryState
   lastUpdated: string

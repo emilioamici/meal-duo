@@ -18,6 +18,8 @@ import { variantsOf } from './variants'
 import { normalizeName } from '../lib/foodMatch'
 import { cleanUnit, round2, toBase } from '../lib/units'
 import { nowIso, uid } from '../lib/ids'
+import { currentWeekStart } from '../lib/weeks'
+import { planRecord } from './planning'
 import { t } from '../i18n'
 
 export const PLAN_FORMAT = 'meal-duo-plan'
@@ -156,8 +158,8 @@ export interface ImportReport {
   variantsSkipped: string[]
 }
 
-/** Applica un piano validato al membro: normalizza i nomi sul catalogo condiviso e sostituisce il piano. */
-export function applyImport(db: AppDatabase, memberId: string, parsed: ParsedPlan): { db: AppDatabase; report: ImportReport } {
+/** Sostituisce il piano che vale per `weekStart` (in modalità «una settimana alla volta» solo quella settimana, altrimenti la settimana tipo). */
+export function applyImport(db: AppDatabase, memberId: string, parsed: ParsedPlan, weekStart: string = currentWeekStart()): { db: AppDatabase; report: ImportReport } {
   let next = db
   const report: ImportReport = { matched: [], created: [], items: 0, variants: 0, variantsSkipped: [] }
   const resolved = new Map<string, string>() // nome normalizzato → foodId
@@ -188,7 +190,7 @@ export function applyImport(db: AppDatabase, memberId: string, parsed: ParsedPla
     }
     void di
   })
-  if (parsed.hasDays) next = replacePlan(next, memberId, dayPlans)
+  if (parsed.hasDays) next = replacePlan(next, memberId, dayPlans, weekStart)
 
   // varianti: si associano (o creano) gli alimenti e si salva il fattore nell'unità del catalogo di ciascuno
   const resolve = (name: string, unit: string) => {
@@ -221,9 +223,10 @@ const instructions = () => [
   t('"variants" (facoltativo) elenca gli alimenti che si sostituiscono con il fattore di conversione: {"from": {"name": "Pasta", "quantity": 100, "unit": "g"}, "to": {"name": "Riso", "quantity": 120, "unit": "g"}} significa 100 g di pasta = 120 g di riso (vale nei due sensi). Si può importare anche da solo, senza "days".'),
 ]
 
-export function exportPlan(db: AppDatabase, memberId: string): unknown {
+/** Il piano che vale per quella settimana (ricorrente o della singola settimana). */
+export function exportPlan(db: AppDatabase, memberId: string, weekStart: string = currentWeekStart()): unknown {
   const member = db.members.find((m) => m.id === memberId)
-  const plan = db.plans[memberId]
+  const plan = planRecord(db, memberId, weekStart)
   return {
     format: PLAN_FORMAT,
     version: 1,

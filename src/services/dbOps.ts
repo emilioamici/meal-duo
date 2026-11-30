@@ -7,7 +7,9 @@ import { nowIso, uid } from '../lib/ids'
 import { capitalize, findCanonical, findExact, guessCategory, normalizeName } from '../lib/foodMatch'
 import { cleanUnit } from '../lib/units'
 import { getActor } from '../lib/actor'
-import { dateOfDay, mealKey, pantryStock, planConsumption, stockKey } from './pantry'
+import { mealKey, pantryStock, planConsumption, stockKey } from './pantry'
+import { allPlansOf, dayPlan, planRecord, planSettings, weekPlanKey } from './planning'
+import { currentWeekStart, dateOfDay, isIso, todayIso } from '../lib/weeks'
 import { withVariant, withoutVariant } from './variants'
 
 export const DEFAULT_MEALS = ['Colazione', 'Spuntino mattina', 'Pranzo', 'Merenda', 'Cena']
@@ -40,6 +42,8 @@ export function emptyDb(houseName = 'La nostra famiglia', memberName = 'Io', ema
     foodCatalog: [],
     plans: { [member.id]: emptyPlan(member.id, at) },
     shopping: { checks: {}, extras: [], resetAt: EPOCH },
+    planSettings: {},
+    weekPlans: {},
     pantry: emptyPantry(),
     lastUpdated: at,
   }
@@ -85,7 +89,7 @@ export function updateFood(db: AppDatabase, id: string, patch: Partial<Pick<Food
 
 export function foodUsage(db: AppDatabase, foodId: string): number {
   let n = 0
-  for (const plan of Object.values(db.plans)) {
+  for (const plan of [...Object.values(db.plans), ...Object.values(db.weekPlans ?? {})]) {
     if (plan.deleted) continue
     for (const day of plan.days) for (const meal of day.meals) for (const it of meal.items) if (it.foodId === foodId) n++
   }
@@ -130,8 +134,7 @@ export function mergeFoods(db: AppDatabase, keepId: string, removeId: string): A
   const gone = foodById(db, removeId)
   if (!keep || !gone) return db
   const at = nowIso()
-  const plans: Record<string, WeeklyPlan> = {}
-  for (const [mid, plan] of Object.entries(db.plans)) {
+  const remapPlan = (plan: WeeklyPlan): WeeklyPlan => {
     let planTouched = false
     const days = plan.days.map((day) => {
       let touched = false
@@ -144,8 +147,10 @@ export function mergeFoods(db: AppDatabase, keepId: string, removeId: string): A
       planTouched = true
       return { ...day, meals, updatedAt: at }
     })
-    plans[mid] = planTouched ? { ...plan, days, updatedAt: at } : plan
+    return planTouched ? { ...plan, days, updatedAt: at } : plan
   }
+  const plans: Record<string, WeeklyPlan> = Object.fromEntries(Object.entries(db.plans).map(([k, p]) => [k, remapPlan(p)]))
+  const weekPlans: Record<string, WeeklyPlan> = Object.fromEntries(Object.entries(db.weekPlans ?? {}).map(([k, p]) => [k, remapPlan(p)]))
   const aliases = [...new Set([...(keep.aliases ?? []), gone.name, ...(gone.aliases ?? [])])].filter((a) => normalizeName(a) !== normalizeName(keep.name))
   const remap = <T extends { foodId: string }>(x: T): T => (x.foodId === removeId ? { ...x, foodId: keepId } : x)
   const mapRecords = <T extends { foodId: string; updatedAt: string }>(r: Record<string, T>): Record<string, T> =>
@@ -159,10 +164,11 @@ export function mergeFoods(db: AppDatabase, keepId: string, removeId: string): A
   return touch({
     ...db,
     plans,
+    weekPlans,
     pantry: {
       purchases: mapRecords(db.pantry.purchases),
       adjustments: mapRecords(db.pantry.adjustments),
-      meals: Object.fromEntries(Object.entries(db.pantry.meals).map(([k, m]) => [k, m.consumed.some((c) => c.foodId === removeId) ? { ...m, consumed: m.consumed.map(remap), updatedAt: at } : m])),
+      meals: Object.fromEntries(Object.entries(db.pantry.meals).map(([k, m]) => [k, m.consumed.some((c) => c.foodId === removeId) || m.items?.some((c) => c.foodId === removeId) ? { ...m, consumed: m.consumed.map(remap), items: m.items?.map(remap), updatedAt: at } : m])),
     },
     foodCatalog: db.foodCatalog.map((f) => {
       if (f.id === keepId) return { ...retarget(f), aliases, updatedAt: at }
@@ -192,70 +198,126 @@ export function removeMember(db: AppDatabase, id: string): AppDatabase {
   if (liveMembers(db).length <= 1) return db
   const at = nowIso()
   const plan = db.plans[id]
+  const weekPlans = Object.fromEntries(Object.entries(db.weekPlans ?? {}).map(([k, p]) => [k, k.startsWith(`${id}|`) ? { ...p, deleted: true, updatedAt: at } : p]))
   return touch({
     ...db,
     members: db.members.map((m) => (m.id === id ? { ...m, deleted: true, updatedAt: at } : m)),
     plans: plan ? { ...db.plans, [id]: { ...plan, deleted: true, updatedAt: at } } : db.plans,
+    weekPlans,
   }, at)
 }
 
 /* ---------------- Piano: giorni e pasti ---------------- */
 
-function mapDay(db: AppDatabase, memberId: string, day: DayIndex, fn: (d: DayPlan) => DayPlan): AppDatabase {
+/**
+ * Il posto dove sta il piano che si sta modificando: la settimana tipo (piano ricorrente) o il piano della singola settimana
+ * (modalità «una settimana alla volta», creato vuoto se non c'è ancora). `weekStart` è il lunedì della settimana guardata.
+ */
+function writePlan(db: AppDatabase, memberId: string, weekStart: string, fn: (p: WeeklyPlan, at: string) => WeeklyPlan): AppDatabase {
   const at = nowIso()
+  if (planSettings(db, memberId).mode === 'weekly') {
+    const key = weekPlanKey(memberId, weekStart)
+    const cur = db.weekPlans?.[key]
+    const base = cur && !cur.deleted ? cur : emptyPlan(memberId, at)
+    return touch({ ...db, weekPlans: { ...(db.weekPlans ?? {}), [key]: fn(base, at) } }, at)
+  }
   const plan = db.plans[memberId] ?? emptyPlan(memberId, at)
-  const days = plan.days.map((d, i) => (i === day ? { ...fn(d), updatedAt: at, by: getActor() } : d))
-  return touch({ ...db, plans: { ...db.plans, [memberId]: { ...plan, deleted: undefined, days, updatedAt: at, by: getActor() } } }, at)
+  return touch({ ...db, plans: { ...db.plans, [memberId]: fn(plan, at) } }, at)
 }
 
-export function addMeal(db: AppDatabase, memberId: string, day: DayIndex, name: string): AppDatabase {
-  return mapDay(db, memberId, day, (d) => ({ ...d, meals: [...d.meals, { id: uid('meal'), name: name.trim() || 'Pasto', items: [] }] }))
-}
-
-export function renameMeal(db: AppDatabase, memberId: string, day: DayIndex, mealId: string, name: string): AppDatabase {
-  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.map((m) => (m.id === mealId ? { ...m, name: name.trim() || m.name } : m)) }))
-}
-
-export function removeMeal(db: AppDatabase, memberId: string, day: DayIndex, mealId: string): AppDatabase {
-  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.filter((m) => m.id !== mealId) }))
-}
-
-/** Inserisce o sostituisce una voce; `moveToMealId` permette di spostarla in un altro pasto. */
-export function upsertItem(db: AppDatabase, memberId: string, day: DayIndex, mealId: string, item: MealItem): AppDatabase {
-  return mapDay(db, memberId, day, (d) => {
-    const without = d.meals.map((m) => ({ ...m, items: m.items.filter((i) => i.id !== item.id) }))
-    return { ...d, meals: without.map((m) => (m.id === mealId ? { ...m, items: [...m.items, item] } : m)) }
+function mapDay(db: AppDatabase, memberId: string, day: DayIndex, fn: (d: DayPlan) => DayPlan, weekStart: string = currentWeekStart()): AppDatabase {
+  return writePlan(db, memberId, weekStart, (plan, at) => {
+    const days = plan.days.map((d, i) => (i === day ? { ...fn(d), updatedAt: at, by: getActor() } : d))
+    return { ...plan, deleted: undefined, days, updatedAt: at, by: getActor() }
   })
 }
 
-export function removeItem(db: AppDatabase, memberId: string, day: DayIndex, itemId: string): AppDatabase {
-  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, items: m.items.filter((i) => i.id !== itemId) })) }))
+export function addMeal(db: AppDatabase, memberId: string, day: DayIndex, name: string, weekStart?: string): AppDatabase {
+  return mapDay(db, memberId, day, (d) => ({ ...d, meals: [...d.meals, { id: uid('meal'), name: name.trim() || 'Pasto', items: [] }] }), weekStart)
+}
+
+export function renameMeal(db: AppDatabase, memberId: string, day: DayIndex, mealId: string, name: string, weekStart?: string): AppDatabase {
+  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.map((m) => (m.id === mealId ? { ...m, name: name.trim() || m.name } : m)) }), weekStart)
+}
+
+export function removeMeal(db: AppDatabase, memberId: string, day: DayIndex, mealId: string, weekStart?: string): AppDatabase {
+  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.filter((m) => m.id !== mealId) }), weekStart)
+}
+
+/** Inserisce o sostituisce una voce; `moveToMealId` permette di spostarla in un altro pasto. */
+export function upsertItem(db: AppDatabase, memberId: string, day: DayIndex, mealId: string, item: MealItem, weekStart?: string): AppDatabase {
+  return mapDay(db, memberId, day, (d) => {
+    const without = d.meals.map((m) => ({ ...m, items: m.items.filter((i) => i.id !== item.id) }))
+    return { ...d, meals: without.map((m) => (m.id === mealId ? { ...m, items: [...m.items, item] } : m)) }
+  }, weekStart)
+}
+
+export function removeItem(db: AppDatabase, memberId: string, day: DayIndex, itemId: string, weekStart?: string): AppDatabase {
+  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, items: m.items.filter((i) => i.id !== itemId) })) }), weekStart)
 }
 
 const cloneMeals = (meals: Meal[]): Meal[] =>
   meals.map((m) => ({ id: uid('meal'), name: m.name, items: m.items.map((i) => ({ ...i, id: uid('it') })) }))
 
-export function copyDay(db: AppDatabase, memberId: string, from: DayIndex, to: DayIndex[]): AppDatabase {
-  const src = db.plans[memberId]?.days[from]
+export function copyDay(db: AppDatabase, memberId: string, from: DayIndex, to: DayIndex[], weekStart: string = currentWeekStart()): AppDatabase {
+  const src = planRecord(db, memberId, weekStart)?.days[from]
   if (!src) return db
   let next = db
   for (const t of to) {
     if (t === from) continue
-    next = mapDay(next, memberId, t, (d) => ({ ...d, meals: cloneMeals(src.meals) }))
+    next = mapDay(next, memberId, t, (d) => ({ ...d, meals: cloneMeals(src.meals) }), weekStart)
   }
   return next
 }
 
-export function clearDay(db: AppDatabase, memberId: string, day: DayIndex): AppDatabase {
-  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, items: [] })) }))
+export function clearDay(db: AppDatabase, memberId: string, day: DayIndex, weekStart?: string): AppDatabase {
+  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, items: [] })) }), weekStart)
 }
 
-/** Sostituisce l'intero piano del membro (usato dall'import JSON). */
-export function replacePlan(db: AppDatabase, memberId: string, days: DayPlan[]): AppDatabase {
+/** Sostituisce l'intero piano che vale per quella settimana (usato dall'import JSON). */
+export function replacePlan(db: AppDatabase, memberId: string, days: DayPlan[], weekStart?: string): AppDatabase {
+  return writePlan(db, memberId, weekStart ?? currentWeekStart(), (_p, at) => {
+    const by = getActor()
+    const stamped = DAY_INDEXES.map((i) => ({ ...(days[i] ?? emptyDay(at, [])), updatedAt: at, by }))
+    return { memberId, updatedAt: at, by, days: stamped }
+  })
+}
+
+/* ---------------- Ricorrenza del piano ---------------- */
+
+const putSettings = (db: AppDatabase, memberId: string, patch: { mode?: 'recurring' | 'weekly'; endDate?: string | null }): AppDatabase => {
   const at = nowIso()
-  const stamped = DAY_INDEXES.map((i) => ({ ...(days[i] ?? emptyDay(at, [])), updatedAt: at }))
-  const by = getActor()
-  return touch({ ...db, plans: { ...db.plans, [memberId]: { memberId, updatedAt: at, by, days: stamped.map((d) => ({ ...d, by })) } } }, at)
+  const cur = planSettings(db, memberId)
+  const endDate = patch.endDate === undefined ? cur.endDate : patch.endDate === null ? undefined : patch.endDate
+  const rec = { memberId, mode: patch.mode ?? cur.mode, endDate: isIso(endDate) ? endDate : undefined, by: getActor(), updatedAt: at }
+  return touch({ ...db, planSettings: { ...(db.planSettings ?? {}), [memberId]: rec } }, at)
+}
+
+/**
+ * Passa dal piano ricorrente a quello settimana per settimana e viceversa. Non cancella nulla: la settimana tipo e i piani
+ * delle singole settimane restano dove sono, e si possono copiare l'uno nell'altro.
+ */
+export const setPlanMode = (db: AppDatabase, memberId: string, mode: 'recurring' | 'weekly'): AppDatabase => (planSettings(db, memberId).mode === mode ? db : putSettings(db, memberId, { mode }))
+
+/** Ultimo giorno (compreso) in cui il piano ricorrente vale; `null` = nessuna fine. */
+export const setPlanEndDate = (db: AppDatabase, memberId: string, endDate: string | null): AppDatabase => putSettings(db, memberId, { endDate })
+
+/**
+ * Riempie la settimana `to` (modalità «una settimana alla volta») copiando la settimana tipo (`from = 'template'`) o un'altra settimana.
+ * I pasti ricevono id nuovi: il piano copiato è indipendente dall'originale.
+ */
+export function copyIntoWeek(db: AppDatabase, memberId: string, from: 'template' | string, to: string): AppDatabase {
+  const src = from === 'template' ? db.plans[memberId] : db.weekPlans?.[weekPlanKey(memberId, from)]
+  if (!src || src.deleted) return db
+  const at = nowIso(), by = getActor()
+  const days = DAY_INDEXES.map((i) => ({ meals: cloneMeals(src.days[i]?.meals ?? []), updatedAt: at, by }))
+  return touch({ ...db, weekPlans: { ...(db.weekPlans ?? {}), [weekPlanKey(memberId, to)]: { memberId, updatedAt: at, by, days } } }, at)
+}
+
+/** Crea la settimana vuota (con i pasti di base) in modalità «una settimana alla volta». */
+export function startEmptyWeek(db: AppDatabase, memberId: string, weekStart: string): AppDatabase {
+  const at = nowIso()
+  return touch({ ...db, weekPlans: { ...(db.weekPlans ?? {}), [weekPlanKey(memberId, weekStart)]: emptyPlan(memberId, at) } }, at)
 }
 
 /* ---------------- Spesa ---------------- */
@@ -321,16 +383,22 @@ export function setPantryQuantity(db: AppDatabase, foodId: string, unit: string,
   return touch({ ...db, pantry: { ...db.pantry, adjustments: { ...db.pantry.adjustments, [id]: { id, foodId, unit, quantity: delta, by: getActor(), updatedAt: at } } } }, at)
 }
 
-/** Completa (o riapre) un pasto: completandolo si scalano dalla dispensa gli alimenti, riaprendolo si rimettono. */
-export function setMealDone(db: AppDatabase, memberId: string, day: DayIndex, mealId: string, done: boolean): AppDatabase {
-  const meal = db.plans[memberId]?.days[day]?.meals.find((m) => m.id === mealId)
+/**
+ * Completa (o riapre) un pasto di quella data: completandolo si scalano dalla dispensa gli alimenti, riaprendolo si rimettono.
+ * Si possono segnare anche i giorni passati (è così che si recupera lo storico), mai quelli futuri. Al completamento si
+ * conservano nome e alimenti previsti: lo storico non dipende da come sarà il piano in futuro.
+ */
+export function setMealDone(db: AppDatabase, memberId: string, day: DayIndex, mealId: string, done: boolean, weekStart: string = currentWeekStart()): AppDatabase {
+  const meal = dayPlan(db, memberId, weekStart, day)?.meals.find((m) => m.id === mealId)
   if (!meal) return db
+  const date = dateOfDay(weekStart, day)
+  if (date > todayIso()) return db
   const at = nowIso()
-  const date = dateOfDay(day)
   const key = mealKey(memberId, date, mealId)
   if (!!db.pantry.meals[key]?.done === done) return db
   const { consumed, missing } = done ? planConsumption(db, meal.items) : { consumed: [], missing: 0 }
-  const log = { key, memberId, date, mealId, done, consumed, missing: missing || undefined, by: getActor(), updatedAt: at }
+  const snapshot = done ? { name: meal.name, items: meal.items.filter((i) => i.quantity > 0).map((i) => ({ foodId: i.foodId, quantity: i.quantity, unit: i.unit })) } : { name: db.pantry.meals[key]?.name ?? meal.name, items: db.pantry.meals[key]?.items }
+  const log = { key, memberId, date, mealId, done, consumed, missing: missing || undefined, ...snapshot, by: getActor(), updatedAt: at }
   return touch({ ...db, pantry: { ...db.pantry, meals: { ...db.pantry.meals, [key]: log } } }, at)
 }
 
@@ -378,7 +446,7 @@ export function dedupeMembersByEmail(db: AppDatabase): AppDatabase {
     const k = m.email?.trim().toLowerCase()
     if (k) byMail.set(k, [...(byMail.get(k) ?? []), m])
   }
-  const items = (id: string) => (db.plans[id]?.days ?? []).reduce((n, d) => n + d.meals.reduce((k, m) => k + m.items.length, 0), 0)
+  const items = (id: string) => allPlansOf(db, id).reduce((tot, p) => tot + p.days.reduce((n, d) => n + d.meals.reduce((k, m) => k + m.items.length, 0), 0), 0)
   const drop = new Set<string>()
   for (const list of byMail.values()) {
     if (list.length < 2) continue
@@ -389,5 +457,6 @@ export function dedupeMembersByEmail(db: AppDatabase): AppDatabase {
   const at = nowIso()
   const plans = { ...db.plans }
   for (const id of drop) if (plans[id]) plans[id] = { ...plans[id], deleted: true, updatedAt: at }
-  return touch({ ...db, members: db.members.map((m) => (drop.has(m.id) ? { ...m, deleted: true, updatedAt: at } : m)), plans }, at)
+  const weekPlans = Object.fromEntries(Object.entries(db.weekPlans ?? {}).map(([k, p]) => [k, drop.has(k.split('|')[0]) ? { ...p, deleted: true, updatedAt: at } : p]))
+  return touch({ ...db, members: db.members.map((m) => (drop.has(m.id) ? { ...m, deleted: true, updatedAt: at } : m)), plans, weekPlans }, at)
 }

@@ -5,7 +5,7 @@ import worker, { type Env, type KV } from './index'
 import { seal } from './auth'
 import { clearAuthCache } from './identity'
 import { b64u } from './webpush'
-import { localParts } from './reminders'
+import { dayOfPlan, localParts } from './reminders'
 
 const require = createRequire(import.meta.url)
 const ece = require('http_ece') as { decrypt: (body: Buffer, p: Record<string, unknown>) => Buffer }
@@ -253,5 +253,21 @@ describe('a orario: il cron', () => {
     expect(ops).toBeLessThanOrEqual(45)
     const second = (await tick('2026-11-25T12:05:00Z')).fired
     expect(first).toBeGreaterThan(0); expect(first).toBeLessThan(30); expect(second).toBeGreaterThan(0)
+  })
+})
+
+describe('dayOfPlan: stesso piano dell\'app', () => {
+  const day = (n: string) => ({ meals: [{ name: n, items: [] }] })
+  const base = { plans: { m: { days: [day('ricorrente'), day('r1'), day('r2'), day('r3'), day('r4'), day('r5'), day('r6')] } }, planSettings: {}, weekPlans: {} } as any
+  it('ricorrente: template, con fine inclusa', () => {
+    expect(dayOfPlan(base, 'm', { date: '2026-11-23', dow: 0 }).meals[0].name).toBe('ricorrente')
+    const db = { ...base, planSettings: { m: { mode: 'recurring', endDate: '2026-11-24' } } }
+    expect(dayOfPlan(db, 'm', { date: '2026-11-24', dow: 1 }).meals[0].name).toBe('r1')
+    expect(dayOfPlan(db, 'm', { date: '2026-11-25', dow: 2 })).toBeUndefined()
+  })
+  it('una alla volta: piano della settimana, anche la domenica a mezzanotte (data locale)', () => {
+    const db = { ...base, planSettings: { m: { mode: 'weekly' } }, weekPlans: { 'm|2026-11-23': { days: [day('w0'), day('w1'), day('w2'), day('w3'), day('w4'), day('w5'), day('w6')] } } }
+    expect(dayOfPlan(db, 'm', { date: '2026-11-29', dow: 6 }).meals[0].name).toBe('w6')
+    expect(dayOfPlan(db, 'm', { date: '2026-11-30', dow: 0 })).toBeUndefined()
   })
 })

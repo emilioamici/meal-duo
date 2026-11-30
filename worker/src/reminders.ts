@@ -164,6 +164,19 @@ const fmtQty = (q: number, unit: string): string => {
   return `${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(n)}${unit === 'pz' ? ' pz' : unit}`
 }
 
+const isoMinusDays = (iso: string, n: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10)
+
+/** Il giorno di piano valido in quella data locale: come l'app (piano ricorrente fino alla data di fine inclusa, oppure piano della singola settimana). */
+export function dayOfPlan(db: any, memberId: string, local: { date: string; dow: number }): any {
+  const s = db.planSettings?.[memberId]
+  if (s && !s.deleted && s.mode === 'weekly') {
+    const w = db.weekPlans?.[`${memberId}|${isoMinusDays(local.date, local.dow)}`]
+    return w && !w.deleted ? w.days?.[local.dow] : undefined
+  }
+  if (s && !s.deleted && typeof s.endDate === 'string' && local.date > s.endDate) return undefined
+  return db.plans?.[memberId]?.days?.[local.dow]
+}
+
 export interface Built { title: string; body: string; personalised: boolean; revoked: boolean }
 
 /** Il testo del promemoria per `meal` (vuoto = «è ora di mangiare»). Con il piano leggibile elenca gli alimenti del pasto. */
@@ -178,7 +191,7 @@ async function buildMessage(env: Env, a: { fileId: string; email: string; doc: D
   const db = ctx.db
   if (a.meal && db && Array.isArray(db.members) && db.plans && typeof db.plans === 'object') {
     const me = db.members.find((m: any) => !m.deleted && typeof m.email === 'string' && m.email.toLowerCase() === a.email)
-    const day = me && db.plans[me.id]?.days?.[localParts(a.at, tz).dow]
+    const day = me && dayOfPlan(db, me.id, localParts(a.at, tz))
     const meal = day && Array.isArray(day.meals) ? day.meals.find((m: any) => norm(String(m.name)) === norm(a.meal)) : null
     if (meal && Array.isArray(meal.items) && meal.items.length) {
       const foods = new Map<string, string>((db.foodCatalog ?? []).map((f: any) => [f.id, f.name]))

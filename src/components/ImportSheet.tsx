@@ -3,6 +3,8 @@ import { Download, FileUp } from 'lucide-react'
 import { Avatar, Sheet } from './ui'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
+import { planSettings } from '../services/planning'
+import { weekLabel } from '../lib/weeks'
 import { applyImport, parsePlanJson, planTemplate } from '../services/planIO'
 import { downloadJson, readFileText } from '../lib/files'
 import { tb } from '../i18n/rich'
@@ -11,7 +13,7 @@ import { t, tp } from '../i18n'
 /** Foglio di importazione del piano (JSON): scelta del membro, file o testo, validazione, anteprima. Include i tracciati da scaricare. */
 export function ImportSheet({ open, onClose, initialMemberId }: { open: boolean; onClose: () => void; initialMemberId: string }) {
   const { db, members, commit } = useStore()
-  const { showToast } = useUi()
+  const { showToast, weekStart } = useUi()
   const [text, setText] = useState('')
   const [memberId, setMemberId] = useState(initialMemberId)
   const file = useRef<HTMLInputElement>(null)
@@ -20,13 +22,13 @@ export function ImportSheet({ open, onClose, initialMemberId }: { open: boolean;
 
   const target = members.find((m) => m.id === memberId) ?? members[0]
   const parsed = useMemo(() => (text.trim() ? parsePlanJson(text) : null), [text])
-  const preview = useMemo(() => (parsed?.ok && parsed.plan && target ? applyImport(db, target.id, parsed.plan) : null), [parsed, db, target])
+  const preview = useMemo(() => (parsed?.ok && parsed.plan && target ? applyImport(db, target.id, parsed.plan, weekStart) : null), [parsed, db, target, weekStart])
 
   const reset = () => { setText(''); if (file.current) file.current.value = '' }
   const close = () => { reset(); onClose() }
   const doImport = () => {
     if (!parsed?.plan || !target) return
-    commit((d) => applyImport(d, target.id, parsed.plan!).db)
+    commit((d) => applyImport(d, target.id, parsed.plan!, weekStart).db)
     showToast(parsed.plan.hasDays ? t('Piano di {name} importato', { name: target.name }) : t('Varianti importate'))
     close()
   }
@@ -81,7 +83,7 @@ export function ImportSheet({ open, onClose, initialMemberId }: { open: boolean;
               <p className="mt-1 text-xs">{preview.report.created.slice(0, 12).join(', ')}{preview.report.created.length > 12 ? '…' : ''}</p></div>
           )}
           {parsed.warnings.map((w) => <p key={w} className="text-xs text-muted">⚠ {w}</p>)}
-          <p className="text-xs text-muted">{parsed.plan?.hasDays ? tb('Il piano attuale di {name} verrà <b>sostituito</b>.', { name: target?.name ?? '' }) : t('Il piano di {name} non verrà toccato.', { name: target?.name ?? '' })}</p>
+          <p className="text-xs text-muted">{parsed.plan?.hasDays ? (planSettings(db, target?.id ?? '').mode === 'weekly' ? tb('Il piano di {name} per la settimana {week} verrà <b>sostituito</b>.', { name: target?.name ?? '', week: weekLabel(weekStart) }) : tb('Il piano ricorrente di {name} verrà <b>sostituito</b>.', { name: target?.name ?? '' })) : t('Il piano di {name} non verrà toccato.', { name: target?.name ?? '' })}</p>
         </div>
       )}
     </Sheet>

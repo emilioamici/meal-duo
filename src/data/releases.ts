@@ -16,6 +16,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.32',
+    date: '2026-12-01',
+    title: { it: 'Storico, report Excel e piani ricorrenti', en: 'History, Excel report and recurring plans' },
+    items: [
+      { it: 'In «Settimana» c\'è il nuovo Storico: scegli una settimana e vedi cosa hai mangiato, giorno per giorno (contano i pasti che hai spuntato).', en: 'The new History in “Week” shows what you ate in any week, day by day (ticked meals count).' },
+      { it: 'Puoi scaricare un report Excel di quello che hai mangiato in un periodo da–a, per una persona o per tutta la famiglia, con i totali per alimento.', en: 'You can download an Excel report of what you ate between two dates, for one person or the whole family, with totals per food.' },
+      { it: 'Per ogni persona scegli se il piano è ricorrente (vale ogni settimana) oppure da inserire settimana per settimana, anche copiandolo da una settimana passata.', en: 'For each person you choose whether the plan is recurring (every week) or entered week by week, optionally copied from a past week.' },
+      { it: 'Un piano ricorrente può avere una data di fine: dopo quel giorno non ci sono più pasti, spesa e promemoria.', en: 'A recurring plan can have an end date: after that day there are no more meals, shopping or reminders.' },
+      { it: 'Oggi e Settimana si possono sfogliare per settimana, e la Spesa può essere preparata anche per la prossima settimana. I pasti dei giorni passati si possono spuntare a posteriori.', en: 'Today and Week can be browsed week by week, and Shopping can be prepared for next week too. Meals on past days can be ticked afterwards.' },
+    ],
+  },
+  {
     version: '1.0.31',
     date: '2026-12-01',
     title: { it: 'Lista della spesa come le transazioni', en: 'Shopping list like the transactions' },

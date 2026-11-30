@@ -11,6 +11,8 @@ import type {
 import { DAY_INDEXES } from '../types'
 import { round2, toBase } from '../lib/units'
 import { pantryStock, stockKey } from './pantry'
+import { dayPlan } from './planning'
+import { currentWeekStart } from '../lib/weeks'
 
 export const NO_FILTERS: ShoppingFilters = { excludedMemberIds: [], excludedDays: [] }
 
@@ -29,7 +31,7 @@ export function isHidden(db: AppDatabase, key: string): boolean {
 }
 
 /** Righe della spesa. Quelle eliminate con lo swipe restano fuori, salvo `includeHidden`. */
-export function buildShoppingList(db: AppDatabase, filters: ShoppingFilters = NO_FILTERS, includeHidden = false): ShoppingLine[] {
+export function buildShoppingList(db: AppDatabase, filters: ShoppingFilters = NO_FILTERS, includeHidden = false, weekStart: string = currentWeekStart()): ShoppingLine[] {
   const foods = new Map<string, FoodCatalogItem>(db.foodCatalog.map((f) => [f.id, f]))
   const excludedMembers = new Set(filters.excludedMemberIds)
   const excludedDays = new Set<DayIndex>(filters.excludedDays)
@@ -39,12 +41,10 @@ export function buildShoppingList(db: AppDatabase, filters: ShoppingFilters = NO
 
   for (const member of db.members) {
     if (member.deleted || excludedMembers.has(member.id)) continue
-    const plan = db.plans[member.id]
-    if (!plan || plan.deleted) continue
     for (const d of DAY_INDEXES) {
       if (excludedDays.has(d)) continue
-      const day: DayPlan | undefined = plan.days[d]
-      if (!day || day.deleted) continue
+      const day: DayPlan | undefined = dayPlan(db, member.id, weekStart, d) // il piano che vale quella settimana (ricorrente, con la sua fine, o della singola settimana)
+      if (!day) continue
       for (const meal of day.meals) {
         for (const item of meal.items) {
           if (!foods.has(item.foodId) || !(item.quantity > 0)) continue

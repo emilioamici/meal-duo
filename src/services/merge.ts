@@ -56,6 +56,13 @@ export function mergeDatabases(a: AppDatabase, b: AppDatabase): AppDatabase {
     meals: mergeRecords(a.pantry.meals, b.pantry.meals),
   }
 
+  const planSettings = mergeRecords(a.planSettings ?? {}, b.planSettings ?? {})
+  const weekPlans: Record<string, WeeklyPlan> = {}
+  for (const k of new Set([...Object.keys(a.weekPlans ?? {}), ...Object.keys(b.weekPlans ?? {})])) {
+    const p = mergePlan(a.weekPlans?.[k], b.weekPlans?.[k])
+    if (p) weekPlans[k] = p
+  }
+
   const newer = a.lastUpdated >= b.lastUpdated ? a : b
   return {
     schema: 'meal-duo-db',
@@ -64,6 +71,8 @@ export function mergeDatabases(a: AppDatabase, b: AppDatabase): AppDatabase {
     members: mergeById(a.members, b.members),
     foodCatalog: mergeById(a.foodCatalog, b.foodCatalog),
     plans,
+    planSettings,
+    weekPlans,
     shopping: {
       checks,
       extras: mergeById(a.shopping.extras, b.shopping.extras),

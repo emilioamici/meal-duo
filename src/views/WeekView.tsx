@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ChevronRight, Copy } from 'lucide-react'
-import { PageHeader } from '../components/ui'
+import { PageHeader, Segmented } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
 import { MemberPills } from '../components/MemberPills'
 import { CopyDaySheet } from '../components/Sheets'
 import { PlanJsonCard } from '../components/PlanJsonCard'
+import { HistoryPanel, ReportCard } from '../components/History'
+import { RecurrenceCard, WeekNav, WeekSetup, EndedNotice } from '../components/PlanWeek'
+import { afterEnd, dayPlan, weekState } from '../services/planning'
+import { currentWeekStart } from '../lib/weeks'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { useActiveMember } from '../state/hooks'
@@ -18,26 +22,41 @@ import { t, dayLong, dayShort } from '../i18n'
 
 export function WeekView() {
   const { db, members } = useStore()
-  const { setDay, setTab, setMemberId } = useUi()
+  const { setDay, setTab, setMemberId, weekStart } = useUi()
   const member = useActiveMember()
-  const plan = db.plans[member.id]
-  const today = todayIndex()
+  const state = weekState(db, member.id, weekStart)
+  const today = weekStart === currentWeekStart() ? todayIndex() : -1
+  const [view, setView] = useState<'plan' | 'history'>('plan')
   const [copyFrom, setCopyFrom] = useState<DayIndex | null>(null)
 
   return (
     <>
       <PageHeader title={t('Settimana')} subtitle={t('Piano di {name}', { name: member.name })} right={<HeaderActions />} />
       <MemberPills members={members} value={member.id} onChange={setMemberId} />
+      <div className="mt-3"><Segmented value={view} onChange={setView} options={[{ id: 'plan', label: t('Piano') }, { id: 'history', label: t('Storico') }]} /></div>
+      <WeekNav />
 
-      <div className="mt-2">
+      {view === 'history' ? (
+        <>
+          <HistoryPanel memberId={member.id} weekStart={weekStart} />
+          <ReportCard memberId={member.id} />
+        </>
+      ) : (
+      <>
+      <RecurrenceCard memberId={member.id} memberName={member.name} />
+      {state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
+      {state === 'ended' && <EndedNotice memberId={member.id} />}
+
+      {state === 'ok' && <div className="mt-3">
         <MascotPeek kind="zenitsu" side="left">
           <div className="card divide-y divide-line/60 overflow-hidden lg:grid lg:grid-cols-2 lg:divide-y-0">
             {DAY_INDEXES.map((d, i) => {
-              const day = plan?.days[d]
+              const day = dayPlan(db, member.id, weekStart, d)
+              const ended = afterEnd(db, member.id, weekStart, d)
               const tot = dayTotals(day)
               const meals = (day?.meals ?? []).filter((m) => m.items.length > 0).length
               return (
-                <motion.div key={d} className="flex items-center gap-1 pr-2 lg:border-b lg:border-line/60 lg:odd:border-r" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
+                <motion.div key={d} className={`flex items-center gap-1 pr-2 lg:border-b lg:border-line/60 lg:odd:border-r ${ended ? 'opacity-50' : ''}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
                   <button className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left active:bg-line/30" onClick={() => { setDay(d); setTab('today') }}>
                     <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-2xl text-xs font-bold ${d === today ? 'bg-brand text-onbrand' : 'bg-line/60 text-ink'}`}>
                       {dayShort(d).toUpperCase()}
@@ -45,7 +64,7 @@ export function WeekView() {
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold leading-tight">{dayLong(d)}{d === today && <span className="ml-2 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-ink">{t('oggi')}</span>}</span>
                       <span className="block truncate text-xs text-muted">
-                        {tot.foods === 0 ? t('Giorno vuoto') : t('{meals} pasti · {foods} alimenti', { meals, foods: tot.foods }) + (tot.grams ? ` · ${formatQuantity(tot.grams, 'g')}` : '')}
+                        {ended ? t('Dopo la data di fine') : tot.foods === 0 ? t('Giorno vuoto') : t('{meals} pasti · {foods} alimenti', { meals, foods: tot.foods }) + (tot.grams ? ` · ${formatQuantity(tot.grams, 'g')}` : '')}
                       </span>
                     </span>
                     <ChevronRight size={18} className="shrink-0 text-muted" />
@@ -56,9 +75,11 @@ export function WeekView() {
             })}
           </div>
         </MascotPeek>
-      </div>
+      </div>}
 
       <PlanJsonCard />
+      </>
+      )}
 
       {copyFrom !== null && <CopyDaySheet open onClose={() => setCopyFrom(null)} memberId={member.id} from={copyFrom} />}
     </>
