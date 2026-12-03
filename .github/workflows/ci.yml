@@ -1,0 +1,50 @@
+name: CI
+
+# Controlli su ogni pull request, prima del merge: tipi, test, build e audit delle dipendenze.
+# (Le prove nel browser, `npm run e2e`, restano da lanciare in locale: servono un browser e Playwright.)
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1' # ogni lunedì: l'audit può segnalare nuove vulnerabilità anche senza modifiche al codice
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || 'weekly' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Tipi, test e build
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  audit:
+    name: Audit delle dipendenze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Dipendenze di produzione (quelle nell'app): un problema grave fa fallire il controllo.
+      - name: npm audit (produzione, gravità alta o critica)
+        run: npm audit --omit=dev --audit-level=high
+      # Anche gli strumenti di sviluppo, ma solo come avviso.
+      - name: npm audit (sviluppo, solo avviso)
+        run: npm audit --audit-level=high
+        continue-on-error: true

@@ -169,6 +169,12 @@ La versione dell'app è `1.0.N` (in `package.json`; compare in fondo alle Impost
 
 Dopo il deploy, alla prima apertura l'app mostra una volta sola il foglio «Novità dell'aggiornamento» (le versioni saltate, al massimo 5); da *Impostazioni → Novità* si rivede la cronologia. Una prima installazione senza dati non mostra nulla (la versione si ricorda e basta). Controlli automatici: i test verificano che `package.json` e la prima voce di `releases.ts` coincidano e che le voci siano complete e ordinate; il workflow *Versione aumentata* (`scripts/check-version-bump.mjs`) fa fallire una PR che non aumenta la versione rispetto a `main`.
 
+### Release, Dependabot e controlli automatici
+- **Release automatiche** (`.github/workflows/release.yml`): a ogni merge su `main`, se manca, crea il tag `v1.0.N` e la GitHub Release con le note della versione prese da `src/data/releases.ts` (italiano e inglese, `scripts/release-notes.mjs`). Se la versione non è cambiata il tag esiste già e non succede nulla.
+- **Dependabot** (`.github/dependabot.yml`): ogni lunedì una PR con gli aggiornamenti minori e patch delle dipendenze (e ogni mese quelli delle GitHub Actions); i maggiori arrivano a parte. Le sue PR non seguono la regola della versione.
+- **CI** (`.github/workflows/ci.yml`): su ogni PR tipi, test e build; `npm audit` sulle dipendenze di produzione (fallisce con gravità alta o critica) e, come solo avviso, su tutte; l'audit gira anche ogni lunedì. Gli e2e restano locali (`npm run e2e`).
+- **Privacy** (`public/privacy.html`): contatti (LinkedIn, Instagram, segnalazioni su GitHub) e nota che report ed esportazioni si creano sul dispositivo.
+
 ### Promemoria dei pasti
 In *Impostazioni → Promemoria pasti*: una notifica «è ora di Pranzo» (con gli alimenti del tuo piano) **a un orario** (per pasto, con i giorni scelti) oppure **a un evento**, tramite un indirizzo personale che un'automazione dell'app Comandi dell'iPhone può chiamare, come per Apple Wallet in MoneyDuo. Le notifiche le invia il Worker, quindi arrivano anche con l'app chiusa. **Richiede di aggiungere il cron a `wrangler.toml` e ripubblicare il Worker**: istruzioni, sicurezza e limiti in `worker/README.md`.
 
