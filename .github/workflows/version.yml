@@ -8,6 +8,8 @@ on:
 
 jobs:
   bump:
+    # le PR di Dependabot aggiornano solo le dipendenze: non cambiano la versione dell'app né le novità
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

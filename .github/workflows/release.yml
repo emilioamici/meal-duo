@@ -1,0 +1,36 @@
+name: Release
+
+# A ogni merge su main crea, se manca, il tag v<versione> e la GitHub Release con le note prese da src/data/releases.ts.
+# Se la versione non è cambiata (per esempio la PR di Dependabot) il tag esiste già e non si fa nulla.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Crea la release se manca
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v${version}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "La release $tag esiste già: niente da fare."
+            exit 0
+          fi
+          node scripts/release-notes.mjs "$version" > release-notes.md
+          gh release create "$tag" --title "Meal Duo $tag" --notes-file release-notes.md --target "$GITHUB_SHA"
+          echo "Creata la release $tag"

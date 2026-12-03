@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.36',
+    date: '2026-12-03',
+    title: { it: 'Privacy: contatti e file sul dispositivo', en: 'Privacy: contacts and on-device files' },
+    items: [
+      { it: 'L\'informativa sulla privacy ora indica come contattare chi gestisce l\'app e spiega che il report Excel e i file JSON si creano sul tuo dispositivo, senza passare da server.', en: 'The privacy policy now says how to contact whoever runs the app and explains that the Excel report and JSON files are created on your device, without going through any server.' },
+    ],
+  },
+  {
     version: '1.0.35',
     date: '2026-12-01',
     title: { it: 'Spesa più ordinata, «Oggi» più compatto', en: 'Tidier shopping, more compact Today' },

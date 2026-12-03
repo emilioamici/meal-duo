@@ -1,0 +1,22 @@
+# Dependabot: ogni settimana controlla gli aggiornamenti delle dipendenze e apre UNA pull request raggruppata
+# (aggiornamenti minori e patch insieme), con test e build della CI già eseguiti. Gli aggiornamenti maggiori arrivano a parte.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 4
+    labels: [dependencies]
+    groups:
+      minori-e-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [dependencies]
+    groups:
+      azioni:
+        patterns: ['*']
