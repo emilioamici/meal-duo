@@ -135,7 +135,7 @@ L'app non ha un backend: ogni utente accede con il proprio account Google e l'ap
 
 **Sessione scaduta.** Con una famiglia collegata, se la sessione Google non è più valida (e sei online) il Gate di riconnessione **copre tutta l'app** e i dati restano nascosti finché non accedi; l'app resta montata sotto, inerte, così quello che stavi scrivendo non si perde. Offline si resta sui dati locali.
 
-**Cartella del database.** Alla creazione della famiglia e poi da *Sincronizzazione e account → Cartella del database → Sposta* (solo il proprietario) si sceglie dove sta il file: con il Picker attivo si usa il selettore di Google, altrimenti l'esplora-cartelle interno (cartelle del tuo Drive, «Nuova cartella qui»).
+**Cartella del database.** Se non ne scegli una, il file si crea in `_duoDB/mealduo` del tuo Drive (le cartelle mancanti si creano; mai nella radice). Con lo scope `drive.file` l'app vede solo le cartelle che ha creato: una `_duoDB` creata da un'altra app non viene riusata e se ne crea una propria. Alla creazione della famiglia e poi da *Sincronizzazione e account → Cartella del database → Sposta* (solo il proprietario) si sceglie dove sta il file: con il Picker attivo si usa il selettore di Google, altrimenti l'esplora-cartelle interno (cartelle del tuo Drive, «Nuova cartella qui»).
 
 ### Impostazioni
 

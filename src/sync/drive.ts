@@ -66,7 +66,7 @@ export async function download(token: string, id: string): Promise<unknown> {
   return (await call(token, `${API}/files/${enc(id)}?alt=media&supportsAllDrives=true`)).json()
 }
 
-/** Crea il database (nella cartella scelta, null = radice). `writersCanShare: false`: solo il proprietario può invitare. */
+/** Crea il database (nella cartella indicata; null = radice, ma l'app passa sempre una cartella: vedi `DB_FOLDER_PATH`). `writersCanShare: false`: solo il proprietario può invitare. */
 export async function createFile(token: string, content: string, name: string, folderId: string | null): Promise<DriveFile> {
   const b = 'mealduo' + Math.random().toString(36).slice(2)
   const metadata = {
@@ -128,6 +128,27 @@ export const friendly = (e: DriveError): string =>
 export async function folderName(token: string, id: string): Promise<string> {
   if (id === 'root') return t('Il mio Drive')
   return ((await (await call(token, `${API}/files/${enc(id)}?fields=name&supportsAllDrives=true`)).json()) as { name: string }).name
+}
+
+/** Cartella predefinita dei database delle app Duo: `_duoDB/mealduo` (si crea se manca). */
+export const DB_FOLDER_PATH = ['_duoDB', 'mealduo']
+
+/**
+ * Restituisce l'ID dell'ultima cartella del percorso (a partire dalla radice del Drive), creando quelle che mancano.
+ * Con lo scope `drive.file` Drive mostra solo le cartelle create dall'app: una `_duoDB` creata da un'altra app non si vede e se ne crea una propria.
+ */
+export async function ensureFolderPath(token: string, names: string[]): Promise<string> {
+  let parent = 'root'
+  for (const name of names) {
+    const q = enc(`name = '${name.replace(/['\\]/g, '\\$&')}' and mimeType = '${FOLDER_MIME}' and '${parent}' in parents and trashed = false`)
+    const found = ((await (await call(token, `${API}/files?q=${q}&orderBy=createdTime&pageSize=1&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json()) as { files?: Array<{ id: string }> }).files?.[0]
+    if (found) { parent = found.id; continue }
+    const created = (await (await call(token, `${API}/files?fields=id&supportsAllDrives=true`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: FOLDER_MIME, parents: [parent] }),
+    })).json()) as { id: string }
+    parent = created.id
+  }
+  return parent
 }
 
 /** Sposta il file in un'altra cartella (solo il proprietario). */

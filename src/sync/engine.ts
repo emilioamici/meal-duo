@@ -302,7 +302,9 @@ export class SyncEngine {
     const fresh = emptyDb(opts.houseName.trim() || t('La nostra famiglia'), opts.memberName.trim() || 'Io', email)
     const keep = opts.keepLocal && !isPristine(local)
     const db: Db = keep ? { ...local, houseName: fresh.houseName, lastUpdated: nowIso() } : { ...fresh, lastUpdated: nowIso() }
-    const f = await drive.createFile(token, JSON.stringify(db), DB_FILE_NAME, opts.folderId)
+    // senza una cartella scelta il database non va nella radice del Drive: `_duoDB/mealduo`, creata se manca
+    const folderId = opts.folderId ?? await drive.ensureFolderPath(token, drive.DB_FOLDER_PATH)
+    const f = await drive.createFile(token, JSON.stringify(db), DB_FILE_NAME, folderId)
     this.host!.applyDb((prev) => (keep ? { ...mergeDatabases(prev, db) } : db), false)
     this.reconciled = true
     this.p = { ...this.p, fileId: f.id, fileName: f.name, ownerEmail: this.p.email, canShare: true, bridged: false, bridgeRegAt: null, remoteVersion: f.version, lastSyncAt: nowIso(), dirty: false }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createFile, isDatabaseFile, listCandidates, moveFile, parseFileId, removeShare, shareFile, updateFile } from './drive'
+import { DB_FOLDER_PATH, createFile, ensureFolderPath, isDatabaseFile, listCandidates, moveFile, parseFileId, removeShare, shareFile, updateFile } from './drive'
 
 type Call = { url: string; method: string; body?: string }
 const calls: Call[] = []
@@ -75,5 +75,29 @@ describe('Drive: file del database, inviti e revoche', () => {
   it('errore HTTP → DriveError con stato', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { message: 'nope' } }), { status: 404 })))
     await expect(listCandidates('tok')).rejects.toMatchObject({ status: 404, message: 'nope' })
+  })
+})
+
+describe('Drive: cartella _duoDB/mealduo', () => {
+  it('percorso predefinito', () => expect(DB_FOLDER_PATH).toEqual(['_duoDB', 'mealduo']))
+  it('crea le cartelle che mancano, a cascata dalla radice', async () => {
+    responses = [{ files: [] }, { id: 'A' }, { files: [] }, { id: 'B' }]
+    expect(await ensureFolderPath('tok', ['_duoDB', 'mealduo'])).toBe('B')
+    const posts = calls.filter((c) => c.method === 'POST').map((c) => JSON.parse(c.body!))
+    expect(posts).toEqual([
+      { name: '_duoDB', mimeType: 'application/vnd.google-apps.folder', parents: ['root'] },
+      { name: 'mealduo', mimeType: 'application/vnd.google-apps.folder', parents: ['A'] },
+    ])
+    expect(decodeURIComponent(calls[2].url)).toContain("'A' in parents")
+  })
+  it('riusa le cartelle già presenti senza crearne', async () => {
+    responses = [{ files: [{ id: 'A' }] }, { files: [{ id: 'B' }] }]
+    expect(await ensureFolderPath('tok', ['_duoDB', 'mealduo'])).toBe('B')
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+  it('riusa _duoDB e crea solo mealduo', async () => {
+    responses = [{ files: [{ id: 'A' }] }, { files: [] }, { id: 'B' }]
+    expect(await ensureFolderPath('tok', ['_duoDB', 'mealduo'])).toBe('B')
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1)
   })
 })

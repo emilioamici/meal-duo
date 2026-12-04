@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.37',
+    date: '2026-12-04',
+    title: { it: 'Il database in una cartella dedicata', en: 'The database in a dedicated folder' },
+    items: [
+      { it: 'Quando crei una famiglia, il database su Drive non finisce più nella radice del tuo Drive: viene creato nella cartella «_duoDB/mealduo» (se non c\'è, la crea l\'app). Puoi sempre scegliere un\'altra cartella.', en: 'When you create a family, the database on Drive no longer lands in the root of your Drive: it is created in the “_duoDB/mealduo” folder (the app creates it if missing). You can still pick another folder.' },
+    ],
+  },
+  {
     version: '1.0.36',
     date: '2026-12-03',
     title: { it: 'Privacy: contatti e file sul dispositivo', en: 'Privacy: contacts and on-device files' },
