@@ -7,6 +7,7 @@ import { engine, NeedsPickerError, type FamilyChoice, type ResolvedFamily } from
 import { parseFileId } from '../sync/drive'
 import { clearInvite, pendingInvite } from '../sync/invite'
 import { pickerConfigured } from '../sync/picker'
+import { DB_FOLDER_PATH } from '../sync/drive'
 import { isPristine } from '../services/dbOps'
 import { setLocalMode } from '../lib/localMode'
 import { tb } from '../i18n/rich'
@@ -35,7 +36,7 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
   const [houseName, setHouseName] = useState(() => t('La nostra famiglia'))
   const [myName, setMyName] = useState('')
   const [keepLocal, setKeepLocal] = useState(true)
-  const [folder, setFolder] = useState<{ id: string; name: string }>({ id: 'root', name: t('Il mio Drive') })
+  const [folder, setFolder] = useState<{ id: string; name: string }>({ id: 'root', name: DB_FOLDER_PATH.join('/') }) // 'root' = cartella predefinita _duoDB/mealduo
   const started = useRef(false)
   const hasLocalData = !isPristine(db)
   const invite = pendingInvite()

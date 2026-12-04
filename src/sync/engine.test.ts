@@ -12,6 +12,8 @@ vi.mock('./drive', () => ({
   getMeta: vi.fn(async () => { remote.onGetMeta?.(); return file() }),
   download: vi.fn(async () => { remote.downloads++; return structuredClone(remote.db) }),
   updateFile: vi.fn(async (_t: string, _id: string, content: string) => { remote.uploads++; remote.db = JSON.parse(content); remote.version++; return file() }),
+  DB_FOLDER_PATH: ['_duoDB', 'mealduo'],
+  ensureFolderPath: vi.fn(async () => 'folder-duo'),
   createFile: vi.fn(async (_t: string, content: string) => { remote.db = JSON.parse(content); remote.version = 1; return file() }),
   about: vi.fn(async () => ({ email: 'a@x.it', name: 'Anna' })),
   listCandidates: vi.fn(async () => [file()]),
@@ -158,6 +160,23 @@ describe('createHouse / link / unlink', () => {
     expect(host.db.houseName).toBe('Casa Rossi')
     expect(host.db.members).toMatchObject([{ name: 'Anna', email: 'a@x.it' }])
     expect(remote.db!.houseName).toBe('Casa Rossi')
+  })
+  it('createHouse senza cartella scelta: il file va in _duoDB/mealduo, non nella radice; con cartella scelta resta lì', async () => {
+    const drive = await import('./drive')
+    const make = async (folderId: string | null) => {
+      const e = new SyncEngine()
+      const host = { db: fixtureDb(), getDb: () => host.db, applyDb: (fn: (p: AppDatabase) => AppDatabase) => { host.db = fn(host.db) } }
+      e.attach(host as never)
+      await e.createHouse({ houseName: 'Casa', memberName: 'Anna', folderId, keepLocal: false })
+    }
+    vi.mocked(drive.createFile).mockClear(); vi.mocked(drive.ensureFolderPath).mockClear()
+    await make(null)
+    expect(drive.ensureFolderPath).toHaveBeenCalledWith('tok', ['_duoDB', 'mealduo'])
+    expect(vi.mocked(drive.createFile).mock.calls[0][3]).toBe('folder-duo')
+    vi.mocked(drive.createFile).mockClear(); vi.mocked(drive.ensureFolderPath).mockClear()
+    await make('scelta')
+    expect(drive.ensureFolderPath).not.toHaveBeenCalled()
+    expect(vi.mocked(drive.createFile).mock.calls[0][3]).toBe('scelta')
   })
   it('link merge unisce i dati locali; replace li scarta; unlink dimentica il file', async () => {
     const e = new SyncEngine()

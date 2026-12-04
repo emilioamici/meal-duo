@@ -19,6 +19,8 @@ vi.mock('./drive', () => ({
   getMeta: vi.fn(async () => { R.metaCalls++; if (!R.direct) throw new DriveError(404, 'File not found'); return file({ ownedByMe: true, capabilities: { canShare: true, canEdit: true }, owners: [{ emailAddress: 'a@x.it' }] }) }),
   download: vi.fn(async () => { if (!R.direct) throw new DriveError(404, 'x'); return structuredClone(R.db) }),
   updateFile: vi.fn(async (_t: string, _id: string, content: string) => { R.writes++; R.db = JSON.parse(content); R.version++; return file() }),
+  DB_FOLDER_PATH: ['_duoDB', 'mealduo'],
+  ensureFolderPath: vi.fn(async () => 'folder-duo'),
   createFile: vi.fn(async (_t: string, content: string) => { R.db = JSON.parse(content); R.version = 1; R.direct = true; return file() }),
   shareFile: vi.fn(async (_t: string, _id: string, email: string, message: string) => { R.shared.push({ email, message }) }),
   removeShare: vi.fn(async () => true),
