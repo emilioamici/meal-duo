@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.38',
+    date: '2026-12-17',
+    title: { it: 'Contatti per la privacy nell\'app', en: 'Privacy contact in the app' },
+    items: [
+      { it: 'Accanto all\'informativa sulla privacy, nelle Impostazioni e nella schermata di accesso, c\'è il link «Contatti e segnalazioni»: apre la pagina GitHub dove puoi fare domande sui tuoi dati o segnalare un problema.', en: 'Next to the privacy policy, in Settings and on the sign-in screen, there is a “Contact and reports” link: it opens the GitHub page where you can ask about your data or report a problem.' },
+    ],
+  },
+  {
     version: '1.0.37',
     date: '2026-12-04',
     title: { it: 'Il database in una cartella dedicata', en: 'The database in a dedicated folder' },

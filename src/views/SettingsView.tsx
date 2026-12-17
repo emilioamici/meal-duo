@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { APP_VERSION } from '../lib/version'
+import { APP_VERSION, ISSUES_URL } from '../lib/version'
 import { AlarmClock, Bell, ChevronDown, Cloud, Database, FileJson, Palette, Plus, Search, ShieldCheck, Trash2, Users, Utensils } from 'lucide-react'
 import { Accordion, ConfirmButton, PageHeader, Sheet } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
@@ -84,7 +84,7 @@ export function SettingsView() {
           <button type="button" className="font-semibold text-brand" onClick={() => setWhatsNew('all')}>{t('Novità')}</button>
         </p>
 
-        <p className="flex gap-2 px-1 pb-4 text-xs text-muted lg:col-span-2"><ShieldCheck size={16} className="shrink-0" /><span>{t('I dati restano nel tuo Google Drive e su questo dispositivo. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')} · Meal Duo · <a className="font-semibold text-brand" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a></span></p>
+        <p className="flex gap-2 px-1 pb-4 text-xs text-muted lg:col-span-2"><ShieldCheck size={16} className="shrink-0" /><span>{t('I dati restano nel tuo Google Drive e su questo dispositivo. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')} · Meal Duo · <a className="font-semibold text-brand" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a> · <a className="font-semibold text-brand" href={ISSUES_URL} target="_blank" rel="noopener noreferrer" data-testid="privacy-contact">{t('Contatti e segnalazioni')}</a></span></p>
       </div>
     </>
   )
