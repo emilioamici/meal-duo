@@ -5,8 +5,8 @@ import { MascotImg } from './Mascots'
 import { LANG_NAME, getLangPref, setLangPref, t, useLang, type LangPref } from '../i18n'
 
 const OPTIONS: Array<{ id: Theme; hint: string }> = [
-  { id: 'light', hint: 'Chiara, crema e arancio come il gatto bianco e arancione' },
-  { id: 'dark', hint: 'Scura, ardesia come il gatto grigio scuro' },
+  { id: 'light', hint: 'Chiara, bianca e arancio come il gatto bianco e arancione' },
+  { id: 'dark', hint: 'Scura, nera e grigia come il gatto grigio scuro' },
   { id: 'auto', hint: 'Segue la modalità del telefono' },
 ]
 
@@ -22,9 +22,9 @@ export function AppearanceCard({ onChange }: { onChange?: () => void }) {
           const on = theme === o.id
           return (
             <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => { setT(o.id); setTheme(o.id); onChange?.() }}
-              className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${on ? 'border-brand bg-brand/10' : 'border-line active:bg-line/30'}`}>
+              className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition active:scale-[0.98] ${on ? 'bg-brand/10' : 'bg-fill'}`}>
               {/* riquadri di anteprima: eccezione hex ammessa dal Design System (§0.2) */}
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl" style={{ background: o.id === 'dark' ? '#16181d' : o.id === 'light' ? '#fff7ee' : 'linear-gradient(135deg,#fff7ee 50%,#16181d 50%)' }}>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl" style={{ background: o.id === 'dark' ? '#1c1c1e' : o.id === 'light' ? '#f2f2f7' : 'linear-gradient(135deg,#f2f2f7 50%,#1c1c1e 50%)' }}>
                 {o.id === 'auto' ? <MascotImg kind="pair" className="h-10 w-auto" /> : <MascotImg kind={o.id === 'dark' ? 'zenitsu' : 'mochi'} className="h-12 w-auto" />}
               </span>
               <span className="min-w-0 flex-1">

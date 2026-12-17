@@ -33,7 +33,7 @@ export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
                   <span className="block truncate font-semibold leading-tight">{e.name}</span>
                   <span className="block text-xs text-muted">{t(e.category)}</span>
                 </span>
-                <span className="shrink-0 font-extrabold">{formatQuantity(e.quantity, e.unit)}</span>
+                <span className="shrink-0 font-bold">{formatQuantity(e.quantity, e.unit)}</span>
               </button>
             </li>
           ))}
@@ -69,13 +69,13 @@ function EditSheet({ entry, onClose }: { entry: PantryEntry | null; onClose: () 
   const step = entry?.unit === 'pz' ? 1 : entry?.unit === 'g' || entry?.unit === 'ml' ? 100 : 1
   return (
     <Sheet open={!!entry} onClose={onClose} title={entry?.name ?? ''}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={!valid} onClick={() => save(n)}>{t('Salva')}</button>}>
+      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!valid} onClick={() => save(n)}>{t('Salva')}</button>}>
       <p className="text-sm text-muted">{t('Correggi la quantità presente in casa (in {unit}).', { unit: entry?.unit ?? '' })}</p>
       <label className="label">{t('Quantità')}</label>
       <div className="flex items-center gap-2">
-        <button className="glass-btn !h-12 !w-12 shrink-0 !p-0" aria-label={t('Meno')} onClick={() => setQty(String(Math.max(0, round2((valid ? n : 0) - step))))}><Minus size={18} /></button>
+        <button className="btn !min-h-0 !h-12 !w-12 shrink-0 !p-0" aria-label={t('Meno')} onClick={() => setQty(String(Math.max(0, round2((valid ? n : 0) - step))))}><Minus size={18} /></button>
         <input className="field text-center" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} />
-        <button className="glass-btn !h-12 !w-12 shrink-0 !p-0" aria-label={t('Più')} onClick={() => setQty(String(round2((valid ? n : 0) + step)))}><Plus size={18} /></button>
+        <button className="btn !min-h-0 !h-12 !w-12 shrink-0 !p-0" aria-label={t('Più')} onClick={() => setQty(String(round2((valid ? n : 0) + step)))}><Plus size={18} /></button>
       </div>
       <ConfirmButton className="mt-4 w-full" label={<><Trash2 size={16} />{t('Svuota')}</>} confirmLabel={t('Tocca ancora: azzera la giacenza')} onConfirm={() => save(0)} />
     </Sheet>
@@ -105,7 +105,7 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
   return (
     <Sheet open={open} onClose={onClose} title={t('Aggiungi alla dispensa')}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={!valid} onClick={save}><Plus size={16} />{t('Aggiungi')}</button>}>
+      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!valid} onClick={save}><Plus size={16} />{t('Aggiungi')}</button>}>
       <label className="label !mt-2">{t('Alimento')}</label>
       <FoodInput value={name} catalog={liveFoods(db)} autoFocus onChange={(x) => { setName(x); setFoodId(undefined) }} onPick={(f) => { setName(f.name); setFoodId(f.id); setUnit(f.unit) }} />
       <div className="grid grid-cols-2 gap-3">

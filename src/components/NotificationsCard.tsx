@@ -85,12 +85,12 @@ export function NotificationsCard() {
         <p className="rounded-xl bg-bg p-3 text-sm text-muted">{t('Questo browser non supporta le notifiche di sistema. Su iPhone servono iOS 16.4+ e l\'app aggiunta alla schermata Home.')}</p>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-bg/60 p-3">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-fill p-3">
             <span className="min-w-0"><span className="block font-semibold">{t('Attiva notifiche')}</span><span className="block text-xs text-muted">{server ? t('Anche con l\'app chiusa') : t('Quando l\'app è aperta o in background')}</span></span>
             <Toggle checked={on} onChange={(v) => void (v ? turnOn() : turnOff())} label={t('Attiva notifiche')} />
           </div>
-          {on && <button className="glass-btn mt-3 w-full" disabled={busy} onClick={() => void test()}>{t('Invia una notifica di prova')}</button>}
-          {on && server && !prefs.pushEnabled && <button className="glass-btn mt-2 w-full" disabled={busy} onClick={() => void retry()}>{t('Riprova ad attivarle anche con l\'app chiusa')}</button>}
+          {on && <button className="btn mt-3 w-full" disabled={busy} onClick={() => void test()}>{t('Invia una notifica di prova')}</button>}
+          {on && server && !prefs.pushEnabled && <button className="btn mt-2 w-full" disabled={busy} onClick={() => void retry()}>{t('Riprova ad attivarle anche con l\'app chiusa')}</button>}
           {msg && <p className={`mt-2 text-sm ${msg.bad ? 'text-exp' : 'text-muted'}`}>{msg.text}</p>}
         </>
       )}

@@ -43,7 +43,7 @@ export function WeekView() {
         </>
       ) : (
       <>
-      <button className="glass-btn mt-3 w-full" data-testid="open-report" onClick={() => setView('history')}><FileSpreadsheet size={16} />{t('Cosa ho mangiato · report Excel')}</button>
+      <button className="btn mt-3 w-full" data-testid="open-report" onClick={() => setView('history')}><FileSpreadsheet size={16} />{t('Cosa ho mangiato · report Excel')}</button>
       <RecurrenceCard memberId={member.id} memberName={member.name} />
       {state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
       {state === 'ended' && <EndedNotice memberId={member.id} />}
@@ -59,7 +59,7 @@ export function WeekView() {
               return (
                 <motion.div key={d} className={`flex items-center gap-1 pr-2 lg:border-b lg:border-line/60 lg:odd:border-r ${ended ? 'opacity-50' : ''}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
                   <button className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left active:bg-line/30" onClick={() => { setDay(d); setTab('today') }}>
-                    <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-2xl text-xs font-bold ${d === today ? 'bg-brand text-onbrand' : 'bg-line/60 text-ink'}`}>
+                    <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-2xl text-xs font-bold ${d === today ? 'bg-brand text-onbrand' : 'bg-fill text-ink'}`}>
                       {dayShort(d).toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ export function WeekView() {
                     </span>
                     <ChevronRight size={18} className="shrink-0 text-muted" />
                   </button>
-                  <button className="glass-btn !h-10 !w-10 shrink-0 !p-0" aria-label={t('Copia {day} su altri giorni', { day: dayLong(d) })} onClick={() => setCopyFrom(d)}><Copy size={16} /></button>
+                  <button className="btn !min-h-0 !h-10 !w-10 shrink-0 !p-0" aria-label={t('Copia {day} su altri giorni', { day: dayLong(d) })} onClick={() => setCopyFrom(d)}><Copy size={16} /></button>
                 </motion.div>
               )
             })}
