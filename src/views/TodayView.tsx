@@ -64,7 +64,8 @@ export function TodayView() {
         {DAY_INDEXES.map((d) => (
           <div key={d} className="relative">
             {/* il gattino fa capolino da dietro il giorno selezionato (niente puntino) */}
-            {day === d && <MascotImg kind={d % 2 ? 'zenitsu' : 'mochi'} className="absolute left-1/2 -top-[19px] h-8 w-auto -translate-x-1/2" />}
+            {/* tagliato al bordo del giorno: sotto il vetro traslucido non si vede la parte nascosta */}
+            {day === d && <span aria-hidden className="absolute inset-x-0 -top-[19px] h-[19px] overflow-hidden"><MascotImg kind={d % 2 ? 'zenitsu' : 'mochi'} className="absolute left-1/2 top-0 h-8 w-auto -translate-x-1/2" /></span>}
             <button role="tab" aria-selected={day === d} onClick={() => setDay(d)} aria-label={d === today ? `${dayShort(d)} (${t('oggi')})` : undefined}
               className={`chip relative w-full justify-center !px-0 ${day === d ? 'chip-active !bg-brand !text-onbrand' : d === today ? '!font-bold text-brand' : ''}`}>
               {dayShort(d)}

@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.43',
+    date: '2026-12-17',
+    title: { it: 'Gattini che fanno capolino senza tagli', en: 'Peeking kittens, no more cut-offs' },
+    items: [
+      { it: 'I gattini che spuntano dietro le schede e dietro il giorno scelto ora si fermano esattamente al bordo: attraverso il vetro non si vede più la parte tagliata.', en: 'The kittens peeking behind cards and behind the selected day now stop exactly at the edge: the cut-off part no longer shows through the glass.' },
+    ],
+  },
+  {
     version: '1.0.42',
     date: '2026-12-17',
     title: { it: 'Più vetro e più trasparenza', en: 'More glass, more transparency' },

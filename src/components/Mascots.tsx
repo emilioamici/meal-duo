@@ -15,16 +15,19 @@ export function MascotImg({ kind, className = '' }: { kind: Mascot; className?: 
 
 /** Il gattino fa capolino da dietro il bordo superiore di una scheda. `pair` = tutti e due, uno per lato. */
 export function MascotPeek({ kind, side = 'right', children }: { kind: Mascot; side?: 'left' | 'right'; children: ReactNode }) {
+  // l'immagine è tagliata esattamente al bordo superiore della scheda: con le schede traslucide la parte «dietro» si vedrebbe
   return (
     <div className="relative pt-11">
-      {kind === 'pair' ? (
-        <>
-          <MascotImg kind="zenitsu" className="absolute left-6 top-0 h-16 w-auto" />
-          <MascotImg kind="mochi" className="absolute right-6 top-0 h-16 w-auto" />
-        </>
-      ) : (
-        <MascotImg kind={kind} className={`absolute top-0 h-16 w-auto ${side === 'left' ? 'left-6' : 'right-6'}`} />
-      )}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-11 overflow-hidden">
+        {kind === 'pair' ? (
+          <>
+            <MascotImg kind="zenitsu" className="absolute left-6 top-0 h-16 w-auto" />
+            <MascotImg kind="mochi" className="absolute right-6 top-0 h-16 w-auto" />
+          </>
+        ) : (
+          <MascotImg kind={kind} className={`absolute top-0 h-16 w-auto ${side === 'left' ? 'left-6' : 'right-6'}`} />
+        )}
+      </div>
       <div className="relative">{children}</div>
     </div>
   )
