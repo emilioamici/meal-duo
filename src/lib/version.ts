@@ -12,3 +12,6 @@ export function compareVersions(a: string, b: string): number {
   }
   return 0
 }
+
+/** Contatto per privacy e segnalazioni: la pagina delle issue su GitHub (lo stesso indicato in privacy.html). */
+export const ISSUES_URL = 'https://github.com/emilioamici/meal-duo/issues'

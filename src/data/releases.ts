@@ -16,7 +16,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '1.0.38',
+    version: '1.0.40',
     date: '2026-12-17',
     title: { it: 'Nuovo look in stile Liquid Glass', en: 'A new Liquid Glass look' },
     items: [
@@ -24,6 +24,14 @@ export const RELEASES: Release[] = [
       { it: 'Colori, testi e misure come nelle app Apple più recenti: titoli grandi, righe più alte e comode da toccare, pulsanti e selettori a capsula, schede con angoli più morbidi.', en: 'Colours, text and sizes like the latest Apple apps: large titles, taller rows that are easier to tap, capsule buttons and pickers, cards with softer corners.' },
       { it: 'I fogli si aprono staccati dai bordi dello schermo, con «Chiudi» in alto a sinistra; gli interruttori e i pulsanti di vetro reagiscono al tocco.', en: 'Sheets now open inset from the screen edges, with “Close” at the top left; switches and glass buttons react to your touch.' },
       { it: 'Rispetta «Riduci trasparenza», «Aumenta contrasto» e «Riduci movimento» del telefono.', en: 'Follows your phone’s Reduce Transparency, Increase Contrast and Reduce Motion settings.' },
+    ],
+  },
+  {
+    version: '1.0.38',
+    date: '2026-12-17',
+    title: { it: 'Contatti per la privacy nell\'app', en: 'Privacy contact in the app' },
+    items: [
+      { it: 'Accanto all\'informativa sulla privacy, nelle Impostazioni e nella schermata di accesso, c\'è il link «Contatti e segnalazioni»: apre la pagina GitHub dove puoi fare domande sui tuoi dati o segnalare un problema.', en: 'Next to the privacy policy, in Settings and on the sign-in screen, there is a “Contact and reports” link: it opens the GitHub page where you can ask about your data or report a problem.' },
     ],
   },
   {

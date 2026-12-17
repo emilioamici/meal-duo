@@ -1,6 +1,7 @@
 import { MascotImg } from './Mascots'
 import { ConnectFlow } from './ConnectSheet'
 import { t } from '../i18n'
+import { ISSUES_URL } from '../lib/version'
 
 /**
  * Schermata iniziale (come in MoneyDuo): accesso con Google, poi la famiglia viene trovata e collegata in automatico (o se ne crea una).
@@ -18,7 +19,7 @@ export function Gate({ reconnect = false, onLocal }: { reconnect?: boolean; onLo
         <div className="card space-y-4 p-5">
           <ConnectFlow active reconnect={reconnect} allowLocal={!reconnect} onClose={onLocal ?? (() => undefined)} />
         </div>
-        <p className="mt-6 text-center text-xs text-muted">{t('I dati restano nel Drive del proprietario e in questo browser. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')}{' '}<a className="font-semibold text-brand" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a></p>
+        <p className="mt-6 text-center text-xs text-muted">{t('I dati restano nel Drive del proprietario e in questo browser. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')}{' '}<a className="font-semibold text-brand" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a> · <a className="font-semibold text-brand" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">{t('Contatti e segnalazioni')}</a></p>
       </div>
     </>
   )
