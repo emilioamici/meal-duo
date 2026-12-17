@@ -16,11 +16,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '1.0.38',
+    version: '1.0.39',
     date: '2026-12-17',
     title: { it: 'Più controlli prima di ogni aggiornamento', en: 'More checks before every update' },
     items: [
       { it: 'Prima di ogni aggiornamento l\'app viene provata in automatico in un browser (famiglia condivisa, promemoria, piani, layout e Novità), come Money Duo e Clean Duo: meno sorprese dopo l\'aggiornamento.', en: 'Before every update the app is now tested automatically in a browser (shared family, reminders, plans, layout and What’s new), like Money Duo and Clean Duo: fewer surprises after an update.' },
+    ],
+  },
+  {
+    version: '1.0.38',
+    date: '2026-12-17',
+    title: { it: 'Contatti per la privacy nell\'app', en: 'Privacy contact in the app' },
+    items: [
+      { it: 'Accanto all\'informativa sulla privacy, nelle Impostazioni e nella schermata di accesso, c\'è il link «Contatti e segnalazioni»: apre la pagina GitHub dove puoi fare domande sui tuoi dati o segnalare un problema.', en: 'Next to the privacy policy, in Settings and on the sign-in screen, there is a “Contact and reports” link: it opens the GitHub page where you can ask about your data or report a problem.' },
     ],
   },
   {
