@@ -84,7 +84,7 @@ src/
 └─ views/                        TodayView, WeekView, ShoppingView, SettingsView
 worker/                          Cloudflare Worker: broker OAuth (accesso persistente) + push (vedi worker/README.md)
 public/push-sw.js                gestori push/notificationclick caricati dal service worker di Workbox
-public/icons/ · public/cats/     icone PWA (da assets/icon-source.png) e mascotte (PNG di Clean Duo/MoneyDuo senza la fessura + varianti che mangiano)
+public/icons/ · public/cats/     icone PWA (da assets/icon-source.png) e mascotte (WebP trasparenti, 21 immagini)
 scripts/                       remove-coin-slot.py (toglie la fessura dai PNG) · make-eating-mascots.py (genera i gattini che mangiano)
 scripts/generate_icons.py        genera le icone PWA
 .github/workflows/deploy.yml     test + build + deploy su GitHub Pages
@@ -357,7 +357,7 @@ I testi sono in italiano nel codice: `t('Testo italiano {nome}', { nome })` rest
 
 Dove `DESIGN_SYSTEM.md` non copriva un caso, si è scelta la soluzione più vicina allo stile esistente, senza nuovi colori o ombre.
 
-- **Mascotte derivate da quelle delle altre app.** `public/cats/{mochi,zenitsu,pair}.png` partono dai file di Clean Duo e MoneyDuo, ma **senza la fessura da salvadanaio** sulla testa (non c'entra con un'app di pasti): `python3 scripts/remove-coin-slot.py` la cancella ricostruendo il pelo (richiede Pillow e numpy; è pensato per i file originali, non va rilanciato sui PNG già puliti). `scripts/make-eating-mascots.py` disegna, sopra i PNG puliti, le varianti che mangiano (`mochi-rice`, `mochi-milk`, `zenitsu-fish`, `zenitsu-pizza`, `pair-table`), usate negli stati vuoti, nella schermata di accesso e quando si completano giornata o spesa.
+- **Mascotte generate con Gemini.** `public/cats/*.webp` sono 21 immagini con sfondo trasparente (max 480 px, WebP) disegnate da Gemini a partire da Zenitsu e Mochi: personaggi base (`mochi`, `zenitsu`, `pair`), le due che si affacciano (`*-peek`, usate da `MascotPeek`: stanno SOPRA la scheda con le zampe sul bordo, così col vetro traslucido non resta nulla di tagliato) e quelle a tema (cucina, spesa, dispensa, sveglia, calendario, nuvola, festa…). Il prompt usato è in `docs/mascotte-prompt.md`; per aggiungerne una basta il WebP in `public/cats/` e il nome in `Mascot` (`src/components/Mascots.tsx`). Dei peek è stata tolta la linea del bordo, che altrimenti si sarebbe vista doppia sul bordo della scheda.
 - **Fogli come in MoneyDuo:** portal su `document.body` (nessun antenato con transform/overflow), pagina sotto bloccata mentre sono aperti, `max-h-[92dvh]`, **azione principale nel footer** e, con la tastiera aperta, altezza e posizione calcolate dal visual viewport così il foglio resta sopra la tastiera (anche su iOS, dove la tastiera non ridimensiona la pagina). Il FAB resta in un portal su `#shell-overlay` (le pagine animate con `filter: blur()` creano un containing block, §2.2). La catena di altezze `html → #root → cornice` deve avere sempre `h-full`: un `div` senza altezza in mezzo fa scorrere tutto il documento e la barra in basso sparisce.
 - **Colori membro**: tavolozza di 8 colori caldi/neutri presi dalle palette membro e stanza del documento; usati solo come dato scelto dall'utente (§0.2). I badge per-membro sulla spesa usano testo `ink` su `bg-bg` con un puntino colorato (mai testo colorato su fondo colorato).
 - **Celebrazione** a stelle (§3.3) al completamento della spesa, con haptic dove disponibile.

@@ -67,7 +67,7 @@ export function ShoppingView() {
   const sameDays = (a: DayIndex[]) => a.length === includedDays.length && a.every((d) => includedDays.includes(d))
 
   const celebrateIfDone = (e: React.MouseEvent, willBeDone: number) => {
-    if (progress.total > 0 && willBeDone === progress.total) celebrate(e.clientX, e.clientY, t('Spesa completata!'))
+    if (progress.total > 0 && willBeDone === progress.total) celebrate(e.clientX, e.clientY, t('Spesa completata!'), 'zenitsu-cart')
   }
   /** quantità proposta: quanto serve, o quanto manca se in casa ce n'è già un po' */
   const proposed = (l: ShoppingLine) => (l.inPantry > 0 && l.total > l.inPantry ? round2(l.total - l.inPantry) : l.total)
@@ -120,7 +120,7 @@ export function ShoppingView() {
 
       {/* ---- Barra filtri: escludi membri / giorni ---- */}
       <div className="mt-3">
-      <Accordion id="shop-filters" title={t('Filtri di calcolo')} icon={<SlidersHorizontal size={20} />} summary={filterSummary} defaultOpen>
+      <Accordion id="shop-filters" mascot="zenitsu-cart" title={t('Filtri di calcolo')} icon={<SlidersHorizontal size={20} />} summary={filterSummary} defaultOpen>
         <p className="label !mt-0">{t('Per chi')}</p>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {members.map((m) => {
@@ -154,7 +154,7 @@ export function ShoppingView() {
       {/* ---- Lista aggregata ---- */}
       <div className="mt-3 space-y-3">
         {lines.length === 0 && (
-          <EmptyCard mascot={<MascotImg kind="mochi-rice" className="mx-auto h-20 w-auto" />} title={t('Niente da comprare')}
+          <EmptyCard mascot={<MascotImg kind="mochi-list" className="mx-auto h-24 w-auto" />} title={t('Niente da comprare')}
             text={excludedCount > 0 ? t('I filtri attuali escludono tutti i piani: riattiva qualche membro o giorno.') : t('Aggiungi alimenti ai piani per generare la spesa.')} />
         )}
         {sections.map((s) => (

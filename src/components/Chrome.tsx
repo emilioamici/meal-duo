@@ -188,6 +188,10 @@ export function Celebration() {
             initial={{ y: 0, opacity: 1 }} animate={{ y: -70, opacity: 0 }} transition={{ duration: 1.1 }}>
             {celebration.label}
           </motion.div>
+          <motion.div className="absolute -translate-x-1/2" style={{ left: celebration.x, top: celebration.y - 40 }}
+            initial={{ y: 0, opacity: 1, scale: 0.6 }} animate={{ y: -90, opacity: 0, scale: 1 }} transition={{ duration: 1.1 }}>
+            <MascotImg kind={celebration.mascot} className="h-20 w-auto -translate-y-full" />
+          </motion.div>
         </div>
       )}
     </AnimatePresence>

@@ -22,7 +22,7 @@ export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
     <>
       <div className="mt-3 space-y-2">
         {list.length === 0 && (
-          <EmptyCard mascot={<MascotImg kind="zenitsu-fish" className="mx-auto h-20 w-auto" />} title={t('Dispensa vuota')}
+          <EmptyCard mascot={<MascotImg kind="zenitsu-pantry" className="mx-auto h-24 w-auto" />} title={t('Dispensa vuota')}
             text={t('Si riempie quando spunti un articolo nella lista della spesa e si svuota quando completi un pasto.')} />
         )}
         <ul className="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0 lg:grid-cols-3">

@@ -31,7 +31,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'cats/*.svg', 'cats/*.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'cats/*.webp'],
       manifest: {
         name: 'Meal Duo',
         short_name: 'Meal Duo',

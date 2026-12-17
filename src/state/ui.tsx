@@ -5,7 +5,7 @@ import { currentWeekStart } from '../lib/weeks'
 
 export type Tab = 'today' | 'week' | 'shop' | 'settings'
 
-export interface CelebrationEvent { key: number; x: number; y: number; label: string }
+export interface CelebrationEvent { key: number; x: number; y: number; label: string; mascot: 'pair-celebrate' | 'zenitsu-cart' }
 
 interface Ui {
   tab: Tab
@@ -26,7 +26,7 @@ interface Ui {
   celebration: CelebrationEvent | null
   connectOpen: boolean
   setConnectOpen: (o: boolean) => void
-  celebrate: (x: number, y: number, label: string) => void
+  celebrate: (x: number, y: number, label: string, mascot?: 'pair-celebrate' | 'zenitsu-cart') => void
   /** foglio «Novità»: `new` = quelle dell'aggiornamento, `all` = tutta la cronologia (da Impostazioni) */
   whatsNew: 'new' | 'all' | null
   setWhatsNew: (w: 'new' | 'all' | null) => void
@@ -69,9 +69,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [toast])
 
-  const celebrate = useCallback((x: number, y: number, label: string) => {
+  const celebrate = useCallback((x: number, y: number, label: string, mascot: 'pair-celebrate' | 'zenitsu-cart' = 'pair-celebrate') => {
     try { navigator.vibrate?.([18, 40, 24]) } catch { /* iOS: non supportato */ }
-    setCelebration({ key: Date.now(), x, y, label })
+    setCelebration({ key: Date.now(), x, y, label, mascot })
   }, [])
   useEffect(() => {
     if (!celebration) return

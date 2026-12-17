@@ -50,32 +50,32 @@ export function SettingsView() {
         </MascotPeek>
         </div>
 
-        <Accordion id="family" title={t('Famiglia')} icon={<Users size={20} />} summary={`${db.houseName} · ${tp(members.length, '{n} membro', '{n} membri', { n: members.length })}`}>
+        <Accordion id="family" mascot="pair-cooking" title={t('Famiglia')} icon={<Users size={20} />} summary={`${db.houseName} · ${tp(members.length, '{n} membro', '{n} membri', { n: members.length })}`}>
           <FamilyCard />
         </Accordion>
 
-        <Accordion id="sync" title={t('Sincronizzazione e account')} icon={<Cloud size={20} />} summary={syncSummary}>
+        <Accordion id="sync" mascot="pair-cloud" title={t('Sincronizzazione e account')} icon={<Cloud size={20} />} summary={syncSummary}>
           <SyncCard />
         </Accordion>
 
-        <Accordion id="notif" title={t('Notifiche')} icon={<Bell size={20} />} summary={prefs.systemNotif || prefs.pushEnabled ? t('Attive su questo dispositivo') : t('Disattivate (solo la campanella)')}>
+        <Accordion id="notif" mascot="mochi-sleep" title={t('Notifiche')} icon={<Bell size={20} />} summary={prefs.systemNotif || prefs.pushEnabled ? t('Attive su questo dispositivo') : t('Disattivate (solo la campanella)')}>
           <NotificationsCard />
         </Accordion>
 
-        <Accordion id="reminders" title={t('Promemoria pasti')} icon={<AlarmClock size={20} />} summary={t('A un orario o a un evento (automazione iPhone)')}>
+        <Accordion id="reminders" mascot="zenitsu-alarm" title={t('Promemoria pasti')} icon={<AlarmClock size={20} />} summary={t('A un orario o a un evento (automazione iPhone)')}>
           <RemindersCard />
         </Accordion>
 
-        <Accordion id="catalog" title={t('Catalogo alimenti')} icon={<Utensils size={20} />} summary={t('{n} alimenti condivisi', { n: foods.length })}>
+        <Accordion id="catalog" mascot="mochi-scale" title={t('Catalogo alimenti')} icon={<Utensils size={20} />} summary={t('{n} alimenti condivisi', { n: foods.length })}>
           <CatalogSection />
         </Accordion>
 
-        <Accordion id="plan" title={t('Piano alimentare (JSON)')} icon={<FileJson size={20} />} summary={t('Importa ed esporta il piano settimanale')}>
+        <Accordion id="plan" mascot="mochi-list" title={t('Piano alimentare (JSON)')} icon={<FileJson size={20} />} summary={t('Importa ed esporta il piano settimanale')}>
           <MemberPills members={members} value={member.id} onChange={setMemberId} />
           <PlanJsonCard bare />
         </Accordion>
 
-        <Accordion id="data" title={t('Backup e dati')} icon={<Database size={20} />} summary={t('{a} alimenti · {b} membri', { a: foods.length, b: members.length })}>
+        <Accordion id="data" mascot="zenitsu-pantry" title={t('Backup e dati')} icon={<Database size={20} />} summary={t('{a} alimenti · {b} membri', { a: foods.length, b: members.length })}>
           <DataSection />
         </Accordion>
 

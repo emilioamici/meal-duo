@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, CalendarPlus, Copy } from 'lucide-react'
+import { MascotImg } from './Mascots'
+import { ChevronLeft, ChevronRight, Copy } from 'lucide-react'
 import { Segmented } from './ui'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
@@ -72,7 +73,7 @@ export function WeekSetup({ memberId, weekStart }: { memberId: string; weekStart
   if (weekState(db, memberId, weekStart) !== 'no-week-plan') return null
   return (
     <div className="card mt-3 space-y-2 p-4 text-center" data-testid="week-setup">
-      <CalendarPlus size={24} className="mx-auto text-brand" />
+      <MascotImg kind="zenitsu-calendar" className="mx-auto h-24 w-auto" />
       <p className="font-bold">{t('Nessun piano per questa settimana')}</p>
       <p className="text-sm text-muted">{t('Il piano si inserisce settimana per settimana: copialo da un\'altra settimana o parti da zero.')}</p>
       {nearest && <button className="btn btn-primary w-full" onClick={() => copy(nearest)}><Copy size={16} />{t('Copia dalla settimana del {label}', { label: weekLabel(nearest) })}</button>}

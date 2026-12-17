@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useDragControls } from 'framer-motion'
 import { ChevronDown, X } from 'lucide-react'
 import type { Member } from '../types'
 import { t } from '../i18n'
+import { MascotImg, type Mascot } from './Mascots'
 
 /* ---------- Avatar (colore scelto dall'utente: eccezione hex ammessa, §0.2) ---------- */
 export function Avatar({ member, size = 28 }: { member?: Pick<Member, 'name' | 'color'>; size?: number }) {
@@ -78,7 +79,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 /* ---------- Accordion (stato ricordato in localStorage) ---------- */
-export function Accordion({ id, title, icon, summary, defaultOpen = false, children }: { id: string; title: string; icon: ReactNode; summary?: string; defaultOpen?: boolean; children: ReactNode }) {
+export function Accordion({ id, title, icon, summary, defaultOpen = false, mascot, children }: { id: string; title: string; icon: ReactNode; summary?: string; defaultOpen?: boolean; mascot?: Mascot; children: ReactNode }) {
   const key = `mealduo:acc:${id}`
   const [open, setOpen] = useState<boolean>(() => {
     try { const v = localStorage.getItem(key); return v === null ? defaultOpen : v === '1' } catch { return defaultOpen }
@@ -92,6 +93,7 @@ export function Accordion({ id, title, icon, summary, defaultOpen = false, child
           <span className="block text-base font-semibold">{title}</span>
           {summary && !open && <span className="block truncate text-[13px] text-muted">{summary}</span>}
         </span>
+        {mascot && <MascotImg kind={mascot} className="h-9 w-auto shrink-0" />}
         <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-muted/70 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && <div className="border-t border-line/60 p-4">{children}</div>}
