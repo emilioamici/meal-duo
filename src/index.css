@@ -11,9 +11,11 @@
   --fill: 120 120 128 / 0.12;  --fill-strong: 120 120 128 / 0.2;  --thumb: 255 255 255;
   --brand: 197 83 0;   --onbrand: 255 255 255;  --badge: 255 56 60;
   --inc: 0 137 50;    --exp: 233 21 45;          --trf: 0 122 255;
-  --glass: 255 255 255 / 0.48;  --glass-strong: 250 250 252 / 0.8;  --glass-blur: 14px;
-  --glass-rim: 255 255 255 / 0.9;  --glass-rim-soft: 255 255 255 / 0.35;  --glass-shade: 0 0 0 / 0.12;  --glass-lens: 0 0 0 / 0.07;
-  --scrim: 0 0 0 / 0.2;
+  --glass: 255 255 255 / 0.08;  --glass-top: 255 255 255 / 0.22;  --glass-strong: 255 255 255 / 0.58;  --glass-blur: 2px;
+  --glass-rim: 255 255 255 / 0.95;  --glass-rim-soft: 255 255 255 / 0.45;  --glass-glow: 255 255 255 / 0.28;  --glass-shade: 60 30 10 / 0.16;  --glass-lens: 255 255 255 / 0.5;
+  --material: 255 255 255 / 0.58;  --material-rim: 255 255 255 / 0.7;
+  --wp-base: 250 238 228;  --wp-1: 255 166 92;  --wp-2: 255 112 128;  --wp-3: 110 170 255;  --wp-4: 255 214 120;  --wp-5: 186 140 255;
+  --scrim: 0 0 0 / 0.18;
   color-scheme: light dark;
 }
 :root[data-theme='light'] { color-scheme: light; }
@@ -23,9 +25,11 @@
     --fill: 118 118 128 / 0.24;  --fill-strong: 118 118 128 / 0.36;  --thumb: 99 99 102;
     --brand: 255 146 48;  --onbrand: 255 255 255;  --badge: 255 66 69;
     --inc: 48 209 88;   --exp: 255 66 69;          --trf: 10 132 255;
-    --glass: 40 40 44 / 0.5;  --glass-strong: 36 36 40 / 0.82;  --glass-blur: 14px;
-    --glass-rim: 255 255 255 / 0.32;  --glass-rim-soft: 255 255 255 / 0.1;  --glass-shade: 0 0 0 / 0.5;  --glass-lens: 255 255 255 / 0.12;
-    --scrim: 0 0 0 / 0.45;
+    --glass: 255 255 255 / 0.06;  --glass-top: 255 255 255 / 0.14;  --glass-strong: 30 30 34 / 0.6;  --glass-blur: 2px;
+    --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.14;  --glass-glow: 255 255 255 / 0.08;  --glass-shade: 0 0 0 / 0.55;  --glass-lens: 255 255 255 / 0.16;
+    --material: 28 28 32 / 0.55;  --material-rim: 255 255 255 / 0.1;
+    --wp-base: 8 8 14;  --wp-1: 255 128 30;  --wp-2: 170 40 110;  --wp-3: 30 90 200;  --wp-4: 200 130 30;  --wp-5: 100 50 200;
+    --scrim: 0 0 0 / 0.4;
     color-scheme: dark;
   }
 }
@@ -34,9 +38,11 @@
   --fill: 118 118 128 / 0.24;  --fill-strong: 118 118 128 / 0.36;  --thumb: 99 99 102;
   --brand: 255 146 48;  --onbrand: 255 255 255;  --badge: 255 66 69;
   --inc: 48 209 88;   --exp: 255 66 69;          --trf: 10 132 255;
-  --glass: 40 40 44 / 0.5;  --glass-strong: 36 36 40 / 0.82;  --glass-blur: 14px;
-  --glass-rim: 255 255 255 / 0.32;  --glass-rim-soft: 255 255 255 / 0.1;  --glass-shade: 0 0 0 / 0.5;  --glass-lens: 255 255 255 / 0.12;
-  --scrim: 0 0 0 / 0.45;
+  --glass: 255 255 255 / 0.06;  --glass-top: 255 255 255 / 0.14;  --glass-strong: 30 30 34 / 0.6;  --glass-blur: 2px;
+  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.14;  --glass-glow: 255 255 255 / 0.08;  --glass-shade: 0 0 0 / 0.55;  --glass-lens: 255 255 255 / 0.16;
+  --material: 28 28 32 / 0.55;  --material-rim: 255 255 255 / 0.1;
+  --wp-base: 8 8 14;  --wp-1: 255 128 30;  --wp-2: 170 40 110;  --wp-3: 30 90 200;  --wp-4: 200 130 30;  --wp-5: 100 50 200;
+  --scrim: 0 0 0 / 0.4;
   color-scheme: dark;
 }
 
@@ -45,21 +51,21 @@
   :root {
     --muted: 72 72 76;  --line: 140 140 145;  --brand: 158 58 0;  --onbrand: 255 255 255;
     --inc: 0 112 40;  --exp: 200 0 30;  --trf: 0 80 200;
-    --glass: 255 255 255 / 0.86;  --glass-strong: 255 255 255 / 0.95;  --glass-rim: 0 0 0 / 0.35;  --glass-rim-soft: 0 0 0 / 0.25;
+    --glass: 255 255 255 / 0.86;  --glass-top: 255 255 255 / 0.9;  --glass-strong: 255 255 255 / 0.95;  --material: 255 255 255 / 0.95;  --glass-rim: 0 0 0 / 0.35;  --glass-rim-soft: 0 0 0 / 0.25;
   }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --muted: 190 190 196;  --line: 110 110 115;  --brand: 255 170 100;  --onbrand: 0 0 0;
     --inc: 74 217 104;  --exp: 255 105 110;  --trf: 92 184 255;
-    --glass: 28 28 30 / 0.9;  --glass-strong: 28 28 30 / 0.96;  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.3;
+    --glass: 28 28 30 / 0.9;  --glass-top: 40 40 44 / 0.92;  --glass-strong: 28 28 30 / 0.96;  --material: 28 28 30 / 0.96;  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.3;
   }
 }
 @media (prefers-contrast: more) {
   :root[data-theme='dark'] {
     --muted: 190 190 196;  --line: 110 110 115;  --brand: 255 170 100;  --onbrand: 0 0 0;
     --inc: 74 217 104;  --exp: 255 105 110;  --trf: 92 184 255;
-    --glass: 28 28 30 / 0.9;  --glass-strong: 28 28 30 / 0.96;  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.3;
+    --glass: 28 28 30 / 0.9;  --glass-top: 40 40 44 / 0.92;  --glass-strong: 28 28 30 / 0.96;  --material: 28 28 30 / 0.96;  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.3;
   }
 }
 
@@ -102,24 +108,29 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
  *    per l'unica azione principale), `.btn-glass` per i pulsanti che galleggiano sopra il contenuto;
  *  · livello del contenuto (schede, righe, campi, pulsanti dentro le schede) con superfici e riempimenti standard, mai vetro. */
 @layer components {
-  /* Liquid Glass: sfocatura + saturazione + luminosità dello sfondo, bordo di luce speculare in alto a sinistra, ombra morbida */
+  /* Liquid Glass: quasi trasparente, sfocatura leggera, rifrazione ai bordi (filtro SVG #lg-refract, dove il browser lo supporta),
+   * luce speculare sul bordo, bagliore interno e ombra morbida. Il vetro non ha colore: prende quello dello sfondo. */
   .glass, .glass-strong, .btn-glass {
-    background: rgb(var(--glass));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.9) brightness(1.06);
-    backdrop-filter: blur(var(--glass-blur)) saturate(1.9) brightness(1.06);
-    box-shadow: inset 0 0 0 0.5px rgb(var(--glass-rim-soft)), 0 8px 28px -6px rgb(var(--glass-shade)), 0 1px 3px rgb(var(--glass-shade));
+    background: linear-gradient(180deg, rgb(var(--glass-top)), rgb(var(--glass)) 55%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.9) brightness(1.08);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.9) brightness(1.08);
+    box-shadow: inset 0 1px 1px rgb(var(--glass-rim)), inset 0 -1px 1px rgb(var(--glass-rim-soft)), inset 0 0 14px rgb(var(--glass-glow)),
+                0 10px 30px -8px rgb(var(--glass-shade)), 0 2px 6px -1px rgb(var(--glass-shade));
   }
-  .glass-strong { background: rgb(var(--glass-strong)); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
+  /* Chromium (classe .lg-refract su <html>, messa da main.tsx): rifrazione vera dei bordi, come una lente. Gli altri browser tengono la sfocatura. */
+  .lg-refract .glass, .lg-refract .btn-glass { backdrop-filter: url(#lg-refract) blur(var(--glass-blur)) saturate(1.9) brightness(1.08); }
+  .glass-strong { background: linear-gradient(180deg, rgb(var(--glass-top)), rgb(var(--glass-strong)) 40%);
+    -webkit-backdrop-filter: blur(24px) saturate(1.9) brightness(1.04); backdrop-filter: blur(24px) saturate(1.9) brightness(1.04); }
   .glass::before, .glass-strong::before, .btn-glass::before {
-    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
-    background: linear-gradient(135deg, rgb(var(--glass-rim)) 0%, rgb(var(--glass-rim-soft)) 22%, transparent 45%, transparent 62%, rgb(var(--glass-rim-soft)) 85%, rgb(var(--glass-rim)) 100%);
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1.5px;
+    background: linear-gradient(135deg, rgb(var(--glass-rim)) 0%, rgb(var(--glass-rim-soft)) 18%, transparent 40%, transparent 65%, rgb(var(--glass-rim-soft)) 85%, rgb(var(--glass-rim)) 100%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
   /* lente della scheda selezionata nella barra (il «vetro dentro il vetro» del selettore di sistema) */
   .glass-active { background: rgb(var(--glass-lens)); }
   /* vetro colorato: solo per l'azione principale (HIG «Liquid Glass color»: il colore va sullo sfondo, non su simboli e testo) */
-  .glass-tint { background: rgb(var(--brand) / 0.88) !important; color: rgb(var(--onbrand)) !important; }
+  .glass-tint { background: linear-gradient(180deg, rgb(var(--brand) / 0.72), rgb(var(--brand) / 0.9)) !important; color: rgb(var(--onbrand)) !important; }
   .glass-tint::before { background: linear-gradient(135deg, rgb(255 255 255 / 0.7), transparent 45%, transparent 62%, rgb(255 255 255 / 0.3)) !important; }
 
   /* Pulsanti (capsula, come i controlli di iOS 26). Nel contenuto: riempimento grigio di sistema o pieno con l'accento. */
@@ -138,7 +149,10 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
   .btn-glass:active::after { opacity: 1; }
 
   /* Sezioni raggruppate (liste «inset grouped» di iOS 26: angoli più ampi, niente bordi né ombre) */
-  .card { @apply rounded-[26px] bg-surface; }
+  /* Materiale standard nel contenuto (HIG: «thin material»): traslucido e sfocato, così si vede lo sfondo, ma più coprente del vetro */
+  .card { @apply rounded-[26px]; background: rgb(var(--material));
+    -webkit-backdrop-filter: blur(30px) saturate(1.7); backdrop-filter: blur(30px) saturate(1.7);
+    box-shadow: inset 0 0 0 0.5px rgb(var(--material-rim)), 0 1px 2px rgb(0 0 0 / 0.04); }
 
   .field { @apply w-full rounded-xl border-0 px-3.5 py-2.5 text-[17px] text-ink outline-none transition placeholder:text-muted/70 focus:ring-2 focus:ring-brand/40;
     background: rgb(var(--fill)); min-height: 44px; }
@@ -157,23 +171,36 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 
 /* ---------- Effetto bordo di scorrimento (HIG «scroll edge effect»): il contenuto che passa sotto barre e pulsanti si sfuma ---------- */
 .scroll-edge-top, .scroll-edge-bottom { pointer-events: none; position: absolute; inset-inline: 0; z-index: 20;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.scroll-edge-bottom { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .scroll-edge-top { top: 0; height: calc(env(safe-area-inset-top) + 20px);
-  background: linear-gradient(rgb(var(--bg) / 0.85), rgb(var(--bg) / 0));
+  background: linear-gradient(rgb(var(--wp-base) / 0.6), rgb(var(--wp-base) / 0));
   -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 .scroll-edge-bottom { bottom: 0; height: calc(env(safe-area-inset-bottom) + 104px);
-  background: linear-gradient(rgb(var(--bg) / 0), rgb(var(--bg) / 0.7));
+  background: linear-gradient(rgb(var(--wp-base) / 0), rgb(var(--wp-base) / 0.35));
   -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
 
 /* ---------- Accessibilità: senza backdrop-filter, «Riduci trasparenza», «Riduci movimento» ---------- */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .glass-strong, .btn-glass { background: rgb(var(--surface)); }
+  .glass, .glass-strong, .btn-glass, .card { background: rgb(var(--surface)); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .glass-strong, .btn-glass { background: rgb(var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lg-refract .glass, .lg-refract .btn-glass { backdrop-filter: none; }
+  .wallpaper { background: rgb(var(--bg)); }
+  .glass, .glass-strong, .btn-glass, .card { background: rgb(var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-tint { background: rgb(var(--brand)) !important; }
   .scroll-edge-top, .scroll-edge-bottom { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn-glass, .btn-glass:active { transition: none; transform: none; }
 }
+
+/* ---------- Sfondo: «carta da parati» calda e colorata (come lo sfondo di iOS): è quello che il vetro rifrange e lascia intravedere ---------- */
+.wallpaper { background:
+  radial-gradient(60% 45% at 12% 8%, rgb(var(--wp-1) / 0.85), transparent 70%),
+  radial-gradient(55% 40% at 95% 22%, rgb(var(--wp-2) / 0.6), transparent 70%),
+  radial-gradient(60% 45% at 85% 78%, rgb(var(--wp-3) / 0.55), transparent 70%),
+  radial-gradient(55% 40% at 8% 70%, rgb(var(--wp-4) / 0.7), transparent 70%),
+  radial-gradient(50% 35% at 50% 50%, rgb(var(--wp-5) / 0.3), transparent 70%),
+  rgb(var(--wp-base)); }
+@media (prefers-contrast: more) { .wallpaper { background: rgb(var(--bg)); } }

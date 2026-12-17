@@ -10,6 +10,9 @@ import { consumeInviteFromUrl } from './sync/invite'
 
 applyTheme(getTheme())
 
+// Liquid Glass: la rifrazione dei bordi usa un filtro SVG dentro backdrop-filter, che solo Chromium applica
+if ('userAgentData' in navigator && CSS.supports('backdrop-filter', 'url(#lg-refract)')) document.documentElement.classList.add('lg-refract')
+
 // ritorno dal login con il Worker: salva la sessione, ripulisce l'indirizzo e riapre da solo il flusso di collegamento
 if (consumeSessionFromUrl()) { try { sessionStorage.setItem('mealduo:resume-connect', '1') } catch { /* noop */ } }
 

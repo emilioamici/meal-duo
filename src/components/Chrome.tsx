@@ -9,9 +9,9 @@ import { useOverlay } from '../state/overlay'
 import { MascotImg } from './Mascots'
 import { t } from '../i18n'
 
-/* ---------- Sfondo: il colore di sistema per le liste raggruppate (il vetro prende colore dal contenuto, non da uno sfondo decorativo) ---------- */
+/* ---------- Sfondo colorato fisso: il vetro e i materiali lo lasciano intravedere ---------- */
 export function Background() {
-  return <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-bg" />
+  return <div aria-hidden className="wallpaper pointer-events-none fixed inset-0 -z-10" />
 }
 
 /* ---------- Barra delle schede in Liquid Glass: capsula che galleggia sopra il contenuto, lente sulla scheda attiva ---------- */
