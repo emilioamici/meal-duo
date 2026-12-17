@@ -26,8 +26,8 @@ function RemoveButton({ name, busy, onConfirm }: { name: string; busy: boolean; 
   const [armed, setArmed] = useState(false)
   useEffect(() => { if (!armed) return; const id = window.setTimeout(() => setArmed(false), 3500); return () => window.clearTimeout(id) }, [armed])
   return armed
-    ? <button className="glass-btn btn-danger !px-3 !py-1.5 !text-xs" disabled={busy} onClick={() => { setArmed(false); onConfirm() }}>{t('Conferma')}</button>
-    : <button className="glass-btn !h-9 !w-9 !p-0 text-muted" aria-label={t('Rimuovi {name}', { name })} disabled={busy} onClick={() => setArmed(true)}><UserMinus size={17} /></button>
+    ? <button className="btn btn-danger !px-3 !py-1.5 !text-xs" disabled={busy} onClick={() => { setArmed(false); onConfirm() }}>{t('Conferma')}</button>
+    : <button className="btn !min-h-0 !h-9 !w-9 !p-0 text-muted" aria-label={t('Rimuovi {name}', { name })} disabled={busy} onClick={() => setArmed(true)}><UserMinus size={17} /></button>
 }
 
 /**
@@ -119,7 +119,7 @@ export function FamilyCard() {
                 </p>
               </div>
               {linked && canManage && !isOwner && !isMe && m.email && !m.joinedAt && (
-                <button className="glass-btn !px-2.5 !py-1 !text-xs" disabled={busy} onClick={() => void resend(m.email!)}>{t('Reinvia invito')}</button>
+                <button className="btn !px-2.5 !py-1 !text-xs" disabled={busy} onClick={() => void resend(m.email!)}>{t('Reinvia invito')}</button>
               )}
               {canManage && !isOwner && !isMe && members.length > 1 && <RemoveButton name={m.name} busy={busy} onConfirm={() => void remove(m)} />}
             </li>
@@ -130,7 +130,7 @@ export function FamilyCard() {
       {viaBridge ? (
         <p className="rounded-xl bg-bg/60 p-3 text-xs text-muted">{t('Sei entrato dall’invito: gli inviti ai nuovi membri li fa chi ha creato la famiglia.')}</p>
       ) : canManage ? (
-        <div className="space-y-2 rounded-2xl border border-line bg-bg/60 p-3">
+        <div className="space-y-2 rounded-2xl bg-fill p-3">
           <p className="flex items-center gap-2 text-sm font-semibold">{linked ? <Mail size={16} className="text-brand" /> : <UserPlus size={16} className="text-brand" />}{linked ? t('Invita un membro') : t('Aggiungi membro')}</p>
           <input className="field" type="email" placeholder={linked ? t('Email Google della persona') : t('Email Google (facoltativa)')} aria-label={t('Email Google')} autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
           {linked && unclaimed.length > 0 && (
@@ -141,8 +141,8 @@ export function FamilyCard() {
           )}
           {target === 'new' && <input className="field" placeholder={linked ? t('Nome (opzionale)') : t('Nome')} aria-label={t('Nome')} value={name} onChange={(e) => setName(e.target.value)} />}
           {linked
-            ? <button className="glass-btn btn-primary w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{t('Invia invito')}</button>
-            : <button className="glass-btn btn-primary w-full" disabled={!name.trim()} onClick={addLocal}><UserPlus size={16} />{t('Aggiungi membro')}</button>}
+            ? <button className="btn btn-primary w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{t('Invia invito')}</button>
+            : <button className="btn btn-primary w-full" disabled={!name.trim()} onClick={addLocal}><UserPlus size={16} />{t('Aggiungi membro')}</button>}
           {linked && <p className="text-xs text-muted">{tb('L\'invito dà accesso in modifica al database su Drive. Se l\'app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console, altrimenti la persona non potrà accedere.')}</p>}
           {linked && bridge && !sync.persistent && <p className="rounded-xl bg-brand/10 p-2 text-xs">{t('Per far entrare gli invitati senza il selettore di Google attiva l’accesso persistente (Sincronizzazione e account).')}</p>}
           {linked && !bridge && pickerConfigured() && <p className="text-xs text-muted">{t('Al primo accesso la persona conferma il file con un tocco («Scegli il file e unisciti»): è un limite di Google per i permessi ristretti, non servono ID.')}</p>}
@@ -151,11 +151,11 @@ export function FamilyCard() {
         <p className="rounded-xl bg-bg/60 p-3 text-xs text-muted">{t('Solo il capofamiglia ({owner}) può invitare o rimuovere membri.', { owner: sync.ownerEmail ?? t('proprietario del file') })}</p>
       )}
       {linked && sync.fileId && !viaBridge && (
-        <div className="mt-3 rounded-2xl border border-line bg-bg/60 p-3">
+        <div className="mt-3 rounded-2xl bg-fill p-3">
           <label className="label !mt-0">{t('ID famiglia')}</label>
           <div className="flex gap-2">
             <input readOnly className="field font-mono !text-xs" value={sync.fileId} aria-label={t('ID famiglia')} onFocus={(e) => e.currentTarget.select()} />
-            <button className="glass-btn !h-11 !w-11 shrink-0 !p-0" aria-label={t('Copia ID')} onClick={() => { void navigator.clipboard?.writeText(sync.fileId!); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? <Check size={16} /> : <Copy size={16} />}</button>
+            <button className="btn !min-h-0 !h-11 !w-11 shrink-0 !p-0" aria-label={t('Copia ID')} onClick={() => { void navigator.clipboard?.writeText(sync.fileId!); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? <Check size={16} /> : <Copy size={16} />}</button>
           </div>
           <p className="mt-1.5 px-1 text-xs text-muted">{sync.bridgeRegAt
             ? t('Il codice basta: chi lo riceve (o apre il link d’invito) entra da solo, senza che tu inserisca la sua email. È un segreto condiviso: chi lo conosce può entrare, e togliere una persona da Drive non basta se ha ancora il codice.')
@@ -173,7 +173,7 @@ export function FamilyCard() {
             <p className="truncate text-xs text-muted">{sync.fileName}{folder ? ` · ${folder}` : ''}</p>
           </div>
           {sync.canShare && pickerConfigured() && (
-            <button className="glass-btn !px-3 !py-1.5 !text-xs" disabled={busy}
+            <button className="btn !px-3 !py-1.5 !text-xs" disabled={busy}
               onClick={() => void guard(async () => { const f = await engine.pickFolder(); if (f) { await engine.moveTo(f.id); setFolder(f.name); setInfo(t('Database spostato in «{name}».', { name: f.name })) } })}>{t('Sposta…')}</button>
           )}
         </div>

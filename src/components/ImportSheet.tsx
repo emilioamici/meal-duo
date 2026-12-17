@@ -35,7 +35,7 @@ export function ImportSheet({ open, onClose, initialMemberId }: { open: boolean;
 
   return (
     <Sheet open={open} onClose={close} title={t('Importa piano JSON')}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={!parsed?.ok} onClick={doImport}>{parsed?.plan && !parsed.plan.hasDays ? t('Importa varianti') : t('Importa piano di {name}', { name: target?.name ?? '' })}</button>}>
+      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!parsed?.ok} onClick={doImport}>{parsed?.plan && !parsed.plan.hasDays ? t('Importa varianti') : t('Importa piano di {name}', { name: target?.name ?? '' })}</button>}>
       <label className="label !mt-2">{t('Importa per')}</label>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {members.map((m) => (
@@ -43,19 +43,19 @@ export function ImportSheet({ open, onClose, initialMemberId }: { open: boolean;
         ))}
       </div>
 
-      <div className="mt-3 rounded-2xl border border-line bg-bg/60 p-3">
+      <div className="mt-3 rounded-2xl bg-fill p-3">
         <p className="text-sm font-semibold">{t('Non sai da dove partire?')}</p>
         <p className="mt-0.5 text-xs text-muted">{t('Scarica il tracciato di esempio, compilalo (anche con un assistente AI) e poi caricalo qui sotto.')}</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button className="glass-btn btn-primary !px-2 !text-xs" onClick={() => { downloadJson('meal-duo-esempio.json', planTemplate('example')); showToast(t('Tracciato di esempio scaricato')) }}><Download size={15} />{t('Tracciato di esempio')}</button>
-          <button className="glass-btn !px-2 !text-xs" onClick={() => { downloadJson('meal-duo-tracciato-vuoto.json', planTemplate('empty')); showToast(t('Tracciato vuoto scaricato')) }}><Download size={15} />{t('Tracciato vuoto')}</button>
+          <button className="btn btn-primary !px-2 !text-xs" onClick={() => { downloadJson('meal-duo-esempio.json', planTemplate('example')); showToast(t('Tracciato di esempio scaricato')) }}><Download size={15} />{t('Tracciato di esempio')}</button>
+          <button className="btn !px-2 !text-xs" onClick={() => { downloadJson('meal-duo-tracciato-vuoto.json', planTemplate('empty')); showToast(t('Tracciato vuoto scaricato')) }}><Download size={15} />{t('Tracciato vuoto')}</button>
         </div>
       </div>
 
       <label className="label">{t('File o testo JSON')}</label>
       <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label={t('Carica file JSON')}
         onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await readFileText(f)) }} />
-      <button className="glass-btn mb-2 w-full" onClick={() => file.current?.click()}><FileUp size={16} />{t('Scegli file .json')}</button>
+      <button className="btn mb-2 w-full" onClick={() => file.current?.click()}><FileUp size={16} />{t('Scegli file .json')}</button>
       <textarea className="field min-h-32 font-mono !text-xs" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('{"format":"meal-duo-plan","days":[…]}')} spellCheck={false} aria-label={t('JSON del piano')} />
 
       {parsed && !parsed.ok && (
@@ -66,20 +66,20 @@ export function ImportSheet({ open, onClose, initialMemberId }: { open: boolean;
         </div>
       )}
       {parsed?.ok && preview && (
-        <div className="mt-3 space-y-2 rounded-2xl border border-line bg-bg/60 p-3 text-sm">
+        <div className="mt-3 space-y-2 rounded-2xl bg-fill p-3 text-sm">
           <p className="font-bold">{parsed.plan?.hasDays ? tp(preview.report.items, 'Anteprima: {n} alimento', 'Anteprima: {n} alimenti', { n: preview.report.items }) : t('Anteprima: solo varianti')}</p>
           {parsed.plan && parsed.plan.variants.length > 0 && (
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">{tp(parsed.plan.variants.length, 'Variante ({n})', 'Varianti ({n})', { n: parsed.plan.variants.length })}</p>
+            <div><p className="text-[13px] font-medium text-muted">{tp(parsed.plan.variants.length, 'Variante ({n})', 'Varianti ({n})', { n: parsed.plan.variants.length })}</p>
               <ul className="mt-1 space-y-0.5 text-xs">{parsed.plan.variants.slice(0, 8).map((v) => <li key={`${v.from.name}|${v.to.name}`}>{v.from.quantity} {v.from.unit} {v.from.name} = {v.to.quantity} {v.to.unit} {v.to.name}</li>)}</ul>
               {preview.report.variantsSkipped.length > 0 && <p className="mt-1 text-xs text-exp">{t('Non applicabili (unità del catalogo non confrontabile): {list}', { list: preview.report.variantsSkipped.join(', ') })}</p>}
               <p className="mt-1 text-xs text-muted">{t('Le varianti sono del catalogo condiviso: valgono per tutta la famiglia.')}</p></div>
           )}
           {preview.report.matched.length > 0 && (
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Associati al catalogo')}</p>
+            <div><p className="text-[13px] font-medium text-muted">{t('Associati al catalogo')}</p>
               <ul className="mt-1 space-y-0.5 text-xs">{preview.report.matched.slice(0, 8).map((m) => <li key={m.from}>«{m.from}» → <span className="font-semibold">{m.to}</span></li>)}</ul></div>
           )}
           {preview.report.created.length > 0 && (
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Nuovi nel catalogo ({n})', { n: preview.report.created.length })}</p>
+            <div><p className="text-[13px] font-medium text-muted">{t('Nuovi nel catalogo ({n})', { n: preview.report.created.length })}</p>
               <p className="mt-1 text-xs">{preview.report.created.slice(0, 12).join(', ')}{preview.report.created.length > 12 ? '…' : ''}</p></div>
           )}
           {parsed.warnings.map((w) => <p key={w} className="text-xs text-muted">⚠ {w}</p>)}

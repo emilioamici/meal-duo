@@ -98,7 +98,7 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
         <>
           <h2 className="text-lg font-bold">{t('Sessione Google scaduta')}</h2>
           <p className="mt-1 text-sm text-muted">{sync.email ? tb('Per continuare accedi di nuovo come <b>{email}</b>. I tuoi dati sono al sicuro su Drive e restano nascosti finché non accedi.', { email: sync.email }) : t('Per continuare accedi di nuovo con il tuo account Google. I tuoi dati sono al sicuro su Drive e restano nascosti finché non accedi.')}</p>
-          <button className="glass-btn btn-primary mt-4 w-full !py-3" disabled={busy} onClick={() => void login()}>
+          <button className="btn btn-primary mt-4 w-full !py-3" disabled={busy} onClick={() => void login()}>
             {busy ? <Loader2 size={18} className="animate-spin" /> : <UserRound size={18} />}{t('Accedi con Google')}
           </button>
           <button className="mt-3 w-full text-xs font-semibold text-muted" disabled={busy} onClick={() => void login(true)}>{t('Usa un altro account Google')}</button>
@@ -111,12 +111,12 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
           {invite && <p className="mb-3 rounded-xl bg-brand/10 p-3 text-sm font-semibold">{t('Hai un invito per una famiglia: accedi con Google per entrare.')}</p>}
           <p className="text-sm text-muted">{tb('Accedi con il <b>tuo account Google</b>. Se qualcuno ti ha invitato in una famiglia la ritrovo io; altrimenti puoi crearne una nuova. I dati restano nel tuo Drive.')}</p>
           {!sync.clientId && (
-            <div className="mt-3 rounded-xl border border-brand/40 bg-brand/10 p-3 text-sm">
+            <div className="mt-3 rounded-xl bg-brand/10 p-3 text-sm">
               <p className="mb-2">{t('Manca il Client ID OAuth di Google Cloud (vedi README).')}</p>
               <input className="field" placeholder="xxxx.apps.googleusercontent.com" autoCapitalize="none" spellCheck={false} onBlur={(e) => engine.setClientId(e.target.value)} />
             </div>
           )}
-          <button className="glass-btn btn-primary mt-4 w-full !py-3" disabled={busy || !sync.clientId} onClick={() => void login()}>
+          <button className="btn btn-primary mt-4 w-full !py-3" disabled={busy || !sync.clientId} onClick={() => void login()}>
             {busy ? <Loader2 size={18} className="animate-spin" /> : <UserRound size={18} />}{t('Accedi con Google')}
           </button>
           {allowLocal && <button className="mt-3 w-full text-sm font-semibold text-brand" onClick={() => { setLocalMode(true); onClose() }}>{t('Prova senza account (dati demo)')}</button>}
@@ -130,7 +130,7 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
           <p className="text-sm text-muted">{t('Hai accesso a più famiglie. Quale vuoi aprire?')}</p>
           <div className="mt-3 space-y-2">
             {families.map((f) => (
-              <button key={f.id} disabled={busy} onClick={() => void guard(() => openFamily(f.id))} className="w-full rounded-2xl border border-line bg-surface p-3 text-left text-sm active:bg-line/30">
+              <button key={f.id} disabled={busy} onClick={() => void guard(() => openFamily(f.id))} className="w-full rounded-2xl bg-fill p-3 text-left text-sm active:bg-line/30">
                 <p className="font-semibold">{f.name}</p>
                 <p className="text-xs text-muted">{t('aggiornato {when}', { when: when(f.modifiedTime) })}</p>
               </button>
@@ -143,7 +143,7 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
         <>
           <h2 className="text-lg font-bold">{t('Ti hanno invitato in una famiglia')}</h2>
           <p className="mt-1 text-sm text-muted">{t('Per entrare tocca il pulsante e conferma il file della famiglia: serve a dare a Meal Duo il permesso di aprirlo. Si fa una volta sola.')}</p>
-          <button className="glass-btn btn-primary mt-4 w-full !py-3" disabled={busy} onClick={() => void guard(async () => { try { await finishOpen(await engine.resolveFamily(inviteId, true, true)) } catch (e) { if (!(e instanceof NeedsPickerError)) throw e } })}>
+          <button className="btn btn-primary mt-4 w-full !py-3" disabled={busy} onClick={() => void guard(async () => { try { await finishOpen(await engine.resolveFamily(inviteId, true, true)) } catch (e) { if (!(e instanceof NeedsPickerError)) throw e } })}>
             {busy ? <Loader2 size={18} className="animate-spin" /> : <Folder size={18} />}{t('Scegli il file e unisciti')}
           </button>
           <p className="mt-2 text-xs text-muted">{t('Se compare «Can’t access your Google Account», in Safari consenti i cookie per questo sito oppure chiedi a chi ti ha invitato di attivare l’accesso persistente: così entri senza questo passaggio.')}</p>
@@ -154,8 +154,8 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
       {phase === 'confirm' && pending && (
         <>
           <p className="text-sm text-muted">{t('Su questo dispositivo ci sono dati non ancora presenti in «{name}» (modificato {when}). Vuoi unirli ai dati del file o usare solo il file? In quel caso i dati locali verranno scartati.', { name: pending.file.name, when: when(pending.file.modifiedTime) })}</p>
-          <button className="glass-btn btn-primary mt-4 w-full" disabled={busy} onClick={() => void guard(async () => { await engine.link(pending.file, pending.remote, 'merge', pending.bridged); done(t('Famiglia collegata')) })}>{t('Unisci ai dati del file')}</button>
-          <button className="glass-btn mt-2 w-full" disabled={busy} onClick={() => void guard(async () => { await engine.link(pending.file, pending.remote, 'replace', pending.bridged); done(t('Famiglia collegata')) })}>{t('Usa solo il file Drive')}</button>
+          <button className="btn btn-primary mt-4 w-full" disabled={busy} onClick={() => void guard(async () => { await engine.link(pending.file, pending.remote, 'merge', pending.bridged); done(t('Famiglia collegata')) })}>{t('Unisci ai dati del file')}</button>
+          <button className="btn mt-2 w-full" disabled={busy} onClick={() => void guard(async () => { await engine.link(pending.file, pending.remote, 'replace', pending.bridged); done(t('Famiglia collegata')) })}>{t('Usa solo il file Drive')}</button>
           <button className="mt-3 w-full text-sm font-semibold text-muted" onClick={() => setPhase('none')}>{t('Annulla')}</button>
         </>
       )}
@@ -164,16 +164,16 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
         <>
           <p className="text-sm">{tb('Nessuna famiglia trovata per <b>{email}</b>.', { email: sync.email ?? t('questo account') })}</p>
 
-          <div className="mt-3 space-y-2 rounded-2xl border border-line bg-bg/60 p-3">
+          <div className="mt-3 space-y-2 rounded-2xl bg-fill p-3">
             <p className="flex items-center gap-2 text-sm font-semibold"><Link2 size={16} className="text-brand" />{t('Entra in una famiglia con l’ID famiglia')}</p>
             <p className="text-xs text-muted">{t('Chi ha creato la famiglia ti manda il suo ID famiglia (lo trova in Impostazioni → Famiglia): incollalo qui. Se ti ha invitato per email, basta aprire il link dell’invito.')}</p>
             <input className="field font-mono !text-xs" placeholder={t('ID famiglia')} value={joinId} onChange={(e) => setJoinId(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={t('ID famiglia')} />
-            <button className="glass-btn btn-primary w-full" disabled={busy || !parseFileId(joinId)} onClick={() => void guard(() => openFamily(parseFileId(joinId)!, true))}>
+            <button className="btn btn-primary w-full" disabled={busy || !parseFileId(joinId)} onClick={() => void guard(() => openFamily(parseFileId(joinId)!, true))}>
               {busy ? <Loader2 size={18} className="animate-spin" /> : <Folder size={18} />}{t('Entra')}
             </button>
           </div>
 
-          <div className="mt-3 space-y-1 rounded-2xl border border-line bg-bg/60 p-3">
+          <div className="mt-3 space-y-1 rounded-2xl bg-fill p-3">
             <p className="flex items-center gap-2 text-sm font-semibold"><Users size={16} className="text-brand" />{t('Crea la tua famiglia')}</p>
             <p className="text-xs text-muted">{t('Il database sarà un file nel tuo Drive: tu sei il proprietario e inviti gli altri dalle Impostazioni.')}</p>
             <label className="label">{t('Nome della famiglia')}</label>
@@ -181,7 +181,7 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
             <label className="label">{t('Il tuo nome')}</label>
             <input className="field" value={myName} onChange={(e) => setMyName(e.target.value)} />
             {pickerConfigured() && (
-              <button type="button" className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left text-sm active:bg-line/30"
+              <button type="button" className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-fill px-3 py-2.5 text-left text-sm active:bg-line/30"
                 onClick={() => void guard(async () => { const f = await engine.pickFolder(); if (f) setFolder(f) })}>
                 <Folder size={18} className="shrink-0 text-brand" />
                 <span className="min-w-0 flex-1"><span className="block text-xs text-muted">{t('Cartella del database')}</span><span className="block truncate font-semibold">{folder.name}</span></span>
@@ -191,7 +191,7 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
             {hasLocalData && (
               <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={keepLocal} onChange={(e) => setKeepLocal(e.target.checked)} />{t('Porta con me i dati già presenti su questo dispositivo')}</label>
             )}
-            <button className="glass-btn btn-primary mt-3 w-full !py-3" disabled={busy || !houseName.trim()}
+            <button className="btn btn-primary mt-3 w-full !py-3" disabled={busy || !houseName.trim()}
               onClick={() => void guard(async () => { await engine.createHouse({ houseName, memberName: myName, folderId: folder.id === 'root' ? null : folder.id, keepLocal }); done(t('Famiglia creata su Drive')) })}>
               {busy ? <Loader2 size={18} className="animate-spin" /> : <Users size={18} />}{t('Crea famiglia')}
             </button>

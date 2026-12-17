@@ -30,7 +30,7 @@ export function WhatsNew() {
   const close = () => { markSeen(); setWhatsNew(null) }
   return (
     <Sheet open={!!whatsNew} onClose={close} title={whatsNew === 'all' ? t('Novità') : t('Novità dell\'aggiornamento')}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" onClick={close}>{t('Ho capito')}</button>}>
+      footer={<button className="btn btn-primary w-full !py-3.5" onClick={close}>{t('Ho capito')}</button>}>
       <div className="space-y-5 pt-2">
         {list.map((r) => (
           <section key={r.version}>

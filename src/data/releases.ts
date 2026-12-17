@@ -16,11 +16,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '1.0.39',
+    version: '1.0.41',
     date: '2026-12-17',
     title: { it: 'Più controlli prima di ogni aggiornamento', en: 'More checks before every update' },
     items: [
       { it: 'Prima di ogni aggiornamento l\'app viene provata in automatico in un browser (famiglia condivisa, promemoria, piani, layout e Novità), come Money Duo e Clean Duo: meno sorprese dopo l\'aggiornamento.', en: 'Before every update the app is now tested automatically in a browser (shared family, reminders, plans, layout and What’s new), like Money Duo and Clean Duo: fewer surprises after an update.' },
+    ],
+  },
+  {
+    version: '1.0.40',
+    date: '2026-12-17',
+    title: { it: 'Nuovo look in stile Liquid Glass', en: 'A new Liquid Glass look' },
+    items: [
+      { it: 'La barra delle schede, la barra laterale, i pulsanti in alto, il pulsante + e i fogli sono ora in vetro: galleggiano sopra le schede e lasciano intravedere quello che c\'è sotto.', en: 'The tab bar, the sidebar, the top buttons, the + button and the sheets are now made of glass: they float above your cards and let what is underneath show through.' },
+      { it: 'Colori, testi e misure come nelle app Apple più recenti: titoli grandi, righe più alte e comode da toccare, pulsanti e selettori a capsula, schede con angoli più morbidi.', en: 'Colours, text and sizes like the latest Apple apps: large titles, taller rows that are easier to tap, capsule buttons and pickers, cards with softer corners.' },
+      { it: 'I fogli si aprono staccati dai bordi dello schermo, con «Chiudi» in alto a sinistra; gli interruttori e i pulsanti di vetro reagiscono al tocco.', en: 'Sheets now open inset from the screen edges, with “Close” at the top left; switches and glass buttons react to your touch.' },
+      { it: 'Rispetta «Riduci trasparenza», «Aumenta contrasto» e «Riduci movimento» del telefono.', en: 'Follows your phone’s Reduce Transparency, Increase Contrast and Reduce Motion settings.' },
     ],
   },
   {

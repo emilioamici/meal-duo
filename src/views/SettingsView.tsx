@@ -109,7 +109,7 @@ function CatalogSection() {
   return (
     <div>
       {dupes.length > 0 && (
-        <div className="mb-4 rounded-2xl border border-brand/40 bg-brand/10 p-3">
+        <div className="mb-4 rounded-2xl bg-brand/10 p-3">
           <button type="button" className="flex w-full items-center justify-between gap-2 text-left" aria-expanded={dupesOpen} onClick={toggleDupes}>
             <span className="min-w-0">
               <span className="block text-sm font-bold">{t('Possibili duplicati')} ({allDupes.length})</span>
@@ -125,7 +125,7 @@ function CatalogSection() {
                   <ConfirmButton className="!px-2 !py-1.5 !text-xs" label={t('Tieni «{name}»', { name: a.name })} confirmLabel={t('Conferma')} onConfirm={() => commit((d) => mergeFoods(d, a.id, b.id))} />
                   <ConfirmButton className="!px-2 !py-1.5 !text-xs" label={t('Tieni «{name}»', { name: b.name })} confirmLabel={t('Conferma')} onConfirm={() => commit((d) => mergeFoods(d, b.id, a.id))} />
                 </div>
-                <button type="button" className="glass-btn mt-2 w-full !px-2 !py-1.5 !text-xs" onClick={() => { commit((d) => keepBoth(d, a.id, b.id)); showToast(t('Alimenti tenuti separati')) }}>{t('Sono diversi: tieni entrambi')}</button>
+                <button type="button" className="btn mt-2 w-full !px-2 !py-1.5 !text-xs" onClick={() => { commit((d) => keepBoth(d, a.id, b.id)); showToast(t('Alimenti tenuti separati')) }}>{t('Sono diversi: tieni entrambi')}</button>
               </li>
             ))}
           </ul>}
@@ -180,7 +180,7 @@ function FoodSheet({ food, onClose }: { food?: FoodCatalogItem; onClose: () => v
   }
   return (
     <Sheet open={!!food} onClose={onClose} title={t('Alimento')}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}>{t('Salva')}</button>}>
+      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}>{t('Salva')}</button>}>
       <label className="label !mt-2">{t('Nome canonico')}</label>
       <input className="field" value={name} onChange={(e) => setName(e.target.value)} />
       <div className="grid grid-cols-2 gap-3">
@@ -196,9 +196,9 @@ function FoodSheet({ food, onClose }: { food?: FoodCatalogItem; onClose: () => v
       <p className="text-xs text-muted">{t('Alimenti che lo sostituiscono, con il fattore di conversione (es. 100 g di pasta = 120 g di riso). Valgono nei due sensi.')}</p>
       <ul className="mt-2 space-y-1.5">
         {variants.map((v) => (
-          <li key={v.food.id} className="flex items-center justify-between gap-2 rounded-2xl border border-line px-3 py-2 text-sm">
+          <li key={v.food.id} className="flex items-center justify-between gap-2 rounded-2xl bg-fill px-3 py-2 text-sm">
             <span className="min-w-0">{v.own ? `${v.variant.amount} ${food?.unit} ${food?.name} = ${v.variant.variantAmount} ${v.food.unit} ${v.food.name}` : `${v.variant.variantAmount} ${food?.unit} ${food?.name} = ${v.variant.amount} ${v.food.unit} ${v.food.name}`}</span>
-            <button className="glass-btn !h-9 !w-9 shrink-0 !p-0" aria-label={t('Rimuovi variante {name}', { name: v.food.name })} onClick={() => commit((d) => removeVariant(d, food!.id, v.food.id))}><Trash2 size={15} /></button>
+            <button className="btn !min-h-0 !h-9 !w-9 shrink-0 !p-0" aria-label={t('Rimuovi variante {name}', { name: v.food.name })} onClick={() => commit((d) => removeVariant(d, food!.id, v.food.id))}><Trash2 size={15} /></button>
           </li>
         ))}
       </ul>
@@ -212,7 +212,7 @@ function FoodSheet({ food, onClose }: { food?: FoodCatalogItem; onClose: () => v
             <span className="pb-5 font-bold">=</span>
             <div><input className="field" inputMode="decimal" value={varTo} placeholder="120" onChange={(e) => setVarTo(e.target.value)} aria-label={t('Quantità di {name}', { name: varFood.name })} /><p className="mt-1 text-xs text-muted">{varFood.unit} {varFood.name}</p></div>
           </div>
-          <button className="glass-btn mt-2 w-full" disabled={!canAddVariant}
+          <button className="btn mt-2 w-full" disabled={!canAddVariant}
             onClick={() => { commit((d) => setVariant(d, food!.id, varFood.id, a, b)); showToast(t('Variante salvata')); setVarName(''); setVarId(undefined); setVarTo('') }}><Plus size={16} />{t('Aggiungi variante')}</button>
         </>
       )}
@@ -236,8 +236,8 @@ function DataSection() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-2">
-        <button className="glass-btn" onClick={() => downloadJson('meal-duo-backup.json', db)}>{t('Backup JSON')}</button>
-        <button className="glass-btn" onClick={() => file.current?.click()}>{t('Ripristina')}</button>
+        <button className="btn" onClick={() => downloadJson('meal-duo-backup.json', db)}>{t('Backup JSON')}</button>
+        <button className="btn" onClick={() => file.current?.click()}>{t('Ripristina')}</button>
       </div>
       <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label={t('Ripristina da backup')}
         onChange={async (e) => {

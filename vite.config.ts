@@ -22,7 +22,7 @@ function resolveBase(): string {
 
 const base = resolveBase()
 // Colore del tema chiaro (Mochi) = --bg, vedi DESIGN_SYSTEM.md §1.2
-const THEME_BG = '#fff7ee'
+const THEME_BG = '#f2f2f7'
 
 export default defineConfig({
   base,

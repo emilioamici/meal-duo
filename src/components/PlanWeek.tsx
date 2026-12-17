@@ -75,14 +75,14 @@ export function WeekSetup({ memberId, weekStart }: { memberId: string; weekStart
       <CalendarPlus size={24} className="mx-auto text-brand" />
       <p className="font-bold">{t('Nessun piano per questa settimana')}</p>
       <p className="text-sm text-muted">{t('Il piano si inserisce settimana per settimana: copialo da un\'altra settimana o parti da zero.')}</p>
-      {nearest && <button className="glass-btn btn-primary w-full" onClick={() => copy(nearest)}><Copy size={16} />{t('Copia dalla settimana del {label}', { label: weekLabel(nearest) })}</button>}
+      {nearest && <button className="btn btn-primary w-full" onClick={() => copy(nearest)}><Copy size={16} />{t('Copia dalla settimana del {label}', { label: weekLabel(nearest) })}</button>}
       {past.length > 1 && (
         <select className="field" aria-label={t('Copia da un\'altra settimana')} value={from} onChange={(e) => { setFrom(e.target.value); if (e.target.value) copy(e.target.value) }}>
           <option value="">{t('Copia da un\'altra settimana…')}</option>
           {past.map((w) => <option key={w} value={w}>{weekLabel(w)}</option>)}
         </select>
       )}
-      {hasTemplate && <button className="glass-btn w-full" onClick={() => copy('template')}>{t('Copia dal piano ricorrente')}</button>}
+      {hasTemplate && <button className="btn w-full" onClick={() => copy('template')}>{t('Copia dal piano ricorrente')}</button>}
       <button className="py-1 text-sm font-semibold text-brand" onClick={() => { commit((d) => startEmptyWeek(d, memberId, weekStart)); showToast(t('Settimana creata')) }}>{t('Parti da zero')}</button>
     </div>
   )

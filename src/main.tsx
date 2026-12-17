@@ -17,5 +17,14 @@ consumeInviteFromUrl() // link d'invito (#join=<ID famiglia>): si ricorda e sopr
 
 registerSW({ immediate: true })
 
+// Liquid Glass: al tocco la luce del pulsante di vetro parte dal punto toccato
+document.addEventListener('pointerdown', (e) => {
+  const el = (e.target as HTMLElement | null)?.closest?.('.btn-glass') as HTMLElement | null
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  el.style.setProperty('--lg-x', `${e.clientX - r.left}px`)
+  el.style.setProperty('--lg-y', `${e.clientY - r.top}px`)
+}, { passive: true })
+
 // la copia locale (IndexedDB) si legge prima di mostrare l'app, così parte subito con i dati
 void initCache().finally(() => createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>))

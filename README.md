@@ -7,7 +7,7 @@
 - La **spesa** aggrega i piani, mostra il totale e il **dettaglio per membro** (`Riso basmati — 840 g · Emilio: 560g · Sara: 280g`) e si può filtrare escludendo persone o giorni.
 - I dati vivono in **un solo file JSON su Google Drive** (`meal-duo-db.json`), letto e scritto da tutti i familiari. Nessun backend: tutto client-side (Google Identity Services + Drive API v3).
 - Funziona **offline** (cache locale + service worker) e si sincronizza da sola.
-- Stile **Liquid Glass** come da `DESIGN_SYSTEM.md` (temi Mochi chiaro / Zenitsu scuro).
+- Stile **Liquid Glass** secondo le Human Interface Guidelines di Apple (iOS 26), temi Mochi chiaro / Zenitsu scuro: vedi §11.
 
 > **Primo avvio:** come in MoneyDuo si parte dal **Gate** (accesso con Google → la famiglia viene trovata o creata). Chi vuole solo provare l'app può toccare **«Prova senza account»**: contiene i dati di esempio di due persone (Emilio e Sara) e funziona subito, senza login Google.
 >
@@ -27,7 +27,7 @@
 8. [Icona dell'app](#8-icona-dellapp)
 9. [Test](#9-test)
 10. [Decisioni di progetto](#10-decisioni-di-progetto)
-11. [Checklist Design System](#11-checklist-design-system-appendice-b)
+11. [Liquid Glass](#11-liquid-glass-human-interface-guidelines-di-apple)
 12. [Limiti noti](#12-limiti-noti)
 
 ---
@@ -361,31 +361,23 @@ Dove `DESIGN_SYSTEM.md` non copriva un caso, si è scelta la soluzione più vici
 - **Fogli come in MoneyDuo:** portal su `document.body` (nessun antenato con transform/overflow), pagina sotto bloccata mentre sono aperti, `max-h-[92dvh]`, **azione principale nel footer** e, con la tastiera aperta, altezza e posizione calcolate dal visual viewport così il foglio resta sopra la tastiera (anche su iOS, dove la tastiera non ridimensiona la pagina). Il FAB resta in un portal su `#shell-overlay` (le pagine animate con `filter: blur()` creano un containing block, §2.2). La catena di altezze `html → #root → cornice` deve avere sempre `h-full`: un `div` senza altezza in mezzo fa scorrere tutto il documento e la barra in basso sparisce.
 - **Colori membro**: tavolozza di 8 colori caldi/neutri presi dalle palette membro e stanza del documento; usati solo come dato scelto dall'utente (§0.2). I badge per-membro sulla spesa usano testo `ink` su `bg-bg` con un puntino colorato (mai testo colorato su fondo colorato).
 - **Celebrazione** a stelle (§3.3) al completamento della spesa, con haptic dove disponibile.
-- **`prefers-reduced-motion`** gestito (blob, shine, `MotionConfig reducedMotion="user"`): è la raccomandazione dell'Appendice C per i nuovi progetti.
+- **`prefers-reduced-motion`** gestito (pulsanti di vetro, `MotionConfig reducedMotion="user"`).
 - **Chip dei filtri** «escluso» = `opacity-70` + icona ✕ (lo stato non dipende dal solo colore).
 - **FAB:** su *Oggi* aggiunge un alimento, su *Spesa* una voce extra.
 - **Nessun router**, stato di navigazione in contesto React (§2.6).
 - **Persistenza:** `localStorage` per DB (cache), filtri e membro selezionato; per un DB molto grande si può passare a IndexedDB senza cambiare le API dello store.
 
-## 11. Checklist Design System (Appendice B)
+## 11. Liquid Glass (Human Interface Guidelines di Apple)
 
-Verificata con Playwright (iPhone 14, tema chiaro e scuro) e ispezione del codice:
+Il design segue le linee guida Apple per Liquid Glass ([Materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Color](https://developer.apple.com/design/human-interface-guidelines/color), [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)). Regole da rispettare quando si aggiunge interfaccia:
 
-- [x] Nessun `dark:` e nessun colore hex nei componenti (solo eccezioni di §0.2: colori membro, riquadri anteprima tema, fallback avatar)
-- [x] Token dichiarati nei **tre** blocchi (`:root`, `@media` scuro, `[data-theme='dark']`)
-- [x] Script del tema nel `<head>` + due `theme-color` con `media`
-- [x] `backdrop-filter` solo in `.glass` / `.glass-strong` / scrim dei fogli; nessuna card di vetro; nessun annidamento
-- [x] Fallback `@supports` e `prefers-reduced-transparency`
-- [x] Sfondo = 3 blob animati solo con `transform`
-- [x] `viewport-fit=cover`, safe-area su scroll, nav, FAB, fogli, toast
-- [x] Un solo contenitore di scroll, scrollbar nascosta, `overscroll-behavior: none`, `touch-action: pan-y pinch-zoom`
-- [x] Input a 16 px su touch (verificato: `16px`), nessuno scroll orizzontale
-- [x] Nav `absolute inset-x-4 bottom-4` con indicatore `layoutId` (molla 420/30/0,9) fuori dal contenitore animato
-- [x] FAB in portal su `#shell-overlay`; foglio `fixed` su mobile / `md:absolute` su desktop; scala z-index §2.3
-- [x] Cornice telefono `max-w-md` + `rounded-[2.75rem]` su desktop
-- [x] Fogli chiudibili con Esc, scrim e trascinamento dalla maniglia (120 px / 600)
-- [x] Feedback al tocco su tutti gli elementi tappabili; aree ≥ 40 px
-- [x] Mascotte: `alt=""`, `draggable={false}`, un solo capolino per schermata, destra Mochi / sinistra Zenitsu, coppia in Impostazioni
+- **Due livelli.** Il vetro (`.glass`, `.glass-strong`, `.btn-glass`) è solo per controlli e navigazione che galleggiano sopra il contenuto: barra delle schede, barra laterale, pulsanti in alto, FAB, fogli, avvisi. Il contenuto usa superfici standard: `.card` (sezione raggruppata, angoli 26 px, niente bordi né ombre), `.btn` (capsula grigia), `.btn-primary`, `.field`, `.chip`, `bg-fill`. **Mai vetro dentro le schede né vetro sopra vetro.**
+- **Colore con parsimonia.** Il vetro non ha colore proprio. L'accento (arancio) va sullo sfondo solo dell'azione principale (`.glass-tint` sul FAB, `.btn-primary` nei fogli); nelle barre è colorata solo la scheda attiva. Badge rossi con testo bianco (`bg-badge`).
+- **Colori dinamici di sistema**: sfondo raggruppato, superfici, etichette, separatori e riempimenti come i colori iOS, ognuno con variante chiara, scura e **a contrasto aumentato** (`prefers-contrast: more`). Token dichiarati nei tre blocchi di `index.css`.
+- **Misure iOS.** Le classi di testo di Tailwind sono mappate sugli stili Dynamic Type (`text-xs` Caption 12, `text-sm` Subheadline 15, `text-base` Body 17, `text-lg` Title 3, `text-xl` Title 2, `text-2xl` Title 1, `text-3xl` Large Title 34). Titolo grande sotto la barra dei pulsanti; righe e pulsanti alti almeno 44 px; controlli a capsula; fogli staccati dai bordi con angoli concentrici, «Chiudi» a sinistra e titolo al centro; interruttore 64×28 con il pomello che diventa vetro mentre lo tieni premuto; intestazioni di sezione senza maiuscole.
+- **Effetto bordo di scorrimento** (`.scroll-edge-top/-bottom`): il contenuto si sfuma sotto la barra di stato e dietro la barra delle schede.
+- **Accessibilità**: fallback opaco senza `backdrop-filter` e con «Riduci trasparenza», più contrasto con «Aumenta contrasto», niente animazioni dei pulsanti con «Riduci movimento» (`MotionConfig reducedMotion="user"`).
+- **Limite del web**: la rifrazione ottica del vetro vero non è riproducibile in modo uniforme tra i browser (Safari non supporta filtri SVG in `backdrop-filter`); si usano sfocatura, saturazione, luminosità e bordo di luce speculare.
 
 ## 12. Limiti noti
 

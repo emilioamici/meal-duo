@@ -112,9 +112,9 @@ export function ShoppingView() {
       {mode === 'pantry' ? <PantryPanel fabOpen /> : <>
       <MascotPeek kind="zenitsu" side="left">
         <div className="card grid grid-cols-3 divide-x divide-line/70 py-3 text-center">
-          <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Da comprare')}</p><p className="font-bold tabular-nums">{remaining}{excludedCount > 0 && <span className="text-brand">*</span>}</p></div>
-          <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Presi')}</p><p className="font-bold tabular-nums">{progress.done}</p></div>
-          <div><p className="text-[11px] font-semibold uppercase text-muted">{t('Totale')}</p><p className="font-bold tabular-nums">{progress.total}</p></div>
+          <div><p className="text-[12px] font-medium text-muted">{t('Da comprare')}</p><p className="text-xl font-semibold tabular-nums">{remaining}{excludedCount > 0 && <span className="text-brand">*</span>}</p></div>
+          <div><p className="text-[12px] font-medium text-muted">{t('Presi')}</p><p className="text-xl font-semibold tabular-nums">{progress.done}</p></div>
+          <div><p className="text-[12px] font-medium text-muted">{t('Totale')}</p><p className="text-xl font-semibold tabular-nums">{progress.total}</p></div>
         </div>
       </MascotPeek>
 
@@ -140,9 +140,9 @@ export function ShoppingView() {
           })}
         </div>
         <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
-          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3, 4, 5, 6]) ? 'border-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3, 4, 5, 6])}>{t('Tutta la settimana')}</button>
-          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3, 4]) ? 'border-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3, 4])}>{t('Senza weekend')}</button>
-          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3]) ? 'border-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3])}>{t('Lun–Gio')}</button>
+          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3, 4, 5, 6]) ? '!bg-brand/15 text-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3, 4, 5, 6])}>{t('Tutta la settimana')}</button>
+          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3, 4]) ? '!bg-brand/15 text-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3, 4])}>{t('Senza weekend')}</button>
+          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3]) ? '!bg-brand/15 text-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3])}>{t('Lun–Gio')}</button>
           {excludedCount > 0 && <button className="chip !text-xs text-brand" onClick={() => setFilters({ excludedMemberIds: [], excludedDays: [] })}><RotateCcw size={13} />{t('Azzera filtri')}</button>}
         </div>
         <div className="mt-3">
@@ -159,7 +159,7 @@ export function ShoppingView() {
         )}
         {sections.map((s) => (
           <section key={s.category || 'all'} className="card overflow-hidden">
-            <header className="flex justify-between border-b border-line/60 bg-line/20 px-4 py-2 text-xs font-semibold text-muted">
+            <header className="flex justify-between border-b border-line/60 px-4 py-2.5 text-[13px] font-medium text-muted">
               <span>{s.category ? t(s.category) : t('Articoli')}</span>
               <span className="tabular-nums">{s.lines.filter((l) => !l.checked).length}/{s.lines.length}</span>
             </header>
@@ -174,7 +174,7 @@ export function ShoppingView() {
 
         {extras.length > 0 && (
           <section className="card overflow-hidden">
-            <header className="flex justify-between border-b border-line/60 bg-line/20 px-4 py-2 text-xs font-semibold text-muted">
+            <header className="flex justify-between border-b border-line/60 px-4 py-2.5 text-[13px] font-medium text-muted">
               <span>{t('Extra')}</span>
               <span className="tabular-nums">{extras.filter((x) => !extraChecked(db, x)).length}/{extras.length}</span>
             </header>
@@ -201,7 +201,7 @@ export function ShoppingView() {
 
         {done.length > 0 && (
           <section className="card overflow-hidden" data-testid="settled-lines">
-            <header className="flex justify-between border-b border-line/60 bg-line/20 px-4 py-2 text-xs font-semibold text-muted">
+            <header className="flex justify-between border-b border-line/60 px-4 py-2.5 text-[13px] font-medium text-muted">
               <span>{t('Già presi o in dispensa')}</span>
               <span className="tabular-nums">{done.length}</span>
             </header>
@@ -214,7 +214,7 @@ export function ShoppingView() {
         )}
 
         {hiddenKeys.length > 0 && (
-          <button className="glass-btn w-full" onClick={() => commit((d) => restoreLines(d, hiddenKeys))}>
+          <button className="btn w-full" onClick={() => commit((d) => restoreLines(d, hiddenKeys))}>
             <RotateCcw size={16} />{tp(hiddenKeys.length, '{n} articolo eliminato · Ripristina', '{n} articoli eliminati · Ripristina', { n: hiddenKeys.length })}
           </button>
         )}
@@ -258,7 +258,7 @@ function ExtraSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
   return (
     <Sheet open={open} onClose={onClose} title={t('Voce extra')}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}><Plus size={16} />{t('Aggiungi alla spesa')}</button>}>
+      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}><Plus size={16} />{t('Aggiungi alla spesa')}</button>}>
       <p className="text-sm text-muted">{t('Articoli non legati alla dieta (es. carta forno, detersivo).')}</p>
       <label className="label">{t('Nome')}</label>
       <input className="field" value={name} autoFocus placeholder={t('Carta forno')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
