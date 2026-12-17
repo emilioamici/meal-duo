@@ -59,7 +59,7 @@ export function ListRow({ children, label, onDelete }: { children: React.ReactNo
           </button>
         </div>
       )}
-      <div className="relative touch-pan-y bg-surface" style={{ transform: `translateX(${offset}px)`, transition: drag ? 'none' : 'transform .2s ease-out' }}
+      <div className={`relative touch-pan-y ${show ? 'bg-surface' : ''}`} style={{ transform: `translateX(${offset}px)`, transition: drag ? 'none' : 'transform .2s ease-out' }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {children}
         <button type="button" aria-label={label} onClick={onDelete}

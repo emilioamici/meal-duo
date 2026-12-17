@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.42',
+    date: '2026-12-17',
+    title: { it: 'Più vetro e più trasparenza', en: 'More glass, more transparency' },
+    items: [
+      { it: 'Dietro l\'app c\'è ora uno sfondo colorato e caldo, che si vede attraverso le barre, i pulsanti e i fogli di vetro.', en: 'There is now a warm, colourful background behind the app, visible through the glass bars, buttons and sheets.' },
+      { it: 'Le schede sono traslucide e lasciano intravedere lo sfondo; il vetro è più trasparente, con riflessi di luce sui bordi e, su Chrome ed Edge, la rifrazione dei bordi come una lente.', en: 'Cards are translucent and let the background show through; the glass is clearer, with light reflections on its edges and, on Chrome and Edge, lens-like refraction at the edges.' },
+      { it: 'Con «Riduci trasparenza» o «Aumenta contrasto» attivi l\'app torna a superfici piene.', en: 'With Reduce Transparency or Increase Contrast on, the app goes back to solid surfaces.' },
+    ],
+  },
+  {
     version: '1.0.41',
     date: '2026-12-17',
     title: { it: 'Più controlli prima di ogni aggiornamento', en: 'More checks before every update' },
