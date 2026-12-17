@@ -7,21 +7,22 @@ export default {
     extend: {
       colors: {
         bg: token('bg'), surface: token('surface'), ink: token('ink'), muted: token('muted'), line: token('line'),
-        brand: token('brand'), onbrand: token('onbrand'),
+        brand: token('brand'), onbrand: token('onbrand'), badge: token('badge'),
         inc: token('inc'), exp: token('exp'), trf: token('trf'),
       },
+      // Stili di testo di iOS (Dynamic Type, dimensione predefinita «Large»): le classi di Tailwind puntano alle misure Apple
+      fontSize: {
+        xs: ['12px', '16px'],   // Caption 1
+        sm: ['15px', '20px'],   // Subheadline
+        base: ['17px', '22px'], // Body / Headline
+        lg: ['20px', '25px'],   // Title 3
+        xl: ['22px', '28px'],   // Title 2
+        '2xl': ['28px', '34px'], // Title 1
+        '3xl': ['34px', '41px'], // Large Title
+      },
       fontFamily: {
-        sans: ['ui-rounded', 'SF Pro Rounded', 'Nunito', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-      },
-      keyframes: {
-        float1: { '0%,100%': { transform: 'translate(0,0) scale(1)' }, '50%': { transform: 'translate(30px,40px) scale(1.15)' } },
-        float2: { '0%,100%': { transform: 'translate(0,0) scale(1)' }, '50%': { transform: 'translate(-40px,30px) scale(1.1)' } },
-        float3: { '0%,100%': { transform: 'translate(0,0) scale(1)' }, '50%': { transform: 'translate(20px,-40px) scale(1.2)' } },
-      },
-      animation: {
-        float1: 'float1 18s ease-in-out infinite',
-        float2: 'float2 22s ease-in-out infinite',
-        float3: 'float3 26s ease-in-out infinite',
+        // San Francisco (testo di sistema Apple) dove c'è; altrove il font di sistema più vicino
+        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'SF Pro', 'system-ui', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },
     },
   },

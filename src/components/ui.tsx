@@ -21,7 +21,7 @@ export function Avatar({ member, size = 28 }: { member?: Pick<Member, 'name' | '
 export function CleanBar({ pct, height = 8 }: { pct: number; height?: number }) {
   const hue = Math.round((Math.max(0, Math.min(100, pct)) / 100) * 140)
   return (
-    <div className="w-full overflow-hidden rounded-full bg-line" style={{ height }}>
+    <div className="bg-fill w-full overflow-hidden rounded-full" style={{ height }}>
       <motion.div className="h-full rounded-full" initial={false}
         animate={{ width: `${pct}%`, backgroundColor: `hsl(${hue} 58% 48%)` }}
         transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
@@ -29,47 +29,50 @@ export function CleanBar({ pct, height = 8 }: { pct: number; height?: number }) 
   )
 }
 
-/* ---------- Segmented ---------- */
+/* ---------- Controllo segmentato (iOS 26): binario a capsula grigio, cursore a capsula che scivola con una molla ---------- */
 export function Segmented<T extends string>({ options, value, onChange }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const lid = `seg-${options.map((x) => x.id).join('-')}`
   return (
-    <div className="relative flex rounded-full border border-line bg-line/40 p-1">
+    <div className="bg-fill relative flex rounded-full p-[3px]">
       {options.map((o) => (
         <button key={o.id} type="button" onClick={() => onChange(o.id)}
-          className="relative flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition active:scale-95">
+          className="relative min-h-[32px] flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] font-medium transition-transform active:scale-[0.97]">
           {value === o.id && (
-            <motion.span layoutId={lid} className="absolute inset-0 rounded-full bg-surface shadow-[0_2px_8px_rgb(var(--ink)/0.15)]"
-              transition={{ type: 'spring', stiffness: 500, damping: 35 }} />
+            <motion.span layoutId={lid} className="absolute inset-0 rounded-full bg-[rgb(var(--thumb))] shadow-[0_3px_8px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)]"
+              transition={{ type: 'spring', stiffness: 500, damping: 34 }} />
           )}
-          <span className={`relative ${value === o.id ? '' : 'text-muted'}`}>{o.label}</span>
+          <span className={`relative ${value === o.id ? 'font-semibold' : ''}`}>{o.label}</span>
         </button>
       ))}
     </div>
   )
 }
 
-/* ---------- Header (statico, scorre con il contenuto) ---------- */
+/* ---------- Intestazione con titolo grande (Large Title 34 pt) e pulsanti di vetro a destra; scorre con il contenuto ---------- */
 export function PageHeader({ title, subtitle, left, right }: { title: string; subtitle?: string; left?: ReactNode; right?: ReactNode }) {
+  // come nelle app di sistema: i pulsanti stanno nella barra in alto, il titolo grande sulla riga sotto, allineato a sinistra
   return (
-    <header className="flex items-start justify-between gap-3 pb-3 pt-2">
-      <div className="flex min-w-0 items-center gap-2">
-        {left}
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-extrabold tracking-tight">{title}</h1>
-          {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
-        </div>
+    <header className="pb-3">
+      <div className="flex min-h-[44px] items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">{left}</div>
+        <div className="flex shrink-0 items-center gap-2">{right}</div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">{right}</div>
+      <h1 className="mt-1 truncate text-3xl font-bold tracking-[0.01em]">{title}</h1>
+      {subtitle && <p className="text-[15px] text-muted first-letter:uppercase">{subtitle}</p>}
     </header>
   )
 }
 
-/* ---------- Toggle ---------- */
+/* ---------- Interruttore (iOS 26): binario a capsula 64×28, pomello a capsula che mentre lo tieni premuto diventa Liquid Glass ---------- */
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  const [held, setHeld] = useState(false)
+  const release = () => setHeld(false)
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-brand' : 'bg-line'}`}>
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+      onPointerDown={() => setHeld(true)} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}
+      className={`relative h-7 w-16 shrink-0 rounded-full transition-colors duration-300 ${checked ? 'bg-brand' : 'bg-[rgb(var(--fill-strong))]'}`}>
+      <motion.span className={`absolute top-0.5 h-6 w-[39px] rounded-full ${held ? 'btn-glass !bg-white/30' : 'bg-white shadow-[0_3px_8px_rgb(0_0_0/0.15),0_1px_1px_rgb(0_0_0/0.16)]'}`}
+        initial={false} animate={{ x: checked ? 23 : 2, scale: held ? 1.3 : 1 }} transition={{ type: 'spring', stiffness: 600, damping: 32 }} />
     </button>
   )
 }
@@ -83,20 +86,21 @@ export function Accordion({ id, title, icon, summary, defaultOpen = false, child
   const toggle = () => { setOpen(!open); try { localStorage.setItem(key, open ? '0' : '1') } catch { /* ignore */ } }
   return (
     <section className="card overflow-hidden" data-open={open || undefined}>
-      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-3 p-4 text-left active:bg-line/30">
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left active:bg-line/30">
         <span className="text-brand">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span className="block font-bold">{title}</span>
-          {summary && !open && <span className="block truncate text-xs text-muted">{summary}</span>}
+          <span className="block text-base font-semibold">{title}</span>
+          {summary && !open && <span className="block truncate text-[13px] text-muted">{summary}</span>}
         </span>
-        <ChevronDown size={20} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-muted/70 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && <div className="border-t border-line/60 p-4">{children}</div>}
     </section>
   )
 }
 
-/* ---------- Bottom sheet (§3.4, come in MoneyDuo) ---------- */
+/* ---------- Foglio (iOS 26): Liquid Glass staccato dai bordi dello schermo, angoli concentrici con quelli del telefono,
+ * maniglia in alto, «Chiudi» a sinistra e titolo al centro; sotto, il contenuto attenuato (non sfocato) ---------- */
 
 /**
  * Spazio occupato dalla tastiera, dal visual viewport (iOS e Android): serve a tenere il foglio SOPRA la tastiera.
@@ -136,27 +140,27 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" style={{ paddingBottom: kb.inset }}>
-          <motion.div className="absolute inset-0 bg-ink/30 backdrop-blur-sm"
+        <div className="fixed inset-0 z-50 flex items-end justify-center px-2 md:items-center md:p-6" style={{ paddingBottom: kb.inset ? kb.inset + 8 : 'max(env(safe-area-inset-bottom), 8px)' }}>
+          <motion.div className="absolute inset-0 bg-[rgb(var(--scrim))]"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             role="dialog" aria-modal="true" aria-label={title}
-            className="glass-strong relative z-10 flex w-full max-w-md flex-col rounded-b-none md:max-w-lg md:!rounded-[2rem]"
-            style={{ maxHeight: kb.height ? `min(92dvh, ${kb.height - 12}px)` : '92dvh' }}
-            initial={{ y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '100%', opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+            className="glass-strong relative z-10 flex w-full max-w-md flex-col overflow-hidden rounded-[38px] md:max-w-lg md:rounded-[34px]"
+            style={{ maxHeight: kb.height ? `min(92dvh, ${kb.height - 20}px)` : 'calc(100dvh - env(safe-area-inset-top) - 24px)' }}
+            initial={{ y: 80, opacity: 0, scale: 0.96 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: '100%', opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
             drag="y" dragControls={controls} dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, i) => { if (i.offset.y > 120 || i.velocity.y > 600) onClose() }}>
-            <div className="flex shrink-0 cursor-grab touch-none justify-center pb-1 pt-3 md:pt-5" onPointerDown={(e) => controls.start(e)}>
-              <div className="h-1.5 w-10 rounded-full bg-muted/50 md:hidden" />
+            <div className="flex shrink-0 cursor-grab touch-none justify-center pb-0.5 pt-[7px] md:pt-3" onPointerDown={(e) => controls.start(e)}>
+              <div className="h-[5px] w-9 rounded-full bg-muted/40 md:hidden" />
             </div>
-            <div className="flex shrink-0 items-center justify-between px-5 pb-1">
-              <h2 className="text-xl font-bold">{title}</h2>
-              <button onClick={onClose} className="glass-btn !p-2" aria-label={t('Chiudi')}><X size={18} /></button>
+            <div className="grid shrink-0 grid-cols-[44px_1fr_44px] items-center gap-2 px-4 pb-2 pt-1">
+              <button onClick={onClose} className="btn btn-glass !h-11 !min-h-0 !w-11 !p-0" aria-label={t('Chiudi')}><X size={20} strokeWidth={2.4} /></button>
+              <h2 className="truncate text-center text-base font-semibold">{title}</h2>
             </div>
-            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 ${footer ? 'pb-3' : kb.inset ? 'pb-4' : 'pb-8 pb-safe'}`}>{children}</div>
-            {footer && <div className={`shrink-0 border-t border-line/60 px-5 pt-3 ${kb.inset ? 'pb-3' : 'pb-4 pb-safe'}`}>{footer}</div>}
+            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 ${footer ? 'pb-3' : 'pb-6'}`}>{children}</div>
+            {footer && <div className="shrink-0 px-5 pb-5 pt-2">{footer}</div>}
           </motion.div>
         </div>
       )}
@@ -174,7 +178,7 @@ export function ConfirmButton({ label, confirmLabel, onConfirm, className = '' }
     return () => window.clearTimeout(t)
   }, [armed])
   return (
-    <button type="button" className={`glass-btn btn-danger ${className}`} onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
+    <button type="button" className={`btn btn-danger ${className}`} onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
       {armed ? (confirmLabel ?? t('Tocca ancora per confermare')) : label}
     </button>
   )
@@ -182,9 +186,9 @@ export function ConfirmButton({ label, confirmLabel, onConfirm, className = '' }
 
 export function EmptyCard({ mascot, title, text }: { mascot: ReactNode; title: string; text: string }) {
   return (
-    <div className="card py-8 text-center">
+    <div className="card px-4 py-8 text-center">
       {mascot}
-      <p className="mt-2 font-bold">{title}</p>
+      <p className="mt-2 text-lg font-semibold">{title}</p>
       <p className="mx-auto mt-0.5 max-w-[16rem] text-sm text-muted">{text}</p>
     </div>
   )

@@ -59,7 +59,7 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
 
   return (
     <Sheet open={open} onClose={onClose} title={item ? t('Modifica alimento') : t('Aggiungi alimento')}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={!valid} onClick={save}>{item ? t('Salva') : t('Aggiungi')}</button>}>
+      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!valid} onClick={save}>{item ? t('Salva') : t('Aggiungi')}</button>}>
       <label className="label !mt-2">{t('Alimento')}</label>
       <FoodInput value={name} catalog={liveFoods(db)} autoFocus={!item}
         onChange={(t) => { setName(t); setFoodId(undefined) }}
@@ -125,7 +125,7 @@ export function MealSheet({ open, onClose, memberId, day, meal }: {
   }
   return (
     <Sheet open={open} onClose={onClose} title={meal ? t('Modifica pasto') : t('Nuovo pasto')}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}>{meal ? t('Salva') : t('Aggiungi pasto')}</button>}>
+      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}>{meal ? t('Salva') : t('Aggiungi pasto')}</button>}>
       <label className="label !mt-2">{t('Nome')}</label>
       <input className="field" value={name} autoFocus placeholder={t('es. Spuntino serale')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
       {!meal && (
@@ -150,7 +150,7 @@ export function CopyDaySheet({ open, onClose, memberId, from }: { open: boolean;
   const toggle = (d: DayIndex) => setTargets((t) => (t.includes(d) ? t.filter((x) => x !== d) : [...t, d]))
   return (
     <Sheet open={open} onClose={onClose} title={t('Copia {day}', { day: dayLong(from) })}
-      footer={<button className="glass-btn btn-primary w-full !py-3.5" disabled={targets.length === 0}
+      footer={<button className="btn btn-primary w-full !py-3.5" disabled={targets.length === 0}
         onClick={() => { commit((d) => copyDay(d, memberId, from, targets, weekStart)); showToast(tp(targets.length, 'Copiato su {n} giorno', 'Copiato su {n} giorni', { n: targets.length })); onClose() }}>
         {targets.length ? tp(targets.length, 'Copia su {n} giorno', 'Copia su {n} giorni', { n: targets.length }) : t('Copia su …')}
       </button>}>

@@ -77,7 +77,7 @@ export function ReportCard({ memberId }: { memberId: string }) {
         <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--brand))]" checked={unticked} onChange={(e) => setUnticked(e.target.checked)} />
       </label>
       {invalid && <p className="text-xs text-danger">{t('La data iniziale deve precedere quella finale.')}</p>}
-      <button className="glass-btn btn-primary w-full" disabled={invalid} onClick={run}><FileSpreadsheet size={16} />{t('Scarica Excel')}</button>
+      <button className="btn btn-primary w-full" disabled={invalid} onClick={run}><FileSpreadsheet size={16} />{t('Scarica Excel')}</button>
     </div>
   )
 }

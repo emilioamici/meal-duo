@@ -8,8 +8,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Meal Duo" />
     <meta name="description" content="Meal Duo — piani alimentari condivisi e spesa di famiglia" />
-    <meta name="theme-color" content="#fff7ee" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/png" href="%BASE_URL%favicon.png" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <title>Meal Duo</title>
@@ -18,7 +18,7 @@
         var t = localStorage.getItem('mealduo:theme')
         if (t === 'light' || t === 'dark') {
           document.documentElement.dataset.theme = t
-          var c = t === 'dark' ? '#16181d' : '#fff7ee'
+          var c = t === 'dark' ? '#000000' : '#f2f2f7'
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = c })
         }
       } catch (e) {}

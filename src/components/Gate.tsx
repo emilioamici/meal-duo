@@ -12,10 +12,10 @@ export function Gate({ reconnect = false, onLocal }: { reconnect?: boolean; onLo
       <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10 pt-safe">
         <div className="mb-8 text-center">
           <MascotImg kind="pair-table" className="mx-auto mb-3 w-48" />
-          <h1 className="text-3xl font-extrabold tracking-tight">Meal <span className="text-brand">Duo</span></h1>
+          <h1 className="text-3xl font-bold tracking-tight">Meal <span className="text-brand">Duo</span></h1>
           <p className="mt-2 text-sm text-muted">{t('Piani alimentari e spesa di famiglia, nel tuo Google Drive.')}</p>
         </div>
-        <div className="glass-strong space-y-4 p-5">
+        <div className="card space-y-4 p-5">
           <ConnectFlow active reconnect={reconnect} allowLocal={!reconnect} onClose={onLocal ?? (() => undefined)} />
         </div>
         <p className="mt-6 text-center text-xs text-muted">{t('I dati restano nel Drive del proprietario e in questo browser. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')}{' '}<a className="font-semibold text-brand" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a></p>

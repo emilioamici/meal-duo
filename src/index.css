@@ -2,36 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---------- Token (DESIGN_SYSTEM.md §1.2): ogni token va dichiarato nei TRE blocchi ---------- */
+/* ---------- Token: ogni token va dichiarato nei TRE blocchi (chiaro, scuro di sistema, scuro scelto) ----------
+ * Colori dinamici come quelli di sistema Apple (HIG «Color»): sfondo raggruppato, superfici secondarie, etichette,
+ * separatori e riempimenti; l'accento è l'arancio di Meal Duo, con varianti chiara/scura e a contrasto aumentato.
+ * Liquid Glass (HIG «Materials»): il vetro non ha colore proprio, prende quello del contenuto che ha sotto. */
 :root {
-  --bg: 255 247 238;  --surface: 255 253 249;  --ink: 67 50 42;   --muted: 125 106 93;  --line: 240 225 209;
-  --brand: 176 82 15; --onbrand: 255 255 255;
-  --inc: 35 118 75;   --exp: 192 40 63;         --trf: 42 107 153;
-  --glass: 255 253 249 / 0.78;  --glass-strong: 255 253 249 / 0.9;
-  --glass-edge: 255 255 255 / 0.75;  --glass-edge-soft: 255 255 255 / 0.35;  --glass-shade: 67 50 42 / 0.16;
-  --blob-a: 255 160 80 / 0.38;  --blob-b: 255 205 150 / 0.5;  --blob-c: 240 130 110 / 0.28;
+  --bg: 242 242 247;  --surface: 255 255 255;  --ink: 0 0 0;  --muted: 108 108 112;  --line: 198 198 200;
+  --fill: 120 120 128 / 0.12;  --fill-strong: 120 120 128 / 0.2;  --thumb: 255 255 255;
+  --brand: 197 83 0;   --onbrand: 255 255 255;  --badge: 255 56 60;
+  --inc: 0 137 50;    --exp: 233 21 45;          --trf: 0 122 255;
+  --glass: 255 255 255 / 0.48;  --glass-strong: 250 250 252 / 0.8;  --glass-blur: 14px;
+  --glass-rim: 255 255 255 / 0.9;  --glass-rim-soft: 255 255 255 / 0.35;  --glass-shade: 0 0 0 / 0.12;  --glass-lens: 0 0 0 / 0.07;
+  --scrim: 0 0 0 / 0.2;
   color-scheme: light dark;
 }
 :root[data-theme='light'] { color-scheme: light; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: 22 24 29;  --surface: 33 36 43;  --ink: 236 238 242;  --muted: 163 169 181;  --line: 53 58 68;
-    --brand: 230 187 120;  --onbrand: 28 23 16;
-    --inc: 111 214 163;  --exp: 244 144 154;  --trf: 124 196 234;
-    --glass: 33 36 43 / 0.72;  --glass-strong: 33 36 43 / 0.9;
-    --glass-edge: 255 255 255 / 0.22;  --glass-edge-soft: 255 255 255 / 0.08;  --glass-shade: 0 0 0 / 0.5;
-    --blob-a: 230 187 120 / 0.2;  --blob-b: 124 140 190 / 0.22;  --blob-c: 90 110 160 / 0.2;
+    --bg: 0 0 0;  --surface: 28 28 30;  --ink: 255 255 255;  --muted: 152 152 159;  --line: 56 56 58;
+    --fill: 118 118 128 / 0.24;  --fill-strong: 118 118 128 / 0.36;  --thumb: 99 99 102;
+    --brand: 255 146 48;  --onbrand: 255 255 255;  --badge: 255 66 69;
+    --inc: 48 209 88;   --exp: 255 66 69;          --trf: 10 132 255;
+    --glass: 40 40 44 / 0.5;  --glass-strong: 36 36 40 / 0.82;  --glass-blur: 14px;
+    --glass-rim: 255 255 255 / 0.32;  --glass-rim-soft: 255 255 255 / 0.1;  --glass-shade: 0 0 0 / 0.5;  --glass-lens: 255 255 255 / 0.12;
+    --scrim: 0 0 0 / 0.45;
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --bg: 22 24 29;  --surface: 33 36 43;  --ink: 236 238 242;  --muted: 163 169 181;  --line: 53 58 68;
-  --brand: 230 187 120;  --onbrand: 28 23 16;
-  --inc: 111 214 163;  --exp: 244 144 154;  --trf: 124 196 234;
-  --glass: 33 36 43 / 0.72;  --glass-strong: 33 36 43 / 0.9;
-  --glass-edge: 255 255 255 / 0.22;  --glass-edge-soft: 255 255 255 / 0.08;  --glass-shade: 0 0 0 / 0.5;
-  --blob-a: 230 187 120 / 0.2;  --blob-b: 124 140 190 / 0.22;  --blob-c: 90 110 160 / 0.2;
+  --bg: 0 0 0;  --surface: 28 28 30;  --ink: 255 255 255;  --muted: 152 152 159;  --line: 56 56 58;
+  --fill: 118 118 128 / 0.24;  --fill-strong: 118 118 128 / 0.36;  --thumb: 99 99 102;
+  --brand: 255 146 48;  --onbrand: 255 255 255;  --badge: 255 66 69;
+  --inc: 48 209 88;   --exp: 255 66 69;          --trf: 10 132 255;
+  --glass: 40 40 44 / 0.5;  --glass-strong: 36 36 40 / 0.82;  --glass-blur: 14px;
+  --glass-rim: 255 255 255 / 0.32;  --glass-rim-soft: 255 255 255 / 0.1;  --glass-shade: 0 0 0 / 0.5;  --glass-lens: 255 255 255 / 0.12;
+  --scrim: 0 0 0 / 0.45;
   color-scheme: dark;
+}
+
+/* Contrasto aumentato (HIG: ogni colore personalizzato ha la sua variante a contrasto aumentato, il vetro diventa più coprente) */
+@media (prefers-contrast: more) {
+  :root {
+    --muted: 72 72 76;  --line: 140 140 145;  --brand: 158 58 0;  --onbrand: 255 255 255;
+    --inc: 0 112 40;  --exp: 200 0 30;  --trf: 0 80 200;
+    --glass: 255 255 255 / 0.86;  --glass-strong: 255 255 255 / 0.95;  --glass-rim: 0 0 0 / 0.35;  --glass-rim-soft: 0 0 0 / 0.25;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --muted: 190 190 196;  --line: 110 110 115;  --brand: 255 170 100;  --onbrand: 0 0 0;
+    --inc: 74 217 104;  --exp: 255 105 110;  --trf: 92 184 255;
+    --glass: 28 28 30 / 0.9;  --glass-strong: 28 28 30 / 0.96;  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.3;
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-theme='dark'] {
+    --muted: 190 190 196;  --line: 110 110 115;  --brand: 255 170 100;  --onbrand: 0 0 0;
+    --inc: 74 217 104;  --exp: 255 105 110;  --trf: 92 184 255;
+    --glass: 28 28 30 / 0.9;  --glass-strong: 28 28 30 / 0.96;  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.3;
+  }
 }
 
 /* ---------- Reset "da app" (§2.1) ---------- */
@@ -39,6 +68,7 @@ html, body, #root { height: 100%; }
 html { overscroll-behavior: none; overflow-x: clip; }
 body {
   @apply bg-bg text-ink font-sans antialiased;
+  font-size: 17px; letter-spacing: -0.01em;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   overscroll-behavior: none;
@@ -60,60 +90,90 @@ button { @apply select-none; }
 /* navigazione da tastiera: anello di focus visibile solo con la tastiera */
 :focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
-@media (hover: hover) { .glass-btn:hover, .chip:hover { filter: brightness(1.05); } }
+@media (hover: hover) { .btn:hover, .chip:hover { filter: brightness(0.97); } .btn-primary:hover { filter: brightness(1.06); } }
 
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
 .pt-safe { padding-top: env(safe-area-inset-top); }
 
-/* ---------- Componenti (§1.5, §3) ---------- */
+/* ---------- Componenti ----------
+ * Due livelli, come chiede Apple:
+ *  · livello dei controlli e della navigazione (barra delle schede, barra laterale, pulsanti della barra in alto, FAB, fogli, avvisi)
+ *    in Liquid Glass: `.glass` (variante «regular»), `.glass-strong` (più coprente, per i pannelli con molto testo), `.glass-tint` (vetro colorato
+ *    per l'unica azione principale), `.btn-glass` per i pulsanti che galleggiano sopra il contenuto;
+ *  · livello del contenuto (schede, righe, campi, pulsanti dentro le schede) con superfici e riempimenti standard, mai vetro. */
 @layer components {
-  .card { @apply rounded-3xl border border-line/80 bg-surface shadow-[0_1px_2px_rgb(var(--ink)/0.04),0_4px_14px_-6px_rgb(var(--ink)/0.08)]; }
+  /* Liquid Glass: sfocatura + saturazione + luminosità dello sfondo, bordo di luce speculare in alto a sinistra, ombra morbida */
+  .glass, .glass-strong, .btn-glass {
+    background: rgb(var(--glass));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.9) brightness(1.06);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.9) brightness(1.06);
+    box-shadow: inset 0 0 0 0.5px rgb(var(--glass-rim-soft)), 0 8px 28px -6px rgb(var(--glass-shade)), 0 1px 3px rgb(var(--glass-shade));
+  }
+  .glass-strong { background: rgb(var(--glass-strong)); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
+  .glass::before, .glass-strong::before, .btn-glass::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+    background: linear-gradient(135deg, rgb(var(--glass-rim)) 0%, rgb(var(--glass-rim-soft)) 22%, transparent 45%, transparent 62%, rgb(var(--glass-rim-soft)) 85%, rgb(var(--glass-rim)) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  /* lente della scheda selezionata nella barra (il «vetro dentro il vetro» del selettore di sistema) */
+  .glass-active { background: rgb(var(--glass-lens)); }
+  /* vetro colorato: solo per l'azione principale (HIG «Liquid Glass color»: il colore va sullo sfondo, non su simboli e testo) */
+  .glass-tint { background: rgb(var(--brand) / 0.88) !important; color: rgb(var(--onbrand)) !important; }
+  .glass-tint::before { background: linear-gradient(135deg, rgb(255 255 255 / 0.7), transparent 45%, transparent 62%, rgb(255 255 255 / 0.3)) !important; }
 
-  .glass { @apply rounded-3xl; background: rgb(var(--glass));
-    -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
-    border: 1px solid rgb(var(--glass-edge-soft));
-    box-shadow: inset 0 1.5px 0 rgb(var(--glass-edge)), inset 0 -1px 0 rgb(var(--glass-edge-soft)),
-                0 10px 30px -10px rgb(var(--glass-shade)), 0 2px 6px -2px rgb(var(--glass-shade)); }
-
-  .glass-strong { @apply rounded-3xl; background: rgb(var(--glass-strong));
-    -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
-    border: 1px solid rgb(var(--glass-edge-soft));
-    box-shadow: inset 0 1.5px 0 rgb(var(--glass-edge)), 0 -10px 40px -12px rgb(var(--glass-shade)); }
-
-  .glass-active { background: rgb(var(--brand) / 0.14);
-    box-shadow: inset 0 1px 0 rgb(var(--glass-edge)), inset 0 0 0 1px rgb(var(--brand) / 0.12); }
-
-  .glass-btn { @apply glass relative inline-flex select-none items-center justify-center gap-2 overflow-hidden !rounded-full px-4 py-2.5 text-sm font-semibold text-ink
-    transition duration-200 active:scale-95 disabled:pointer-events-none disabled:opacity-50; }
-  .glass-btn::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%);
-    transform: translateX(-120%) skewX(-20deg); }
-  .glass-btn:hover::after, .glass-btn:active::after { animation: shine 0.9s ease-out; }
-  @keyframes shine { 0% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(220%) skewX(-20deg); } }
-
-  .btn-primary { background: rgb(var(--brand)); color: rgb(var(--onbrand)); border-color: transparent;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 8px 20px -8px rgb(var(--brand) / .7); }
+  /* Pulsanti (capsula, come i controlli di iOS 26). Nel contenuto: riempimento grigio di sistema o pieno con l'accento. */
+  .btn { @apply relative inline-flex min-h-[44px] select-none items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold text-ink
+    transition-[transform,background-color,filter] duration-200 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+    background: rgb(var(--fill)); }
+  .btn:active { background: rgb(var(--fill-strong)); }
+  .btn-primary { background: rgb(var(--brand)); color: rgb(var(--onbrand)); }
+  .btn-primary:active { background: rgb(var(--brand)); filter: brightness(0.92); }
   .btn-danger { @apply text-exp; }
+  /* Pulsante di vetro (barra in alto, chiusura dei fogli, FAB): al tocco si gonfia come una goccia e si illumina */
+  .btn-glass { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s; }
+  .btn-glass:active { background: rgb(var(--glass)); transform: scale(1.08); }
+  .btn-glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
+    background: radial-gradient(circle at var(--lg-x, 50%) var(--lg-y, 50%), rgb(255 255 255 / 0.45), transparent 65%); }
+  .btn-glass:active::after { opacity: 1; }
 
-  .field { @apply w-full rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-muted/70 focus:border-brand focus:ring-2 focus:ring-brand/25; }
+  /* Sezioni raggruppate (liste «inset grouped» di iOS 26: angoli più ampi, niente bordi né ombre) */
+  .card { @apply rounded-[26px] bg-surface; }
+
+  .field { @apply w-full rounded-xl border-0 px-3.5 py-2.5 text-[17px] text-ink outline-none transition placeholder:text-muted/70 focus:ring-2 focus:ring-brand/40;
+    background: rgb(var(--fill)); min-height: 44px; }
   /* iOS Safari: il campo data vuoto sfora e collassa; lo si fissa a larghezza e altezza */
   .field[type='date'] { @apply block min-w-0 max-w-full appearance-none text-left; width: 100%; min-height: 46px; box-sizing: border-box; }
   .field[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
-  .label { @apply mb-1.5 mt-4 block px-1 text-xs font-semibold uppercase tracking-wide text-muted; }
+  /* intestazioni di sezione: maiuscole solo all'iniziale, come nelle liste di iOS 26 */
+  .label { @apply mb-1.5 mt-5 block px-4 text-[13px] font-medium text-muted; }
 
-  .chip { @apply inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-sm font-medium text-ink transition active:scale-95; }
-  .chip-active { @apply border-brand bg-brand text-onbrand; }
+  .chip { @apply inline-flex min-h-[34px] shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[15px] font-medium text-ink transition active:scale-95;
+    background: rgb(var(--fill)); }
+  .chip-active { @apply font-semibold text-brand; background: rgb(var(--brand) / 0.16); }
+
+  .bg-fill { background: rgb(var(--fill)); }
 }
 
-/* ---------- Fallback obbligatori (§1.5) ---------- */
+/* ---------- Effetto bordo di scorrimento (HIG «scroll edge effect»): il contenuto che passa sotto barre e pulsanti si sfuma ---------- */
+.scroll-edge-top, .scroll-edge-bottom { pointer-events: none; position: absolute; inset-inline: 0; z-index: 20;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.scroll-edge-top { top: 0; height: calc(env(safe-area-inset-top) + 20px);
+  background: linear-gradient(rgb(var(--bg) / 0.85), rgb(var(--bg) / 0));
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.scroll-edge-bottom { bottom: 0; height: calc(env(safe-area-inset-bottom) + 104px);
+  background: linear-gradient(rgb(var(--bg) / 0), rgb(var(--bg) / 0.7));
+  -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
+
+/* ---------- Accessibilità: senza backdrop-filter, «Riduci trasparenza», «Riduci movimento» ---------- */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .glass-strong { background: rgb(var(--surface)); }
+  .glass, .glass-strong, .btn-glass { background: rgb(var(--surface)); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .glass-strong { background: rgb(var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass, .glass-strong, .btn-glass { background: rgb(var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-tint { background: rgb(var(--brand)) !important; }
+  .scroll-edge-top, .scroll-edge-bottom { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-/* Aggiunta raccomandata dal documento per i nuovi progetti (Appendice C) */
 @media (prefers-reduced-motion: reduce) {
-  .animate-float1, .animate-float2, .animate-float3 { animation: none; }
-  .glass-btn:hover::after, .glass-btn:active::after { animation: none; }
+  .btn-glass, .btn-glass:active { transition: none; transform: none; }
 }

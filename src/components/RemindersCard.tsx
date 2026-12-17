@@ -100,13 +100,13 @@ export function RemindersCard() {
         <h3 className="mb-2 font-bold">{t('A un orario')}</h3>
         <ul className="space-y-2">
           {rules.map((r) => (
-            <li key={r.id} className={`rounded-2xl border border-line p-3 ${r.on ? '' : 'opacity-60'}`}>
+            <li key={r.id} className={`rounded-2xl bg-fill p-3 ${r.on ? '' : 'opacity-60'}`}>
               <div className="flex items-center gap-2">
                 <select className="field min-w-0 flex-1 !py-2" aria-label={t('Pasto')} value={r.meal} onChange={(e) => patch(r.id, { meal: e.target.value })}>
                   {[...new Set([...meals, r.meal])].map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
                 <Toggle checked={r.on} onChange={(v) => patch(r.id, { on: v })} label={t('Attivo')} />
-                <button className="glass-btn !h-9 !w-9 shrink-0 !p-0" aria-label={t('Rimuovi promemoria {meal}', { meal: r.meal })} onClick={() => edit(rules.filter((x) => x.id !== r.id))}><Trash2 size={15} /></button>
+                <button className="btn !min-h-0 !h-9 !w-9 shrink-0 !p-0" aria-label={t('Rimuovi promemoria {meal}', { meal: r.meal })} onClick={() => edit(rules.filter((x) => x.id !== r.id))}><Trash2 size={15} /></button>
               </div>
               <div className="mt-2 flex items-center gap-3">
                 <input type="time" className="field !w-36 !py-2" aria-label={t('Orario')} value={r.time} onChange={(e) => e.target.value && patch(r.id, { time: e.target.value })} />
@@ -123,18 +123,18 @@ export function RemindersCard() {
           {rules.length === 0 && <li className="rounded-xl bg-bg p-3 text-xs text-muted">{t('Nessun promemoria a orario.')}</li>}
         </ul>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button className="glass-btn" disabled={busy || rules.length >= 12} onClick={() => add()}><Plus size={16} />{t('Aggiungi')}</button>
-          <button className="glass-btn" disabled={busy || rules.length >= 12} onClick={addTypical}>{t('Orari tipici')}</button>
+          <button className="btn" disabled={busy || rules.length >= 12} onClick={() => add()}><Plus size={16} />{t('Aggiungi')}</button>
+          <button className="btn" disabled={busy || rules.length >= 12} onClick={addTypical}>{t('Orari tipici')}</button>
         </div>
-        <button className="glass-btn btn-primary mt-2 w-full" disabled={busy || !dirty} onClick={() => void save()}>{dirty ? t('Salva promemoria') : tp(rules.filter((r) => r.on).length, '{n} promemoria attivo', '{n} promemoria attivi', { n: rules.filter((r) => r.on).length })}</button>
-        <button className="glass-btn mt-2 w-full" disabled={busy || dirty} onClick={() => void test()}><Send size={16} />{t('Invia un promemoria di prova')}</button>
+        <button className="btn btn-primary mt-2 w-full" disabled={busy || !dirty} onClick={() => void save()}>{dirty ? t('Salva promemoria') : tp(rules.filter((r) => r.on).length, '{n} promemoria attivo', '{n} promemoria attivi', { n: rules.filter((r) => r.on).length })}</button>
+        <button className="btn mt-2 w-full" disabled={busy || dirty} onClick={() => void test()}><Send size={16} />{t('Invia un promemoria di prova')}</button>
       </section>
 
       <section>
         <h3 className="mb-2 font-bold">{t('Quando succede qualcosa')}</h3>
         <p className="text-muted">{t('Un\'automazione dell\'app Comandi dell\'iPhone chiama un tuo indirizzo personale e ti arriva la notifica del pasto: per esempio alla fine di un allenamento.')}</p>
         {!state?.hasToken && !token ? (
-          <button className="glass-btn btn-primary mt-2 w-full" disabled={busy} onClick={() => void makeToken(false)}>{t('Crea l\'indirizzo per le automazioni')}</button>
+          <button className="btn btn-primary mt-2 w-full" disabled={busy} onClick={() => void makeToken(false)}>{t('Crea l\'indirizzo per le automazioni')}</button>
         ) : (
           <div className="mt-2 space-y-2">
             {token ? (
@@ -146,12 +146,12 @@ export function RemindersCard() {
                 </select>
                 <p className="mb-1 mt-3 text-xs font-semibold text-muted">{t('Il tuo indirizzo personale (non condividerlo)')}</p>
                 <p data-testid="reminder-url" className="break-all font-mono text-xs">{triggerUrl(token, urlMeal)}</p>
-                <button className="glass-btn mt-2 w-full" onClick={() => void copy()}><Copy size={16} />{t('Copia indirizzo')}</button>
+                <button className="btn mt-2 w-full" onClick={() => void copy()}><Copy size={16} />{t('Copia indirizzo')}</button>
               </div>
             ) : <p className="rounded-xl bg-bg p-3 text-xs text-muted">{t('L\'indirizzo esiste ma si vede solo sul dispositivo dove è stato creato. Per averlo qui premi «Nuovo indirizzo».')}</p>}
             <div className="grid grid-cols-2 gap-2">
-              <button className="glass-btn" disabled={busy} onClick={() => void makeToken(true)}><RefreshCw size={16} />{t('Nuovo indirizzo')}</button>
-              <button className="glass-btn" disabled={busy} onClick={() => void dropToken()}><XCircle size={16} />{t('Disattiva')}</button>
+              <button className="btn" disabled={busy} onClick={() => void makeToken(true)}><RefreshCw size={16} />{t('Nuovo indirizzo')}</button>
+              <button className="btn" disabled={busy} onClick={() => void dropToken()}><XCircle size={16} />{t('Disattiva')}</button>
             </div>
           </div>
         )}

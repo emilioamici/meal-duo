@@ -29,7 +29,7 @@ export function FoodInput({ value, onChange, catalog, onPick, autoFocus }: {
         aria-autocomplete="list" aria-label={t('Nome alimento')}
       />
       {showList && (
-        <ul className="mt-2 overflow-hidden rounded-2xl border border-line bg-surface" role="listbox">
+        <ul className="mt-2 overflow-hidden rounded-2xl bg-fill" role="listbox">
           {suggestions.map((f) => (
             <li key={f.id}>
               <button type="button" role="option" aria-selected={false}

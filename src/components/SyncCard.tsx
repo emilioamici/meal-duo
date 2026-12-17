@@ -47,7 +47,7 @@ export function SyncCard() {
       {sync.persistent ? (
         <p className="mb-3 flex items-start gap-2 rounded-xl bg-inc/15 p-3 text-sm"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-inc" />{t('Accesso persistente attivo: la sessione Google si rinnova da sola, anche in background.')}</p>
       ) : broker && sync.fileId ? (
-        <button className="glass-btn mb-3 w-full" disabled={busy} onClick={() => run(() => engine.signIn())}><ShieldCheck size={18} />{t('Attiva l\'accesso persistente')}</button>
+        <button className="btn mb-3 w-full" disabled={busy} onClick={() => run(() => engine.signIn())}><ShieldCheck size={18} />{t('Attiva l\'accesso persistente')}</button>
       ) : null}
       {!cacheOk && <p className="mb-3 rounded-xl bg-brand/10 p-3 text-sm">{t('Non riesco a salvare una copia dei dati su questo dispositivo (spazio del browser esaurito o archiviazione bloccata): a ogni apertura serve la connessione.')}</p>}
       {(sync.error || err) && <p role="alert" className="mb-3 rounded-xl bg-exp/15 p-3 text-sm"><span className="font-bold text-exp">{t('Errore:')} </span>{err || sync.error}</p>}
@@ -55,12 +55,12 @@ export function SyncCard() {
       {!sync.fileId ? (
         <>
           <p className="mb-3 text-sm text-muted">{t('Stai usando i dati solo su questo dispositivo. Collega Google Drive per condividere la famiglia e avere la spesa sempre aggiornata.')}</p>
-          <button className="glass-btn btn-primary w-full !py-3" onClick={() => setConnectOpen(true)}><Cloud size={18} />{t('Collega Google Drive')}</button>
+          <button className="btn btn-primary w-full !py-3" onClick={() => setConnectOpen(true)}><Cloud size={18} />{t('Collega Google Drive')}</button>
         </>
       ) : (
         <>
           {pickerConfigured() && sync.status === 'error' && (
-            <button className="glass-btn mb-3 w-full" disabled={busy} onClick={() => run(async () => {
+            <button className="btn mb-3 w-full" disabled={busy} onClick={() => run(async () => {
               const f = await engine.pickDatabase()
               if (!f) return
               if (f.id !== sync.fileId) throw new Error(t('Hai scelto un file diverso da quello collegato: scegli «{name}».', { name: sync.fileName ?? '' }))
@@ -68,12 +68,12 @@ export function SyncCard() {
             })}><Cloud size={18} />{t('Scegli di nuovo il database')}</button>
           )}
           {!sync.signedIn ? (
-            <button className="glass-btn btn-primary w-full !py-3" disabled={busy} onClick={() => run(() => engine.signIn())}>{t('Riconnetti Google Drive')}</button>
+            <button className="btn btn-primary w-full !py-3" disabled={busy} onClick={() => run(() => engine.signIn())}>{t('Riconnetti Google Drive')}</button>
           ) : (
-            <button className="glass-btn w-full" disabled={busy || sync.status === 'syncing'} onClick={() => void engine.syncNow()}><RefreshCw size={18} className={sync.status === 'syncing' ? 'animate-spin' : ''} />{t('Sincronizza ora')}</button>
+            <button className="btn w-full" disabled={busy || sync.status === 'syncing'} onClick={() => void engine.syncNow()}><RefreshCw size={18} className={sync.status === 'syncing' ? 'animate-spin' : ''} />{t('Sincronizza ora')}</button>
           )}
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line/70 pt-3">
-            <button className="glass-btn !px-2 !text-xs" disabled={busy} onClick={() => run(() => engine.signIn({ selectAccount: true }))}><UserRound size={16} />{t('Cambia account')}</button>
+            <button className="btn !px-2 !text-xs" disabled={busy} onClick={() => run(() => engine.signIn({ selectAccount: true }))}><UserRound size={16} />{t('Cambia account')}</button>
             <ConfirmButton className="!px-2 !text-xs" label={<><Unplug size={16} />{t('Scollega')}</>} confirmLabel={t('Conferma')} onConfirm={() => engine.unlink()} />
             <ConfirmButton className="!px-2 !text-xs" label={<><LogOut size={16} />{t('Esci')}</>} confirmLabel={t('Conferma')} onConfirm={() => void engine.signOut()} />
           </div>

@@ -58,7 +58,7 @@ function AppShell() {
         <div className="relative h-full min-w-0 flex-1 overflow-hidden">
           <div ref={scroller} className="h-full overflow-y-auto overscroll-contain px-4 pt-safe pb-32 md:px-8 md:pb-24 lg:px-10">
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={tab} className="mx-auto w-full max-w-md pt-4 md:max-w-3xl md:pt-6 lg:max-w-6xl"
+              <motion.div key={tab} className="mx-auto w-full max-w-md pt-3 md:max-w-3xl md:pt-6 lg:max-w-6xl"
                 initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                 exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }} transition={{ duration: 0.18 }}>
                 {tab === 'today' && <TodayView />}
@@ -68,6 +68,9 @@ function AppShell() {
               </motion.div>
             </AnimatePresence>
           </div>
+          {/* effetto bordo di scorrimento: il contenuto si sfuma sotto la barra di stato e dietro la barra delle schede */}
+          <div aria-hidden className="scroll-edge-top" />
+          <div aria-hidden className="scroll-edge-bottom md:hidden" />
           <div id="shell-overlay" ref={setOverlay} className="pointer-events-none absolute inset-0 z-30" />
           <BottomNav shopBadge={badge} />
           <Toast />
