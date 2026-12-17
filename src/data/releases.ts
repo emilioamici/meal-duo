@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.41',
+    date: '2026-12-17',
+    title: { it: 'Più controlli prima di ogni aggiornamento', en: 'More checks before every update' },
+    items: [
+      { it: 'Prima di ogni aggiornamento l\'app viene provata in automatico in un browser (famiglia condivisa, promemoria, piani, layout e Novità), come Money Duo e Clean Duo: meno sorprese dopo l\'aggiornamento.', en: 'Before every update the app is now tested automatically in a browser (shared family, reminders, plans, layout and What’s new), like Money Duo and Clean Duo: fewer surprises after an update.' },
+    ],
+  },
+  {
     version: '1.0.40',
     date: '2026-12-17',
     title: { it: 'Nuovo look in stile Liquid Glass', en: 'A new Liquid Glass look' },

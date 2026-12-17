@@ -5,6 +5,7 @@ name: Release
 on:
   push:
     branches: [main]
+  workflow_dispatch: # per ricreare a mano una release mancante
 
 permissions:
   contents: write
