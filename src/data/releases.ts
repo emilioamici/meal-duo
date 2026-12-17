@@ -18,9 +18,10 @@ export const RELEASES: Release[] = [
   {
     version: '1.0.43',
     date: '2026-12-17',
-    title: { it: 'Gattini che fanno capolino senza tagli', en: 'Peeking kittens, no more cut-offs' },
+    title: { it: 'Nuove mascotte, senza tagli', en: 'New mascots, no more cut-offs' },
     items: [
-      { it: 'I gattini che spuntano dietro le schede e dietro il giorno scelto ora si fermano esattamente al bordo: attraverso il vetro non si vede più la parte tagliata.', en: 'The kittens peeking behind cards and behind the selected day now stop exactly at the edge: the cut-off part no longer shows through the glass.' },
+      { it: 'Zenitsu e Mochi hanno un nuovo disegno ad acquerello, e arrivano tante nuove mascotte a tema: in cucina, a fare la spesa, in dispensa, con la sveglia, sul calendario e a festeggiare.', en: 'Zenitsu and Mochi have a new watercolour look, and many new themed mascots arrive: cooking, shopping, in the pantry, with the alarm clock, on the calendar and celebrating.' },
+      { it: 'I gattini che si affacciano sulle schede ora stanno sopra il bordo con le zampe appoggiate: attraverso il vetro non si vede più nessuna parte tagliata.', en: 'The kittens peeking over cards now sit on top of the edge with their paws resting on it: no cut-off part shows through the glass any more.' },
     ],
   },
   {

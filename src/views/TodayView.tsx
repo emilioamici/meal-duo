@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Plus } from 'lucide-react'
 import { PageHeader, EmptyCard } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
-import { MascotImg, MascotPeek } from '../components/Mascots'
+import { MascotImg, MascotPeek, type Mascot } from '../components/Mascots'
 import { MealIcon } from '../components/FoodIcon'
 import { ListRow } from '../components/ListRow'
 import { MemberPills } from '../components/MemberPills'
@@ -21,6 +21,9 @@ import { dayTotals } from '../services/shoppingListEngine'
 import { formatQuantity } from '../lib/units'
 import { todayIndex } from '../lib/ids'
 import { t, dayLong, dayShort, locale, tp } from '../i18n'
+
+/** Giorno senza pasti: un gattino diverso a ogni giorno. */
+const EMPTY_DAY: Mascot[] = ['zenitsu-pizza', 'mochi-chef', 'zenitsu-fish', 'mochi-rice', 'mochi-milk', 'pair-cooking', 'mochi-list']
 
 export function TodayView() {
   const { db, members, commit } = useStore()
@@ -64,8 +67,7 @@ export function TodayView() {
         {DAY_INDEXES.map((d) => (
           <div key={d} className="relative">
             {/* il gattino fa capolino da dietro il giorno selezionato (niente puntino) */}
-            {/* tagliato al bordo del giorno: sotto il vetro traslucido non si vede la parte nascosta */}
-            {day === d && <span aria-hidden className="absolute inset-x-0 -top-[19px] h-[19px] overflow-hidden"><MascotImg kind={d % 2 ? 'zenitsu' : 'mochi'} className="absolute left-1/2 top-0 h-8 w-auto -translate-x-1/2" /></span>}
+            {day === d && <MascotImg kind={d % 2 ? 'zenitsu-peek' : 'mochi-peek'} className="absolute bottom-[calc(100%-3px)] left-1/2 z-10 h-6 w-auto -translate-x-1/2" />}
             <button role="tab" aria-selected={day === d} onClick={() => setDay(d)} aria-label={d === today ? `${dayShort(d)} (${t('oggi')})` : undefined}
               className={`chip relative w-full justify-center !px-0 ${day === d ? 'chip-active !bg-brand !text-onbrand' : d === today ? '!font-bold text-brand' : ''}`}>
               {dayShort(d)}
@@ -130,7 +132,7 @@ export function TodayView() {
         </AnimatePresence>
 
         {meals.length === 0 && (
-          <div className="md:col-span-2 xl:col-span-3"><EmptyCard mascot={<MascotImg kind="zenitsu-pizza" className="mx-auto h-24 w-auto" />} title={t('Nessun pasto per questo giorno')} text={t('Aggiungi un pasto per iniziare a pianificare.')} /></div>
+          <div className="md:col-span-2 xl:col-span-3"><EmptyCard mascot={<MascotImg kind={EMPTY_DAY[day % EMPTY_DAY.length]} className="mx-auto h-28 w-auto" />} title={t('Nessun pasto per questo giorno')} text={t('Aggiungi un pasto per iniziare a pianificare.')} /></div>
         )}
 
         <button className="min-h-[44px] py-2 text-base font-medium text-brand md:col-span-2 xl:col-span-3" onClick={() => setMealSheet({})}>+ {t('Aggiungi pasto')}</button>
