@@ -171,8 +171,8 @@ Dopo il deploy, alla prima apertura l'app mostra una volta sola il foglio «Novi
 
 ### Release, Dependabot e controlli automatici
 - **Release automatiche** (`.github/workflows/release.yml`): a ogni merge su `main`, se manca, crea il tag `v1.0.N` e la GitHub Release con le note della versione prese da `src/data/releases.ts` (italiano e inglese, `scripts/release-notes.mjs`). Se la versione non è cambiata il tag esiste già e non succede nulla.
-- **Dependabot** (`.github/dependabot.yml`): ogni lunedì una PR con gli aggiornamenti minori e patch delle dipendenze (e ogni mese quelli delle GitHub Actions); i maggiori arrivano a parte. Le sue PR non seguono la regola della versione.
-- **CI** (`.github/workflows/ci.yml`): su ogni PR tipi, test e build; `npm audit` sulle dipendenze di produzione (fallisce con gravità alta o critica) e, come solo avviso, su tutte; l'audit gira anche ogni lunedì. Gli e2e restano locali (`npm run e2e`).
+- **Dependabot** (`.github/dependabot.yml`): ogni lunedì una PR con gli aggiornamenti minori e patch delle dipendenze (e ogni mese quelli delle GitHub Actions); i maggiori arrivano a parte (Tailwind 4 resta escluso: serve una migrazione fatta apposta). Gli aggiornamenti di sicurezza arrivano appena escono, se in *Settings → Code security* è attivo «Dependabot security updates». Le sue PR non seguono la regola della versione.
+- **CI** (`.github/workflows/ci.yml`): su ogni PR tipi, test e build; `npm audit` sulle dipendenze di produzione (fallisce con gravità alta o critica) e, come solo avviso, su tutte; l'audit gira anche ogni lunedì e a richiesta (*Actions → CI → Run workflow*). Su ogni PR, anche di Dependabot, girano pure le prove nel browser (`npm run e2e`, Playwright con Google, Drive e Worker simulati), come in Money Duo e Clean Duo.
 - **Privacy** (`public/privacy.html`): contatti (LinkedIn, Instagram, segnalazioni su GitHub) e nota che report ed esportazioni si creano sul dispositivo.
 
 ### Promemoria dei pasti

@@ -9,7 +9,7 @@ let failures = 0
 const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++ }
 
 const W = { reminders: true, lastRunAt: null, doc: null, hasToken: false, token: null, saved: null, calls: [], sent: 1 }
-const FILE = { content: null, id: 'file1234567890abcdef12' }
+const FILE = { folders: [], content: null, id: 'file1234567890abcdef12' }
 
 const worker = http.createServer((req, res) => {
   const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Content-Type': 'application/json' }
@@ -42,6 +42,10 @@ async function mockGoogle(ctx) {
     const json = (o, s = 200) => route.fulfill({ status: s, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(o) })
     const fm = () => ({ id: FILE.id, name: 'meal-duo-db.json', version: '1', modifiedTime: new Date().toISOString(), ownedByMe: true, owners: [{ emailAddress: 'anna@x.it' }], properties: { mealduo: 'db' }, capabilities: { canEdit: true, canShare: true } })
     if (p === '/drive/v3/about') return json({ user: { emailAddress: 'anna@x.it', displayName: 'anna' } })
+    // cartelle del percorso predefinito (_duoDB/mealduo): la prima volta mancano e l'app le crea
+    const q = url.searchParams.get('q') || ''
+    if (p === '/drive/v3/files' && req.method() === 'GET' && q.includes("mimeType = 'application/vnd.google-apps.folder'")) return json({ files: FILE.folders.filter((f) => q.includes(`name = '${f.name}'`) && q.includes(`'${f.parent}' in parents`)).map((f) => ({ id: f.id })) })
+    if (p === '/drive/v3/files' && req.method() === 'POST') { const j = JSON.parse(req.postData() || '{}'); const f = { id: 'folder' + FILE.folders.length, name: j.name, parent: (j.parents || ['root'])[0] }; FILE.folders.push(f); return json({ id: f.id }) }
     if (p === '/drive/v3/files' && req.method() === 'GET') return json({ files: FILE.content ? [fm()] : [] })
     if (p === '/upload/drive/v3/files' && req.method() === 'POST') {
       const parts = (req.postData() || '').split(/--mealduo\w+/).filter((x) => x.includes('Content-Type'))

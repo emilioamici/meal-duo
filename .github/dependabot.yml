@@ -1,5 +1,6 @@
 # Dependabot: ogni settimana controlla gli aggiornamenti delle dipendenze e apre UNA pull request raggruppata
-# (aggiornamenti minori e patch insieme), con test e build della CI già eseguiti. Gli aggiornamenti maggiori arrivano a parte.
+# (aggiornamenti minori e patch insieme), con test, build ed e2e della CI già eseguiti. Gli aggiornamenti maggiori arrivano a parte.
+# Gli aggiornamenti di sicurezza arrivano a parte, appena disponibili (richiede «Dependabot security updates» attivo in Settings > Code security).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -12,6 +13,10 @@ updates:
     groups:
       minori-e-patch:
         update-types: [minor, patch]
+    # Tailwind 4 cambia configurazione e plugin: si passa solo con una migrazione fatta apposta, non con un aggiornamento automatico.
+    ignore:
+      - dependency-name: tailwindcss
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -10,7 +10,7 @@ const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++
 
 // ---------------------------- stato condiviso (Drive + Worker) ----------------------------
 const FILE_ID = 'file1234567890abcdef12'
-const D = { file: null, perms: [], log: [], conflictOnce: false, house: null, regs: 0, direct: [], joins: 0 }
+const D = { folders: [], file: null, perms: [], log: [], conflictOnce: false, house: null, regs: 0, direct: [], joins: 0 }
 const pickerRequests = []
 const sessions = { ['a'.repeat(40)]: 'anna@x.it', ['b'.repeat(40)]: 'bruno@x.it', ['c'.repeat(40)]: 'carla@x.it', ['d'.repeat(40)]: 'dave@x.it', ['e'.repeat(40)]: 'eve@x.it' }
 const emailOf = (auth) => (auth || '').replace('Bearer tok-', '')
@@ -58,6 +58,15 @@ async function mockGoogle(ctx) {
     const json = (o, s = 200) => route.fulfill({ status: s, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(o) })
     const fm = () => ({ ...meta(), ownedByMe: true, owners: [{ emailAddress: D.file.owner }], properties: { mealduo: 'db' }, capabilities: { canEdit: true, canShare: true } })
     if (p === '/drive/v3/about') return json({ user: { emailAddress: me, displayName: me.split('@')[0] } })
+    // cartelle del percorso predefinito (_duoDB/mealduo): ognuno vede solo quelle che ha creato (scope `drive.file`)
+    const q = url.searchParams.get('q') || ''
+    if (p === '/drive/v3/files' && req.method() === 'GET' && q.includes("mimeType = 'application/vnd.google-apps.folder'")) {
+      return json({ files: D.folders.filter((f) => f.owner === me && q.includes(`name = '${f.name}'`) && q.includes(`'${f.parent}' in parents`)).map((f) => ({ id: f.id })) })
+    }
+    if (p === '/drive/v3/files' && req.method() === 'POST') {
+      const j = JSON.parse(req.postData() || '{}'); const f = { id: 'folder' + D.folders.length, name: j.name, parent: (j.parents || ['root'])[0], owner: me }
+      D.folders.push(f); D.log.push(`folder ${f.name} by ${me}`); return json({ id: f.id })
+    }
     // con `drive.file` solo chi ha creato il file lo vede
     if (p === '/drive/v3/files' && req.method() === 'GET') return json({ files: D.file && me === D.file.owner ? [fm()] : [] })
     if (p === '/upload/drive/v3/files' && req.method() === 'POST') {

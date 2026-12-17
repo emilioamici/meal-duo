@@ -1,12 +1,13 @@
 name: CI
 
-# Controlli su ogni pull request, prima del merge: tipi, test, build e audit delle dipendenze.
-# (Le prove nel browser, `npm run e2e`, restano da lanciare in locale: servono un browser e Playwright.)
+# Controlli su ogni pull request, prima del merge (anche su quelle di Dependabot): tipi, test, build, audit delle dipendenze
+# e prove nel browser (e2e), come in Money Duo e Clean Duo. Così un aggiornamento che rompe qualcosa si vede prima del deploy.
 on:
   pull_request:
     branches: [main]
   schedule:
     - cron: '17 6 * * 1' # ogni lunedì: l'audit può segnalare nuove vulnerabilità anche senza modifiche al codice
+  workflow_dispatch: # audit a richiesta (Actions → CI → Run workflow)
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || 'weekly' }}
@@ -30,6 +31,26 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  e2e:
+    name: Prove nel browser (e2e)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # In Actions vite.config.ts userebbe il base path di GitHub Pages (/meal-duo/): gli e2e servono il sito dalla radice.
+    env:
+      VITE_BASE: /
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Playwright serve solo agli script in e2e/: non è una dipendenza dell'app.
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      # e2e/run.sh compila l'app con Google, Drive e Worker simulati, la serve in locale ed esegue tutti gli e2e.
+      - run: npm run e2e
 
   audit:
     name: Audit delle dipendenze
