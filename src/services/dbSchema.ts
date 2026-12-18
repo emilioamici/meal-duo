@@ -1,5 +1,5 @@
 /** Validazione/normalizzazione difensiva di un database letto da Drive o da localStorage. */
-import type { AppDatabase, DayPlan, FoodCategory, FoodVariant, Meal, PantryState, PlanSettings, WeeklyPlan } from '../types'
+import type { AppDatabase, Supplement, SupplementLog, DayPlan, FoodCategory, FoodVariant, Meal, PantryState, PlanSettings, WeeklyPlan } from '../types'
 import { isIso } from '../lib/weeks'
 import { DAY_INDEXES } from '../types'
 import { EPOCH, emptyDay } from './dbOps'
@@ -51,6 +51,34 @@ function parsePantry(raw: unknown): PantryState {
     meals[k] = { key: k, memberId: str(o.memberId), date: str(o.date), mealId: str(o.mealId), done: o.done === true, consumed, missing: typeof o.missing === 'number' && o.missing > 0 ? o.missing : undefined, ...snapshot(o), ...base(o) }
   }
   return { purchases, adjustments, meals }
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
+
+function parseSupplements(raw: unknown): { supplements: Record<string, Supplement>; supplementLogs: Record<string, SupplementLog> } {
+  const r = isObj(raw) ? raw : {}
+  const base = (o: Record<string, unknown>) => ({ by: by(o.by), updatedAt: iso(o.updatedAt), deleted: o.deleted === true ? true : undefined })
+  const supplements: Record<string, Supplement> = {}
+  if (isObj(r.supplements)) for (const [id, o] of Object.entries(r.supplements)) {
+    if (!isObj(o) || typeof o.memberId !== 'string' || !o.memberId) continue
+    const times = Array.isArray(o.times) ? [...new Set(o.times.filter((x): x is string => typeof x === 'string' && HHMM.test(x)))].sort() : []
+    const days = Array.isArray(o.days) ? [...new Set(o.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : []
+    const stock = typeof o.stock === 'number' && Number.isFinite(o.stock) && o.stock >= 0 ? o.stock : undefined
+    supplements[id] = {
+      id, memberId: o.memberId, name: str(o.name, 'Integratore') || 'Integratore',
+      dose: typeof o.dose === 'string' && o.dose ? o.dose : undefined,
+      times, days: days.length === 7 ? [] : days, remind: o.remind === true, paused: o.paused === true ? true : undefined,
+      stock, stockAt: stock !== undefined ? iso(o.stockAt) : undefined, lowAt: num(o.lowAt),
+      notes: typeof o.notes === 'string' && o.notes ? o.notes : undefined, since: isIso(o.since) ? o.since : '2000-01-01',
+      ...base(o),
+    }
+  }
+  const supplementLogs: Record<string, SupplementLog> = {}
+  if (isObj(r.supplementLogs)) for (const [k, o] of Object.entries(r.supplementLogs)) {
+    if (!isObj(o) || typeof o.supplementId !== 'string' || !isIso(o.date)) continue
+    supplementLogs[k] = { key: k, supplementId: o.supplementId, memberId: str(o.memberId), date: o.date, slot: str(o.slot, '0'), takenAt: iso(o.takenAt), taken: o.taken === true, ...base(o) }
+  }
+  return { supplements, supplementLogs }
 }
 
 export function parseDb(raw: unknown): AppDatabase {
@@ -140,6 +168,7 @@ export function parseDb(raw: unknown): AppDatabase {
     weekPlans,
     shopping: { checks, extras, resetAt: iso(sh.resetAt) },
     pantry: parsePantry(raw.pantry),
+    ...parseSupplements(raw),
     lastUpdated: iso(raw.lastUpdated),
   }
 }

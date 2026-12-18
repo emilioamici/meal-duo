@@ -16,6 +16,7 @@ import { foodById, removeItem, setMealDone } from '../services/dbOps'
 import { mealKey } from '../services/pantry'
 import { afterEnd, dayPlan, weekState } from '../services/planning'
 import { EndedNotice, WeekNav, WeekSetup } from '../components/PlanWeek'
+import { SupplementsToday } from '../components/Supplements'
 import { currentWeekStart, dateOfDay, longDate, todayIso } from '../lib/weeks'
 import { dayTotals } from '../services/shoppingListEngine'
 import { formatQuantity } from '../lib/units'
@@ -88,6 +89,8 @@ export function TodayView() {
           </div>
         </MascotPeek>
       </div>}
+
+      <div className="mt-3"><SupplementsToday memberId={member.id} date={dateIso} /></div>
 
       {state === 'ok' && <div className="mt-3 space-y-3 md:grid md:grid-cols-2 md:items-start md:gap-3 md:space-y-0 xl:grid-cols-3">
         <AnimatePresence initial={false}>

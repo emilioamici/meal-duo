@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.44',
+    date: '2026-12-18',
+    title: { it: 'Integratori, con promemoria', en: 'Supplements, with reminders' },
+    items: [
+      { it: 'Nuova sezione Integratori in Impostazioni: per ognuno nome, dose, orari, giorni e, se vuoi, quante dosi restano, con l\'avviso quando stanno per finire.', en: 'New Supplements section in Settings: for each one set name, dose, times, days and, if you like, how many doses are left, with a warning when they are running out.' },
+      { it: 'Nella scheda Oggi trovi gli integratori da prendere e li segni come presi con un tocco: l\'app ricorda giorno e ora, e nei dettagli mostra l\'ultima volta, quante dosi hai preso negli ultimi 7 e 30 giorni e lo storico.', en: 'The Today tab shows the supplements to take and you mark them as taken with one tap: the app remembers the day and time, and the details show the last time, how many doses you took in the last 7 and 30 days, and the history.' },
+      { it: 'Promemoria a orario anche con l\'app chiusa, che non arriva se l\'hai già preso; oppure dalle automazioni dell\'app Comandi dell\'iPhone (fine dell\'allenamento, sveglia…) con il tuo indirizzo personale.', en: 'Timed reminders even with the app closed, skipped if you have already taken it; or from iPhone Shortcuts automations (end of a workout, alarm…) using your personal address.' },
+    ],
+  },
+  {
     version: '1.0.43',
     date: '2026-12-17',
     title: { it: 'Nuove mascotte, senza tagli', en: 'New mascots, no more cut-offs' },

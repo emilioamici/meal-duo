@@ -164,12 +164,14 @@ Da *Impostazioni → Promemoria pasti* ogni persona può ricevere una notifica �
 **A un evento** (come Apple Wallet in MoneyDuo). Un'automazione dell'app Comandi dell'iPhone chiama un indirizzo personale: `POST|GET /reminder/in/<token>?meal=Pranzo`. Si crea dalla scheda; il token si vede una sola volta (sul server resta solo l'hash), si rigenera con «Nuovo indirizzo» e si disattiva. Il pasto è un parametro, quindi con lo stesso indirizzo si fanno più automazioni (`?meal=Cena`). La chiamata non porta credenziali del browser né `Origin`; è limitata a 12 all'ora per indirizzo (poi `429`) e risponde **solo con numeri** (`sent`, `failed`, `removed`): l'indirizzo non permette di leggere il piano.
 Quali eventi si possono usare come innesco dipende da iOS e dalle app (non ho verificato che esista un innesco «notifica di Strava»): l'indirizzo funziona con qualsiasi automazione che possa fare «Ottieni contenuti dell'URL».
 
+**Integratori.** Gli stessi due modi valgono per gli integratori (*Impostazioni → Integratori*, o dalla scheda Oggi). Gli orari non si impostano a mano qui: quando cambia un integratore con il promemoria attivo (orari, giorni, pausa, cancellazione) l'app di chi lo prende manda da sola le nuove regole (`supp` in `/reminders/save`, una per orario, max 24; `rules` e `supp` si sostituiscono solo se presenti nella richiesta, quindi pasti e integratori non si cancellano a vicenda). All'orario il Worker rilegge il database: se quella dose risulta **già presa**, o l'integratore è in pausa o cancellato, non manda nulla. A evento: `…/reminder/in/<token>?supp=Vitamina D` (stesso indirizzo dei pasti, stesso limite di 12 chiamate all'ora). Il nome e la dose dell'integratore restano nel KV insieme all'orario.
+
 | Rotta | Chi | Cosa fa |
 |---|---|---|
-| `/reminders/get`, `/reminders/save` | account con accesso al file (token Google) | legge/salva le regole (max 12) |
+| `/reminders/get`, `/reminders/save` | account con accesso al file (token Google) | legge/salva le regole (max 12 per i pasti, 24 per gli integratori) |
 | `/reminders/token`, `/reminders/revoke` | idem | crea/rigenera/disattiva l'indirizzo per gli eventi |
 | `/reminders/test` | idem | invia subito il promemoria ai propri dispositivi, con anteprima del testo |
-| `/reminder/in/<token>` | l'automazione dell'iPhone | scatena il promemoria (solo numeri nella risposta) |
+| `/reminder/in/<token>` | l'automazione dell'iPhone | scatena il promemoria di un pasto (`?meal=`) o di un integratore (`?supp=`) (solo numeri nella risposta) |
 
 **Sicurezza e privacy.** Il cron e l'indirizzo non portano un token Google: prima di mettere il contenuto di un pasto in una notifica il Worker **riverifica con l'accesso di chi ha creato la famiglia** che l'account sia ancora tra le condivisioni del file; se non lo è, non invia nulla e cancella orari e indirizzo. Il piano non si copia mai in KV: si legge dal database solo quando un promemoria scatta. Se la famiglia non è collegata al ponte il testo è generico («Apri Meal Duo…»). Nel KV restano: orari, giorni, fuso orario, testi delle notifiche, l'hash del token e i segni «già inviato oggi» (2 giorni).
 

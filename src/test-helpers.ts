@@ -14,6 +14,7 @@ export function fixtureDb(): AppDatabase {
     shopping: { checks: {}, extras: [], resetAt: EPOCH },
     planSettings: {}, weekPlans: {},
     pantry: { purchases: {}, adjustments: {}, meals: {} },
+    supplements: {}, supplementLogs: {},
   }
 }
 

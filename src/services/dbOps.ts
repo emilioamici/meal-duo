@@ -45,6 +45,8 @@ export function emptyDb(houseName = 'La nostra famiglia', memberName = 'Io', ema
     planSettings: {},
     weekPlans: {},
     pantry: emptyPantry(),
+    supplements: {},
+    supplementLogs: {},
     lastUpdated: at,
   }
 }
