@@ -178,6 +178,13 @@ Dopo il deploy, alla prima apertura l'app mostra una volta sola il foglio «Novi
 ### Promemoria dei pasti
 In *Impostazioni → Promemoria pasti*: una notifica «è ora di Pranzo» (con gli alimenti del tuo piano) **a un orario** (per pasto, con i giorni scelti) oppure **a un evento**, tramite un indirizzo personale che un'automazione dell'app Comandi dell'iPhone può chiamare, come per Apple Wallet in MoneyDuo. Le notifiche le invia il Worker, quindi arrivano anche con l'app chiusa. **Richiede di aggiungere il cron a `wrangler.toml` e ripubblicare il Worker**: istruzioni, sicurezza e limiti in `worker/README.md`.
 
+### Integratori
+In *Impostazioni → Integratori* ogni membro ha i suoi integratori: nome, dose, uno o più orari, giorni della settimana, note e, se si vuole, le **dosi rimaste** con l'avviso «sta finendo». Nella scheda **Oggi** compaiono quelli da prendere quel giorno con il pulsante per segnarli come presi; l'app **ricorda quando** sono stati presi (`supplementLogs` nel database, una voce per dose, con l'ora) e nei dettagli mostra l'ultima volta, quante dosi previste sono state prese negli ultimi 7 e 30 giorni e lo storico, da cui si può annullare un'assunzione o segnare una dose in più. Le scorte non sono un numero che cala: sono le dosi contate meno le assunzioni registrate dopo (come la dispensa), così due dispositivi non si sovrascrivono.
+
+**Promemoria.** Con il promemoria acceso arriva una notifica a ogni orario, **solo se quella dose non è già stata presa**; le regole le aggiorna l'app da sola sul Worker quando cambiano gli integratori. Dall'**automazione di Comandi** dell'iPhone si usa lo stesso indirizzo personale dei pasti con `?supp=<nome>` (lo si copia dai dettagli dell'integratore o da *Promemoria pasti*). Dettagli: `worker/README.md`.
+
+> I dati degli integratori stanno nel file della famiglia. Un dispositivo con una versione precedente alla 1.0.44 non li vede e, se salva, li toglie dal file; tornano alla sincronizzazione successiva di un dispositivo aggiornato (il merge unisce i record). Basta che tutti aprano l'app aggiornata.
+
 ### Telefono, tablet e PC
 Il layout si adatta alla larghezza (breakpoint Tailwind `md` = 768 px, `lg` = 1024 px, `xl` = 1280 px):
 

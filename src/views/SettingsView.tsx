@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { APP_VERSION, ISSUES_URL } from '../lib/version'
-import { AlarmClock, Bell, ChevronDown, Cloud, Database, FileJson, Palette, Plus, Search, ShieldCheck, Trash2, Users, Utensils } from 'lucide-react'
+import { AlarmClock, Pill, Bell, ChevronDown, Cloud, Database, FileJson, Palette, Plus, Search, ShieldCheck, Trash2, Users, Utensils } from 'lucide-react'
 import { Accordion, ConfirmButton, PageHeader, Sheet } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
@@ -11,6 +11,8 @@ import { deleteFood, foodUsage, keepBoth, liveFoods, mergeFoods, removeVariant, 
 import { variantsOf } from '../services/variants'
 import { FoodInput } from '../components/FoodInput'
 import { RemindersCard } from '../components/RemindersCard'
+import { SupplementsSection } from '../components/Supplements'
+import { supplementsOf } from '../services/supplements'
 import { toBase } from '../lib/units'
 import { parseDb } from '../services/dbSchema'
 import { findDuplicatePairs, FOOD_CATEGORIES, normalizeName, searchFoods } from '../lib/foodMatch'
@@ -64,6 +66,10 @@ export function SettingsView() {
 
         <Accordion id="reminders" mascot="zenitsu-alarm" title={t('Promemoria pasti')} icon={<AlarmClock size={20} />} summary={t('A un orario o a un evento (automazione iPhone)')}>
           <RemindersCard />
+        </Accordion>
+
+        <Accordion id="supplements" mascot="mochi-milk" title={t('Integratori')} icon={<Pill size={20} />} summary={(() => { const n = supplementsOf(db, member.id).length; return n ? tp(n, '{n} integratore di {name}', '{n} integratori di {name}', { n, name: member.name }) : t('Promemoria e registro di quando li prendi') })()}>
+          <SupplementsSection />
         </Accordion>
 
         <Accordion id="catalog" mascot="mochi-scale" title={t('Catalogo alimenti')} icon={<Utensils size={20} />} summary={t('{n} alimenti condivisi', { n: foods.length })}>

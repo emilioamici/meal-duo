@@ -1,5 +1,6 @@
 import { t } from '../i18n'
 import { pushUrl } from './push'
+import type { SuppRule } from '../services/supplements'
 
 /**
  * Promemoria dei pasti (vedi worker/src/reminders.ts): orari salvati sul Worker, che li invia come notifiche push anche ad app chiusa,
@@ -23,8 +24,14 @@ const write = (k: string, v: string | null) => { try { if (v === null) localStor
 export const savedToken = (fileId: string): string | null => read(TOKEN_KEY + fileId)
 export const saveToken = (fileId: string, token: string | null): void => write(TOKEN_KEY + fileId, token)
 
-/** Indirizzo da incollare in Comandi; `meal` rende l'indirizzo specifico per un pasto (si possono fare più automazioni con lo stesso token). */
-export const triggerUrl = (token: string, meal = ''): string => `${pushUrl()}/reminder/in/${token}${meal ? `?meal=${encodeURIComponent(meal)}` : ''}`
+/**
+ * Indirizzo da incollare in Comandi; `meal` rende l'indirizzo specifico per un pasto, `supp:<nome>` per un integratore
+ * (si possono fare più automazioni con lo stesso token).
+ */
+export const triggerUrl = (token: string, target = ''): string => {
+  const q = target.startsWith('supp:') ? `?supp=${encodeURIComponent(target.slice(5))}` : target ? `?meal=${encodeURIComponent(target)}` : ''
+  return `${pushUrl()}/reminder/in/${token}${q}`
+}
 
 let availability: Promise<boolean> | null = null
 /** Il Worker è aggiornato e dichiara i promemoria? (un Worker vecchio non ha il campo: «non disponibile», non «spento») */
@@ -47,6 +54,8 @@ export const reminderTexts = () => ({
   title: t('È ora di {meal}', { meal: '{meal}' }),
   titleAny: t('È ora di mangiare'),
   generic: t('Apri Meal Duo per vedere cosa mangiare.'),
+  suppTitle: t('È ora di {name}', { name: '{name}' }),
+  suppBody: t('Aprimi e segnalo come preso.'),
 })
 
 export async function loadReminders(fileId: string, auth: string): Promise<RemindersState> {
@@ -57,10 +66,12 @@ export async function loadReminders(fileId: string, auth: string): Promise<Remin
 export const timeZone = (): string => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' } catch { return 'UTC' } }
 
 export const saveReminders = (fileId: string, auth: string, rules: ReminderRule[]) => post<{ ok: true }>('/reminders/save', auth, { fileId, tz: timeZone(), texts: reminderTexts(), rules })
+/** Solo i promemoria degli integratori: quelli dei pasti restano come sono sul server. */
+export const saveSuppReminders = (fileId: string, auth: string, supp: SuppRule[]) => post<{ ok: true }>('/reminders/save', auth, { fileId, tz: timeZone(), texts: reminderTexts(), supp })
 export const createTrigger = (fileId: string, auth: string, rotate = false) => post<{ exists: boolean; token?: string }>('/reminders/token', auth, { fileId, rotate })
 export const revokeTrigger = (fileId: string, auth: string) => post<{ ok: true }>('/reminders/revoke', auth, { fileId })
-export const testReminder = (fileId: string, auth: string, meal: string) =>
-  post<{ sent: number; failed: number; removed: number; codes?: number[]; preview: { title: string; body: string }; personalised: boolean }>('/reminders/test', auth, { fileId, meal })
+export const testReminder = (fileId: string, auth: string, meal: string, supp = '') =>
+  post<{ sent: number; failed: number; removed: number; codes?: number[]; preview: { title: string; body: string }; personalised: boolean }>('/reminders/test', auth, supp ? { fileId, supp } : { fileId, meal })
 
 /** Un'ora senza battito del cron = gli orari non stanno partendo (manca `crons` in wrangler.toml o il Worker non è stato ripubblicato). */
 export const cronSilent = (s: RemindersState, now = Date.now()): boolean => s.rules.some((r) => r.on) && (!s.lastRunAt || now - s.lastRunAt > 3 * 3_600_000)

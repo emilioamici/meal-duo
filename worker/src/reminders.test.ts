@@ -32,6 +32,7 @@ const PLAN_DB = (days: number) => ({
 let env: Env, kv: MemKV
 let shared: string[]
 let revokedGrant: boolean
+let extraDb: Record<string, unknown>
 let pushed: Array<{ url: string; body: Uint8Array }>
 let devices: Record<string, ReturnType<typeof device>>
 
@@ -44,7 +45,7 @@ const last = () => decrypt(devices.anna, pushed[pushed.length - 1].body)
 
 beforeEach(async () => {
   clearAuthCache()
-  kv = new MemKV(); shared = ['anna@example.com', 'bruno@example.com']; revokedGrant = false; pushed = []; devices = {}
+  kv = new MemKV(); shared = ['anna@example.com', 'bruno@example.com']; revokedGrant = false; extraDb = {}; pushed = []; devices = {}
   const kp = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair
   env = {
     SUBS: kv, ALLOWED_ORIGINS: ORIGIN, VAPID_SUBJECT: 'https://utente.github.io/meal-duo/',
@@ -64,7 +65,7 @@ beforeEach(async () => {
       if (u.pathname.endsWith('/permissions')) return ok({ permissions: shared.map((emailAddress, i) => ({ emailAddress, role: i ? 'writer' : 'owner' })) })
       if (u.pathname.includes('/files/')) {
         if (bearer !== 'tok-house' && bearer !== 'tok-anna') return new Response('{}', { status: 404 })
-        return u.searchParams.get('alt') === 'media' ? ok(PLAN_DB(7)) : ok({ id: FILE })
+        return u.searchParams.get('alt') === 'media' ? ok({ ...PLAN_DB(7), ...extraDb }) : ok({ id: FILE })
       }
     }
     pushed.push({ url, body: init!.body as Uint8Array })
@@ -253,6 +254,59 @@ describe('a orario: il cron', () => {
     expect(ops).toBeLessThanOrEqual(45)
     const second = (await tick('2026-11-25T12:05:00Z')).fired
     expect(first).toBeGreaterThan(0); expect(first).toBeLessThan(30); expect(second).toBeGreaterThan(0)
+  })
+})
+
+describe('integratori', () => {
+  const SUPP = { s1: { id: 's1', memberId: 'm1', name: 'Vitamina D', dose: '1 compressa', times: ['08:00'], days: [] } }
+  const srule = (o: Record<string, unknown> = {}) => ({ id: 's0-s1', suppId: 's1', name: 'Vitamina D', dose: '1 compressa', slot: '0', time: '08:00', days: [], ...o })
+  const saveSupp = (supp: unknown[], token = 'tok-anna') => call('/reminders/save', { fileId: FILE, tz: 'Europe/Rome', texts: { suppTitle: 'È ora di {name}', suppBody: 'Segnalo come preso' }, supp }, token)
+
+  it('pasti e integratori si salvano separatamente senza cancellarsi a vicenda', async () => {
+    await save([rule()])
+    expect((await saveSupp([srule()])).status).toBe(200)
+    let g = await json(await call('/reminders/get', { fileId: FILE }))
+    expect(g.doc.rules).toHaveLength(1); expect(g.doc.supp).toHaveLength(1)
+    await save([rule(), rule({ id: 'r2', meal: 'Cena' })])
+    g = await json(await call('/reminders/get', { fileId: FILE }))
+    expect(g.doc.rules).toHaveLength(2); expect(g.doc.supp.map((r: any) => r.name)).toEqual(['Vitamina D'])
+    expect(g.doc.texts.title).toBe('È ora di {meal}'); expect(g.doc.texts.suppTitle).toBe('È ora di {name}')
+    expect((await saveSupp([srule({ time: '8:00' })])).status).toBe(400)
+    expect((await saveSupp(Array.from({ length: 25 }, (_, i) => srule({ id: 's' + i })))).status).toBe(400)
+    expect((await call('/reminders/save', { fileId: FILE })).status).toBe(400)
+  })
+  it('all\'orario parte con la dose; non parte se è già stato preso, se è in pausa o se è stato cancellato', async () => {
+    await addDevice(); extraDb = { supplements: SUPP, supplementLogs: {} }
+    await saveSupp([srule()])
+    expect((await tick('2026-11-25T07:00:00Z')).fired).toBe(1)        // 08:00 a Roma
+    expect(last()).toMatchObject({ title: 'È ora di Vitamina D', body: '1 compressa · Segnalo come preso' })
+    extraDb = { supplements: SUPP, supplementLogs: { 's1|2026-11-26|0': { supplementId: 's1', date: '2026-11-26', slot: '0', taken: true } } }
+    expect((await tick('2026-11-26T07:00:00Z')).fired).toBe(0)        // preso prima dell'orario
+    extraDb = { supplements: { s1: { ...SUPP.s1, paused: true } } }
+    expect((await tick('2026-11-27T07:00:00Z')).fired).toBe(0)
+    extraDb = { supplements: {} }
+    expect((await tick('2026-11-28T07:00:00Z')).fired).toBe(0)
+  })
+  it('giorni della settimana e famiglia non collegata (testo dalla regola)', async () => {
+    await addDevice(); kv.data.delete(`house:${FILE}`)
+    await saveSupp([srule({ days: [0] })])
+    expect((await tick('2026-11-25T07:00:00Z')).fired).toBe(0)        // mercoledì
+    expect((await tick('2026-11-23T07:00:00Z')).fired).toBe(1)        // lunedì
+    expect(last().body).toBe('1 compressa · Segnalo come preso')
+  })
+  it('a evento dall\'automazione: ?supp=nome, con la dose letta dal database; risposta solo numeri', async () => {
+    await addDevice(); extraDb = { supplements: SUPP }
+    const { token } = await json(await call('/reminders/token', { fileId: FILE }))
+    const r = await json(await trigger(token, '?supp=vitamina%20d'))
+    expect(Object.keys(r).sort()).toEqual(['failed', 'ok', 'removed', 'sent'])
+    expect(last()).toMatchObject({ title: 'È ora di Vitamina D', body: '1 compressa · Aprimi e segnalo come preso.' })
+    await trigger(token, '', 'POST', JSON.stringify({ supp: 'Magnesio' }))   // non nel database: arriva lo stesso, con il nome dato
+    expect(last()).toMatchObject({ title: 'È ora di Magnesio', body: 'Aprimi e segnalo come preso.' })
+  })
+  it('prova dall\'app', async () => {
+    await addDevice(); extraDb = { supplements: SUPP }
+    const r = await json(await call('/reminders/test', { fileId: FILE, supp: 'Vitamina D' }))
+    expect(r).toMatchObject({ sent: 1, personalised: true }); expect(r.preview.body).toBe('1 compressa · Aprimi e segnalo come preso.')
   })
 })
 

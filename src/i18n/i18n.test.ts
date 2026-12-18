@@ -42,9 +42,9 @@ describe('traduzioni in inglese', () => {
   })
   it('nessuna voce inglese orfana (non usata nel codice né tra i testi dinamici)', async () => {
     const { FOOD_CATEGORIES } = await import('../lib/foodMatch')
-    const dynamic = new Set([...FOOD_CATEGORIES, 'Oggi', 'Settimana', 'Spesa', 'Impostazioni', 'Mochi (Chiaro)', 'Zenitsu (Scuro)', 'Automatico', 'Locale', 'Da inviare', 'Sync…', 'Sincronizzato', 'Offline', 'Errore', 'Accedi', 'Non collegato', 'Riconnessione necessaria', 'Da sincronizzare', 'Sincronizzazione…', 'Spuntino serale', 'Pre-workout', 'Post-workout',
+    const dynamic = new Set([...FOOD_CATEGORIES, 'Oggi', 'Settimana', 'Spesa', 'Impostazioni', 'Mochi (Chiaro)', 'Zenitsu (Scuro)', 'Automatico', 'Locale', 'Da inviare', 'Sync…', 'Sincronizzato', 'Offline', 'Errore', 'Accedi', 'Non collegato', 'Riconnessione necessaria', 'Da sincronizzare', 'Sincronizzazione…', 'Spuntino serale', 'Pre-workout', 'Post-workout', 'Vitamina D', 'Omega 3', 'Magnesio', 'Proteine', 'Creatina', 'Ferro',
       // scelte con un ternario dentro t(cond ? 'a' : 'b'): la regex non le vede come letterali
-      'Sincronizzazione: {s}. Tocca per collegare Google Drive', 'Sincronizzazione: {s}. Tocca per sincronizzare', '{name}: da comprare', '{name}: preso', '{name}: completato', '{name}: da completare', '{n} usi', '{n} uso',
+      'Sincronizzazione: {s}. Tocca per collegare Google Drive', 'Sincronizzazione: {s}. Tocca per sincronizzare', '{name}: da comprare', '{name}: preso', '{name}: completato', '{name}: da completare', '{name}: da prendere', '{n} usi', '{n} uso',
       // descrizioni dei temi (array di oggetti letti con t(o.hint))
       'Chiara, bianca e arancio come il gatto bianco e arancione', 'Scura, nera e grigia come il gatto grigio scuro', 'Segue la modalità del telefono'])
     const used = new Set(usedKeys())

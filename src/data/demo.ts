@@ -73,6 +73,12 @@ function build(): AppDatabase {
     planSettings: {},
     weekPlans: {},
     pantry: { purchases: {}, adjustments: {}, meals: {} },
+    supplements: {
+      supp_demo_d: { id: 'supp_demo_d', memberId: emilio.id, name: 'Vitamina D', dose: '1 compressa', times: ['08:00'], days: [], remind: false, stock: 40, stockAt: EPOCH, lowAt: 7, since: '2000-01-01', updatedAt: EPOCH },
+      supp_demo_o: { id: 'supp_demo_o', memberId: emilio.id, name: 'Omega 3', dose: '2 capsule', times: ['13:00', '20:00'], days: [], remind: false, since: '2000-01-01', updatedAt: EPOCH },
+      supp_demo_m: { id: 'supp_demo_m', memberId: sara.id, name: 'Magnesio', dose: '1 bustina', times: ['22:00'], days: [], remind: false, since: '2000-01-01', updatedAt: EPOCH },
+    },
+    supplementLogs: {},
     lastUpdated: EPOCH,
   }
 }

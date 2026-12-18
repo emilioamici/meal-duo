@@ -9,17 +9,21 @@ import { b64u } from './webpush'
  *  - A EVENTO: un indirizzo personale (come per Apple Wallet in MoneyDuo) che un'automazione dell'iPhone (app Comandi) può chiamare quando
  *    succede qualcosa (fine di un allenamento, apertura di un'app…): `POST /reminder/in/<token>?meal=Pranzo`. Il token è l'unica credenziale,
  *    sul server resta solo il suo hash e si può rigenerare. La risposta contiene solo dei numeri, mai il piano.
+ * Integratori: le stesse due strade. Le regole (`supp`, una per orario) le manda l'app da sola quando cambiano gli integratori con il
+ * promemoria attivo; all'orario, se il database dice che la dose è già stata presa (o l'integratore è in pausa o cancellato) non parte nulla.
+ * A evento: `…/reminder/in/<token>?supp=Vitamina D`.
  * Il contenuto dei pasti non viene copiato in KV: si legge dal database (ponte) solo quando un promemoria scatta, dopo aver riverificato
  * che l'account sia ancora tra le condivisioni del file. Se la famiglia non è collegata al ponte il testo è generico.
  */
 
 const MAX_RULES = 12
+const MAX_SUPP_RULES = 24
 const WINDOW_MIN = 10          // finestra di recupero: se un giro del cron salta, il promemoria parte al successivo
 const TRIGGERS_PER_HOUR = 12
 const MAX_DOCS_PER_TICK = 40
 const OP_BUDGET = 45           // operazioni (KV + rete) per esecuzione: il piano gratuito ne ammette 50 per richiesta
 const HEARTBEAT_EVERY_MS = 55 * 60_000
-const DEFAULT_TEXTS = { title: 'È ora di {meal}', titleAny: 'È ora di mangiare', generic: 'Apri Meal Duo per vedere cosa mangiare.' }
+const DEFAULT_TEXTS: Texts = { title: 'È ora di {meal}', titleAny: 'È ora di mangiare', generic: 'Apri Meal Duo per vedere cosa mangiare.', suppTitle: 'È ora di {name}', suppBody: 'Aprimi e segnalo come preso.' }
 
 const remKey = (fileId: string, email: string) => `rem:${fileId}:${email}`
 const tokKey = (hash: string) => `rt:${hash}`
@@ -32,8 +36,10 @@ const clean = (v: unknown, max: number): string => (typeof v === 'string' ? v.re
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 export interface Rule { id: string; meal: string; time: string; days: number[]; on: boolean }
-export interface Texts { title: string; titleAny: string; generic: string }
-export interface Doc { tz: string; texts: Texts; rules: Rule[]; updatedAt: number }
+export interface Texts { title: string; titleAny: string; generic: string; suppTitle: string; suppBody: string }
+/** Promemoria di un integratore a un orario (`slot` = indice dell'orario nell'app, serve a capire se la dose è già stata presa). */
+export interface SuppRule { id: string; suppId: string; name: string; dose: string; slot: string; time: string; days: number[] }
+export interface Doc { tz: string; texts: Texts; rules: Rule[]; supp?: SuppRule[]; updatedAt: number }
 
 const validTz = (tz: unknown): string => {
   if (typeof tz !== 'string' || !tz || tz.length > 60) return 'UTC'
@@ -71,6 +77,28 @@ function sanitizeRules(v: unknown): Rule[] {
   })
 }
 
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+const ID_RE = /^[\w-]{2,40}$/
+const cleanDays = (v: unknown): number[] => {
+  const days = Array.isArray(v) ? [...new Set(v.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : []
+  return days.length === 7 ? [] : days
+}
+
+function sanitizeSupp(v: unknown): SuppRule[] {
+  if (!Array.isArray(v)) throw new HttpError(400, 'Promemoria degli integratori non validi')
+  if (v.length > MAX_SUPP_RULES) throw new HttpError(400, `Massimo ${MAX_SUPP_RULES} promemoria degli integratori`)
+  return v.map((r) => {
+    const o = (r ?? {}) as Record<string, unknown>
+    const time = typeof o.time === 'string' && TIME_RE.test(o.time) ? o.time : null
+    const id = typeof o.id === 'string' && ID_RE.test(o.id) ? o.id : null
+    const suppId = typeof o.suppId === 'string' && ID_RE.test(o.suppId) ? o.suppId : null
+    const name = clean(o.name, 60)
+    const slot = typeof o.slot === 'string' && /^\d{1,2}$/.test(o.slot) ? o.slot : '0'
+    if (!time || !id || !suppId || !name) throw new HttpError(400, 'Promemoria non valido: servono integratore, orario (HH:MM) e id')
+    return { id, suppId, name, dose: clean(o.dose, 40), slot, time, days: cleanDays(o.days) }
+  })
+}
+
 async function userOf(env: Env, req: Request): Promise<{ fileId: string; email: string; body: Record<string, unknown> }> {
   const body = await readJson(req)
   if (!validFileId(body.fileId)) throw new HttpError(400, 'File non valido')
@@ -87,16 +115,26 @@ export async function remindersGet(env: Env, req: Request): Promise<unknown> {
   return { ok: true, doc, hasToken: !!(await env.SUBS.get(userKey(fileId, email))), lastRunAt: hb || null, house: !!(await loadHouse(env, fileId)) }
 }
 
-/** POST /reminders/save {fileId, tz, texts, rules} */
+/**
+ * POST /reminders/save {fileId, tz, texts, rules?, supp?}: `rules` (pasti) e `supp` (integratori) si sostituiscono solo se presenti,
+ * così la sezione dei pasti e quella degli integratori salvano ognuna le sue senza cancellare le altre.
+ */
 export async function remindersSave(env: Env, req: Request): Promise<unknown> {
   const { fileId, email, body } = await userOf(env, req)
-  const rules = sanitizeRules(body.rules)
+  if (body.rules === undefined && body.supp === undefined) throw new HttpError(400, 'Promemoria non validi')
+  const prev = parseDoc(await env.SUBS.get(remKey(fileId, email)))
+  const rules = body.rules === undefined ? prev?.rules ?? [] : sanitizeRules(body.rules)
+  const supp = body.supp === undefined ? prev?.supp ?? [] : sanitizeSupp(body.supp)
   const t = (body.texts ?? {}) as Record<string, unknown>
-  const texts: Texts = { title: clean(t.title, 80) || DEFAULT_TEXTS.title, titleAny: clean(t.titleAny, 80) || DEFAULT_TEXTS.titleAny, generic: clean(t.generic, 120) || DEFAULT_TEXTS.generic }
-  const doc: Doc = { tz: validTz(body.tz), texts, rules, updatedAt: Date.now() }
-  if (!rules.length && !(await env.SUBS.get(userKey(fileId, email)))) await env.SUBS.delete(remKey(fileId, email))
+  const old = { ...DEFAULT_TEXTS, ...prev?.texts }
+  const texts: Texts = {
+    title: clean(t.title, 80) || old.title, titleAny: clean(t.titleAny, 80) || old.titleAny, generic: clean(t.generic, 120) || old.generic,
+    suppTitle: clean(t.suppTitle, 80) || old.suppTitle, suppBody: clean(t.suppBody, 120) || old.suppBody,
+  }
+  const doc: Doc = { tz: validTz(body.tz), texts, rules, supp, updatedAt: Date.now() }
+  if (!rules.length && !supp.length && !(await env.SUBS.get(userKey(fileId, email)))) await env.SUBS.delete(remKey(fileId, email))
   else await env.SUBS.put(remKey(fileId, email), JSON.stringify(doc))
-  return { ok: true, rules: rules.length }
+  return { ok: true, rules: rules.length, supp: supp.length }
 }
 
 /** POST /reminders/token {fileId, rotate?}: crea l'indirizzo per gli eventi. Il token si vede una volta sola (sul server resta l'hash). */
@@ -181,7 +219,7 @@ export interface Built { title: string; body: string; personalised: boolean; rev
 
 /** Il testo del promemoria per `meal` (vuoto = «è ora di mangiare»). Con il piano leggibile elenca gli alimenti del pasto. */
 async function buildMessage(env: Env, a: { fileId: string; email: string; doc: Doc | null; meal: string; at: Date }, cache: Cache, ops: Ops): Promise<Built> {
-  const texts = a.doc?.texts ?? DEFAULT_TEXTS
+  const texts = { ...DEFAULT_TEXTS, ...a.doc?.texts }
   const tz = a.doc?.tz ?? 'UTC'
   const ctx = await fileCtx(env, a.fileId, a.email, cache, ops)
   const title = a.meal ? texts.title.replace('{meal}', a.meal) : texts.titleAny
@@ -203,16 +241,52 @@ async function buildMessage(env: Env, a: { fileId: string; email: string; doc: D
   return { title, body, personalised, revoked: false }
 }
 
+export interface BuiltSupp extends Built { /** già preso, in pausa o cancellato: non si manda */ skip: boolean }
+
+/**
+ * Il promemoria di un integratore. Con il database leggibile: dose aggiornata, e niente notifica se in quella data e a quell'orario
+ * risulta già preso (solo con `slot`, cioè dagli orari) o se l'integratore è stato messo in pausa o cancellato.
+ */
+async function buildSuppMessage(env: Env, a: { fileId: string; email: string; doc: Doc | null; suppId?: string; name: string; dose?: string; slot?: string; at: Date }, cache: Cache, ops: Ops): Promise<BuiltSupp> {
+  const texts = { ...DEFAULT_TEXTS, ...a.doc?.texts }
+  const ctx = await fileCtx(env, a.fileId, a.email, cache, ops)
+  let name = a.name, dose = a.dose ?? '', skip = false, personalised = false
+  const db = ctx.db
+  if (!ctx.revoked && db && db.supplements && typeof db.supplements === 'object') {
+    const list = Object.values(db.supplements) as any[]
+    const me = Array.isArray(db.members) ? db.members.find((m: any) => !m.deleted && typeof m.email === 'string' && m.email.toLowerCase() === a.email) : null
+    const s = (a.suppId ? db.supplements[a.suppId] : null) ?? list.find((x) => !x.deleted && (!me || x.memberId === me.id) && norm(String(x.name)) === norm(a.name))
+    if (s) {
+      personalised = true
+      name = clean(s.name, 60) || name
+      dose = clean(s.dose, 40)
+      if (a.slot !== undefined) {
+        if (s.deleted || s.paused) skip = true
+        const log = db.supplementLogs?.[`${s.id}|${localParts(a.at, a.doc?.tz ?? 'UTC').date}|${a.slot}`]
+        if (log && log.taken && !log.deleted) skip = true
+      }
+    } else if (a.suppId && a.slot !== undefined) skip = true // cancellato da un altro dispositivo prima che l'app aggiornasse le regole
+  }
+  const title = texts.suppTitle.replace('{name}', name)
+  return { title, body: dose ? `${dose} · ${texts.suppBody}` : texts.suppBody, personalised, revoked: ctx.revoked, skip }
+}
+
 /** L'account non è più tra le condivisioni: si cancellano orari e indirizzo (non si invia nulla). */
 async function purge(env: Env, fileId: string, email: string): Promise<void> {
   await dropToken(env, fileId, email)
   await env.SUBS.delete(remKey(fileId, email))
 }
 
-/** POST /reminders/test {fileId, meal?}: manda subito il promemoria ai dispositivi di chi chiede (con l'anteprima del testo). */
+/** POST /reminders/test {fileId, meal?, supp?}: manda subito il promemoria ai dispositivi di chi chiede (con l'anteprima del testo). */
 export async function remindersTest(env: Env, req: Request): Promise<unknown> {
   const { fileId, email, body } = await userOf(env, req)
   const doc = parseDoc(await env.SUBS.get(remKey(fileId, email)))
+  const supp = clean(body.supp, 60)
+  if (supp) {
+    const m = await buildSuppMessage(env, { fileId, email, doc, name: supp, at: new Date() }, new Map(), { left: OP_BUDGET })
+    const out = await pushToUser(env, fileId, email, { title: m.title, body: m.body, tag: 'supp-reminder-test' })
+    return { ok: true, ...counts(out), preview: { title: m.title, body: m.body }, personalised: m.personalised }
+  }
   const m = await buildMessage(env, { fileId, email, doc, meal: clean(body.meal, 60), at: new Date() }, new Map(), { left: OP_BUDGET })
   const out = await pushToUser(env, fileId, email, { title: m.title, body: m.body, tag: 'meal-reminder-test' })
   return { ok: true, ...counts(out), preview: { title: m.title, body: m.body }, personalised: m.personalised }
@@ -237,17 +311,26 @@ export async function remindersIngest(env: Env, req: Request, token: string): Pr
   if (used >= TRIGGERS_PER_HOUR) return { status: 429, body: { error: 'Troppe chiamate: riprova tra un po\'' } }
   await env.SUBS.put(rk, String(used + 1), { expirationTtl: 7200 })
 
-  let meal = clean(new URL(req.url).searchParams.get('meal'), 60)
-  if (!meal && req.method === 'POST') {
+  const params = new URL(req.url).searchParams
+  let meal = clean(params.get('meal'), 60)
+  let supp = clean(params.get('supp'), 60)
+  if (!meal && !supp && req.method === 'POST') {
     try {
       const text = await req.text()
       if (text.length > 2000) return { status: 413, body: { error: 'Richiesta troppo grande' } }
       let f: Record<string, unknown> = {}
       try { const j = JSON.parse(text); if (j && typeof j === 'object') f = j as Record<string, unknown> } catch { f = Object.fromEntries(new URLSearchParams(text)) }
       meal = clean(f.meal ?? f.Meal ?? f.pasto, 60)
+      supp = clean(f.supp ?? f.integratore, 60)
     } catch { return { status: 400, body: { error: 'Richiesta non valida' } } }
   }
   const doc = parseDoc(await env.SUBS.get(remKey(who.fileId, who.email)))
+  if (supp) {
+    const m = await buildSuppMessage(env, { ...who, doc, name: supp, at: new Date() }, new Map(), { left: OP_BUDGET })
+    if (m.revoked) { await purge(env, who.fileId, who.email); return { status: 404, body: { error: 'Token non valido o revocato' } } }
+    const out = await pushToUser(env, who.fileId, who.email, { title: m.title, body: m.body, tag: 'supp-reminder-' + norm(supp) })
+    return { status: 200, body: { ok: true, ...counts(out) } }
+  }
   const m = await buildMessage(env, { ...who, doc, meal, at: new Date() }, new Map(), { left: OP_BUDGET })
   if (m.revoked) { await purge(env, who.fileId, who.email); return { status: 404, body: { error: 'Token non valido o revocato' } } }
   const out = await pushToUser(env, who.fileId, who.email, { title: m.title, body: m.body, tag: 'meal-reminder-' + (norm(meal) || 'any') })
@@ -290,6 +373,22 @@ export async function runScheduled(env: Env, scheduledTime: number): Promise<{ f
       if (msg.revoked) { await purge(env, fileId, email); break }
       if (!spend(ops, 2)) return { fired }
       await pushToUser(env, fileId, email, { title: msg.title, body: msg.body, tag: 'meal-reminder-' + (norm(rule.meal) || 'any') })
+      fired++
+    }
+    for (const rule of doc.supp ?? []) {
+      if (rule.days.length && !rule.days.includes(local.dow)) continue
+      const since = local.min - minutesOf(rule.time)
+      if (since < 0 || since >= WINDOW_MIN) continue
+      const fk = firedKey(fileId, email, rule.id, local.date)
+      if (!spend(ops)) return { fired }
+      if (await env.SUBS.get(fk)) continue
+      if (!spend(ops, 2)) return { fired }
+      await env.SUBS.put(fk, '1', { expirationTtl: 2 * 86400 })
+      const msg = await buildSuppMessage(env, { fileId, email, doc: { ...doc, tz }, suppId: rule.suppId, name: rule.name, dose: rule.dose, slot: rule.slot, at: now }, cache, ops)
+      if (msg.revoked) { await purge(env, fileId, email); break }
+      if (msg.skip) continue
+      if (!spend(ops, 2)) return { fired }
+      await pushToUser(env, fileId, email, { title: msg.title, body: msg.body, tag: 'supp-reminder-' + rule.id })
       fired++
     }
   }

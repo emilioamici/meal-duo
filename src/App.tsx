@@ -18,11 +18,13 @@ import { isLocalMode } from './lib/localMode'
 import { pendingInvite } from './sync/invite'
 import { isPristine } from './services/dbOps'
 import { markSeen, seenVersion } from './lib/whatsNew'
+import { useSuppReminderSync } from './sync/suppReminders'
 import { buildShoppingList, shoppingProgress } from './services/shoppingListEngine'
 
 function AppShell() {
   const { tab, setTab } = useUi()
   const { db } = useStore()
+  useSuppReminderSync()
   const { filters } = useUi()
   const scroller = useRef<HTMLDivElement>(null)
   const [overlay, setOverlay] = useState<HTMLElement | null>(null)

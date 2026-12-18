@@ -158,6 +158,48 @@ export interface PlanSettings extends Versioned {
   endDate?: string
 }
 
+/**
+ * Integratore di un membro (vitamine, proteine, magnesio…): quando va preso e, facoltativamente, quante dosi restano.
+ * Le scorte non si salvano come numero che cala: `stock` è la quantità contata in `stockAt`, le dosi rimaste si calcolano togliendo
+ * le assunzioni registrate dopo (come la dispensa), così due dispositivi non si sovrascrivono.
+ */
+export interface Supplement extends Versioned {
+  id: string
+  memberId: string
+  name: string
+  /** testo libero: «1 compressa», «5 g», «2 capsule» */
+  dose?: string
+  /** orari HH:MM (ordinati); vuoto = una volta al giorno, senza orario */
+  times: string[]
+  /** giorni della settimana (0 = Lunedì); vuoto = tutti i giorni */
+  days: number[]
+  /** promemoria (notifica push) agli orari indicati */
+  remind: boolean
+  /** in pausa: non compare fra le cose da prendere e non manda promemoria */
+  paused?: boolean
+  /** dosi contate in `stockAt` */
+  stock?: number
+  stockAt?: string
+  /** avviso «sta per finire» sotto questa soglia di dosi */
+  lowAt?: number
+  notes?: string
+  /** AAAA-MM-GG: da quando si prende (per il calcolo di quante volte è stato preso) */
+  since: string
+}
+
+/** Un'assunzione: `${supplementId}|${AAAA-MM-GG}|${slot}`; slot = indice dell'orario ('0', '1'…) oppure 'x…' per una dose in più. */
+export interface SupplementLog extends Versioned {
+  key: string
+  supplementId: string
+  memberId: string
+  date: string
+  slot: string
+  /** ISO: quando è stato preso */
+  takenAt: string
+  /** false = annullato (resta come record per il merge) */
+  taken: boolean
+}
+
 export interface AppDatabase {
   schema: 'meal-duo-db'
   version: 1
@@ -172,6 +214,10 @@ export interface AppDatabase {
   weekPlans: Record<string, WeeklyPlan>
   shopping: ShoppingCheckState
   pantry: PantryState
+  /** integratori di tutti i membri, per id */
+  supplements: Record<string, Supplement>
+  /** registro delle assunzioni, per chiave */
+  supplementLogs: Record<string, SupplementLog>
   lastUpdated: string
 }
 

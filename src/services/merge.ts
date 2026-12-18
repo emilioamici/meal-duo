@@ -79,6 +79,8 @@ export function mergeDatabases(a: AppDatabase, b: AppDatabase): AppDatabase {
       resetAt: a.shopping.resetAt >= b.shopping.resetAt ? a.shopping.resetAt : b.shopping.resetAt,
     },
     pantry,
+    supplements: mergeRecords(a.supplements ?? {}, b.supplements ?? {}),
+    supplementLogs: mergeRecords(a.supplementLogs ?? {}, b.supplementLogs ?? {}),
     lastUpdated: a.lastUpdated >= b.lastUpdated ? a.lastUpdated : b.lastUpdated,
   }
 }

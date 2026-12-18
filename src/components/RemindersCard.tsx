@@ -10,6 +10,7 @@ import {
 } from '../sync/reminders'
 import { normalizeName } from '../lib/foodMatch'
 import { allPlansOf } from '../services/planning'
+import { supplementsOf } from '../services/supplements'
 import { DAY_INDEXES } from '../types'
 import { t, dayShort, tp } from '../i18n'
 
@@ -35,6 +36,8 @@ export function RemindersCard() {
     for (const p of me ? allPlansOf(db, me.id) : []) for (const d of p.days) for (const m of d.meals) if (m.name.trim()) names.add(m.name.trim())
     return [...names]
   }, [db, me])
+
+  const supps = useMemo(() => (me ? supplementsOf(db, me.id) : []), [db, me])
 
   const auth = (): string => {
     const tok = engine.currentToken()
@@ -142,7 +145,8 @@ export function RemindersCard() {
                 <label className="label !mt-0">{t('Pasto di questa automazione')}</label>
                 <select className="field !py-2" aria-label={t('Pasto di questa automazione')} value={urlMeal} onChange={(e) => setUrlMeal(e.target.value)}>
                   <option value="">{t('Nessuno (è ora di mangiare)')}</option>
-                  {meals.map((m) => <option key={m} value={m}>{m}</option>)}
+                  <optgroup label={t('Pasti')}>{meals.map((m) => <option key={m} value={m}>{m}</option>)}</optgroup>
+                  {supps.length > 0 && <optgroup label={t('Integratori')}>{supps.map((s) => <option key={s.id} value={`supp:${s.name}`}>{s.name}</option>)}</optgroup>}
                 </select>
                 <p className="mb-1 mt-3 text-xs font-semibold text-muted">{t('Il tuo indirizzo personale (non condividerlo)')}</p>
                 <p data-testid="reminder-url" className="break-all font-mono text-xs">{triggerUrl(token, urlMeal)}</p>
@@ -161,7 +165,7 @@ export function RemindersCard() {
             <li>{t('Apri l\'app Comandi, scheda Automazione, tocca + e scegli l\'evento che deve far partire il promemoria.')}</li>
             <li>{t('Seleziona «Esegui immediatamente» (così non chiede conferma ogni volta).')}</li>
             <li>{t('Aggiungi l\'azione «Ottieni contenuti dell\'URL» e incolla il tuo indirizzo. Metodo: POST (va bene anche GET).')}</li>
-            <li>{t('Per avere più automazioni (colazione dopo la corsa, cena dopo l\'allenamento…) usa lo stesso indirizzo cambiando il pasto: scegli il pasto qui sopra e copia di nuovo.')}</li>
+            <li>{t('Per avere più automazioni (colazione dopo la corsa, cena dopo l\'allenamento, proteine dopo la palestra…) usa lo stesso indirizzo cambiando il pasto o l\'integratore: sceglilo qui sopra e copia di nuovo.')}</li>
           </ol>
           <p className="mt-2 text-xs text-muted">{t('Quali eventi si possono usare dipende da iOS e dalle app: non tutte (per esempio Strava) espongono un evento alle automazioni. L\'indirizzo risponde solo con dei numeri e al massimo 12 volte all\'ora.')}</p>
         </details>
