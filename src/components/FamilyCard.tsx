@@ -8,6 +8,7 @@ import { pickerConfigured } from '../sync/picker'
 import { bridgeAvailable } from '../sync/bridge'
 import { addMember, MEMBER_COLORS, removeMember, renameHouse, updateMember } from '../services/dbOps'
 import type { Member } from '../types'
+import { useUpdateBusy } from '../lib/updateGuard'
 import { tb } from '../i18n/rich'
 import { t } from '../i18n'
 
@@ -40,6 +41,7 @@ export function FamilyCard() {
   const [name, setName] = useState('')
   const [target, setTarget] = useState('new') // 'new' = nuovo membro, altrimenti id di un membro esistente senza account
   const [busy, setBusy] = useState(false)
+  useUpdateBusy(busy)
   const [err, setErr] = useState('')
   const [info, setInfo] = useState('')
   const [folder, setFolder] = useState<string | null>(null)

@@ -10,6 +10,7 @@ import { pickerConfigured } from '../sync/picker'
 import { DB_FOLDER_PATH } from '../sync/drive'
 import { isPristine } from '../services/dbOps'
 import { setLocalMode } from '../lib/localMode'
+import { useUpdateBusy } from '../lib/updateGuard'
 import { tb } from '../i18n/rich'
 import { locale, t } from '../i18n'
 
@@ -31,6 +32,8 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
   const [pending, setPending] = useState<ResolvedFamily | null>(null)
   const [inviteId, setInviteId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // un accesso o un invito a metà non va interrotto da un aggiornamento
+  useUpdateBusy(active && (busy || phase !== 'login'))
   const [err, setErr] = useState('')
   const [joinId, setJoinId] = useState('')
   const [houseName, setHouseName] = useState(() => t('La nostra famiglia'))

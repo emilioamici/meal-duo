@@ -12,6 +12,7 @@ import { normalizeName } from '../lib/foodMatch'
 import { allPlansOf } from '../services/planning'
 import { supplementsOf } from '../services/supplements'
 import { DAY_INDEXES } from '../types'
+import { useUpdateBusy } from '../lib/updateGuard'
 import { t, dayShort, tp } from '../i18n'
 
 const TYPICAL: [RegExp, string][] = [[/colazion|breakfast/, '08:00'], [/pranzo|lunch/, '13:00'], [/cena|dinner/, '20:00']]
@@ -29,6 +30,7 @@ export function RemindersCard() {
   const [token, setToken] = useState<string | null>(() => (fileId ? savedToken(fileId) : null))
   const [urlMeal, setUrlMeal] = useState('')
   const [busy, setBusy] = useState(false)
+  useUpdateBusy(busy || dirty)
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
 
   const meals = useMemo(() => {

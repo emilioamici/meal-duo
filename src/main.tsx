@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { registerSW } from 'virtual:pwa-register'
 import './index.css'
 import App from './App'
+import { startAutoUpdate } from './lib/autoUpdate'
 import { applyTheme, getTheme } from './lib/theme'
 import { initCache } from './state/cache'
 import { consumeSessionFromUrl } from './sync/auth'
@@ -18,7 +18,7 @@ if (consumeSessionFromUrl()) { try { sessionStorage.setItem('mealduo:resume-conn
 
 consumeInviteFromUrl() // link d'invito (#join=<ID famiglia>): si ricorda e sopravvive al giro su Google
 
-registerSW({ immediate: true })
+startAutoUpdate()
 
 // Liquid Glass: al tocco la luce del pulsante di vetro parte dal punto toccato
 document.addEventListener('pointerdown', (e) => {

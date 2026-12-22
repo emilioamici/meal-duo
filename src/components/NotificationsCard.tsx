@@ -3,6 +3,7 @@ import { Toggle } from './ui'
 import { useStore } from '../state/store'
 import { engine } from '../sync/engine'
 import { disablePush, enablePush, pushConfigured, pushSupported, sendPush, testOutcome } from '../sync/push'
+import { useUpdateBusy } from '../lib/updateGuard'
 import { t } from '../i18n'
 
 /**
@@ -14,6 +15,7 @@ export function NotificationsCard() {
   const supported = typeof Notification !== 'undefined'
   const [perm, setPerm] = useState<NotificationPermission>(supported ? Notification.permission : 'denied')
   const [busy, setBusy] = useState(false)
+  useUpdateBusy(busy)
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
   const on = (prefs.systemNotif || prefs.pushEnabled) && perm === 'granted'
   const server = pushConfigured() && pushSupported()
