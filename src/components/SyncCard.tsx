@@ -6,6 +6,7 @@ import { useUi } from '../state/ui'
 import { engine } from '../sync/engine'
 import { brokerAvailable } from '../sync/auth'
 import { pickerConfigured } from '../sync/picker'
+import { useUpdateBusy } from '../lib/updateGuard'
 import { t } from '../i18n'
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -23,6 +24,7 @@ export function SyncCard() {
   const { sync, cacheOk } = useStore()
   const { setConnectOpen } = useUi()
   const [busy, setBusy] = useState(false)
+  useUpdateBusy(busy)
   const [err, setErr] = useState('')
   const [broker, setBroker] = useState(false)
   useEffect(() => { void brokerAvailable().then(setBroker) }, [])

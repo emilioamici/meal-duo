@@ -87,6 +87,7 @@ export function cacheState(syncVersion: string | null): CacheState {
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let pending: { db: Db; version: string | null } | null = null
+let writing: Promise<void> = Promise.resolve()
 
 /** Salva la copia (con un breve ritardo, per non scrivere a ogni tasto). */
 export function writeCache(db: Db, version: string | null): void {
@@ -95,7 +96,13 @@ export function writeCache(db: Db, version: string | null): void {
   timer = setTimeout(() => void flush(), 300)
 }
 
-export async function flush(): Promise<void> {
+/** Scrive subito la copia in attesa; si risolve quando non resta nulla da scrivere, comprese le scritture già partite. */
+export function flush(): Promise<void> {
+  writing = writing.then(save)
+  return writing
+}
+
+async function save(): Promise<void> {
   if (!pending) return
   const { db, version } = pending
   pending = null

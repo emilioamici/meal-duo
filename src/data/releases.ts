@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.45',
+    date: '2026-12-22',
+    title: { it: 'L\'app si aggiorna da sola', en: 'The app updates itself' },
+    items: [
+      { it: 'Le nuove versioni si installano da sole quando apri l\'app o quando la lasci in background: non devi chiuderla e riaprirla.', en: 'New versions install themselves when you open the app or leave it in the background: no need to close and reopen it.' },
+      { it: 'Un aggiornamento non ti interrompe più: aspetta se hai un foglio aperto, un testo o dei promemoria non ancora salvati, o un accesso in corso.', en: 'An update no longer interrupts you: it waits if you have a sheet open, unsaved text or reminders, or a sign-in in progress.' },
+    ],
+  },
+  {
     version: '1.0.44',
     date: '2026-12-18',
     title: { it: 'Integratori, con promemoria', en: 'Supplements, with reminders' },
