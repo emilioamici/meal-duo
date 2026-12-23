@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Delete } from './icons'
 import { t } from '../i18n'
 
 const ACTION_W = 72
@@ -54,17 +54,17 @@ export function ListRow({ children, label, onDelete }: { children: React.ReactNo
     <div ref={root} className="group relative overflow-hidden">
       {show && (
         <div className="absolute inset-y-0 right-0 flex" style={{ width: ACTION_W }}>
-          <button className="flex w-full flex-col items-center justify-center gap-1 bg-exp text-[11px] font-semibold text-onbrand" aria-label={label} onClick={() => { setOffset(0); onDelete() }}>
-            <Trash2 size={18} />{t('Elimina')}
+          <button className="flex w-full flex-col items-center justify-center gap-1 state bg-error text-label-small text-on-error" aria-label={label} onClick={() => { setOffset(0); onDelete() }}>
+            <Delete size={20} />{t('Elimina')}
           </button>
         </div>
       )}
-      <div className={`relative touch-pan-y ${show ? 'bg-surface' : ''}`} style={{ transform: `translateX(${offset}px)`, transition: drag ? 'none' : 'transform .2s ease-out' }}
+      <div className={`relative touch-pan-y state ${show ? 'bg-surface-container-low' : ''}`} data-dragged={drag || undefined} style={{ transform: `translateX(${offset}px)`, transition: drag ? 'none' : 'transform var(--md-sys-motion-spatial-fast)' }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {children}
         <button type="button" aria-label={label} onClick={onDelete}
-          className="absolute right-1 top-1 hidden h-6 w-6 items-center justify-center rounded-full bg-exp text-onbrand opacity-0 shadow transition focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">
-          <Trash2 size={12} />
+          className="state !absolute right-1 top-1 hidden h-7 w-7 items-center justify-center rounded-full bg-error-container text-on-error-container opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">
+          <Delete size={18} />
         </button>
       </div>
     </div>

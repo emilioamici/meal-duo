@@ -1,84 +1,102 @@
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, CalendarDays, Cloud, CloudAlert, CloudOff, HousePlus, Loader2, Plus, RefreshCw, Settings, ShoppingBasket, Star, UtensilsCrossed } from 'lucide-react'
-import type { ComponentType } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
+import { Add, AddHome, CalendarMonth, Cloud, CloudAlert, CloudOff, Menu, MenuOpen, Notifications, Restaurant, Settings, ShoppingBasket, Star, Sync, type IconProps } from './icons'
 import { useStore } from '../state/store'
 import { engine, type SyncStatus } from '../sync/engine'
 import { useUi, type Tab } from '../state/ui'
 import { useOverlay } from '../state/overlay'
+import { EXPANDED, LARGE, useMedia } from '../state/media'
+import { DECELERATE, SPATIAL_FAST } from '../lib/motion'
 import { MascotImg } from './Mascots'
 import { t } from '../i18n'
 
-/* ---------- Sfondo colorato fisso: il vetro e i materiali lo lasciano intravedere ---------- */
-export function Background() {
-  return <div aria-hidden className="wallpaper pointer-events-none fixed inset-0 -z-10" />
-}
-
-/* ---------- Barra delle schede in Liquid Glass: capsula che galleggia sopra il contenuto, lente sulla scheda attiva ---------- */
-const TABS: { id: Tab; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }> }[] = [
-  { id: 'today', label: 'Oggi', icon: UtensilsCrossed },
-  { id: 'week', label: 'Settimana', icon: CalendarDays },
+const TABS: { id: Tab; label: string; icon: ComponentType<IconProps> }[] = [
+  { id: 'today', label: 'Oggi', icon: Restaurant },
+  { id: 'week', label: 'Settimana', icon: CalendarMonth },
   { id: 'shop', label: 'Spesa', icon: ShoppingBasket },
   { id: 'settings', label: 'Impostazioni', icon: Settings },
 ]
 
-/** Distanza della barra dal fondo: dentro l'area dell'indicatore Home, come la barra di sistema. */
-const NAV_BOTTOM = 'max(calc(env(safe-area-inset-bottom) - 8px), 14px)'
-
-/** Pallino rosso con testo bianco (HIG: i badge si riservano alle informazioni importanti). */
-function Badge({ n, className = '' }: { n: number; className?: string }) {
-  return <span className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-badge px-1 text-[11px] font-semibold tabular-nums text-white ${className || 'absolute -right-3 -top-1.5'}`}>{n > 99 ? '99+' : n}</span>
+/** Badge M3: 16 px, colore di errore. */
+function Badge({ n, max = 99, className = '' }: { n: number; max?: number; className?: string }) {
+  return <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full bg-error px-1 text-label-small tabular-nums text-on-error ${className}`}>{n > max ? `${max}+` : n}</span>
 }
 
-/** Barra in basso (telefono): su tablet e PC la sostituisce la barra laterale. */
+/** Icona con l'indicatore attivo: una capsula che si apre dal centro. */
+function NavIcon({ icon: Icon, active, badge = 0 }: { icon: ComponentType<IconProps>; active: boolean; badge?: number }) {
+  return (
+    <span className={`relative flex h-8 w-14 items-center justify-center ${active ? 'text-on-secondary-container' : ''}`}>
+      {active && <motion.span className="absolute inset-0 rounded-full bg-secondary-container" initial={{ scaleX: 0.4, opacity: 0 }} animate={{ scaleX: 1, opacity: 1 }} transition={SPATIAL_FAST} />}
+      <span className="state absolute inset-0 rounded-full group-hover:before:opacity-[0.08]" />
+      <Icon filled={active} className="relative" />
+      {badge > 0 && <Badge n={badge} className="absolute left-[32px] top-0.5" />}
+    </span>
+  )
+}
+
+/* ---------- Navigation bar (telefono, < 600 px) ---------- */
 export function BottomNav({ shopBadge }: { shopBadge: number }) {
   const { tab, setTab } = useUi()
   return (
-    <nav className="glass absolute inset-x-5 z-40 flex items-center justify-between rounded-full p-1 md:hidden"
-      style={{ bottom: NAV_BOTTOM }} aria-label={t('Navigazione principale')}>
-      {TABS.map(({ id, label, icon: Icon }) => {
-        const active = tab === id
-        return (
-          <button key={id} onClick={() => setTab(id)} aria-label={t(label)} aria-current={active ? 'page' : undefined}
-            className="relative flex flex-1 flex-col items-center gap-0.5 rounded-full pb-1.5 pt-2 transition-transform duration-300 active:scale-[1.06]">
-            {active && (
-              <motion.span layoutId="nav-drop" className="glass-active absolute inset-0 rounded-full"
-                transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.9 }} />
-            )}
-            <span className={`relative ${active ? 'text-brand' : 'text-ink'}`}>
-              <Icon size={24} strokeWidth={active ? 2.4 : 2} />
-              {id === 'shop' && shopBadge > 0 && <Badge n={shopBadge} />}
-            </span>
-            <span className={`relative text-[10px] font-semibold ${active ? 'text-brand' : 'text-ink'}`}>{t(label)}</span>
-          </button>
-        )
-      })}
+    <nav data-testid="nav-bar" className="pb-safe shrink-0 bg-surface-container md:hidden" aria-label={t('Navigazione principale')}>
+      <div className="flex h-16 items-stretch">
+        {TABS.map(({ id, label, icon }) => {
+          const active = tab === id
+          return (
+            <button key={id} onClick={() => setTab(id)} aria-label={t(label)} aria-current={active ? 'page' : undefined}
+              className={`group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 ${active ? 'text-secondary' : 'text-on-surface-variant'}`}>
+              <NavIcon icon={icon} active={active} badge={id === 'shop' ? shopBadge : 0} />
+              <span className="text-label-medium">{t(label)}</span>
+            </button>
+          )
+        })}
+      </div>
     </nav>
   )
 }
 
-/* ---------- Barra laterale (tablet e PC, da 768 px) in Liquid Glass, staccata dai bordi della finestra; a 1024 px più larga con il titolo ---------- */
+/* ---------- Navigation rail (da 600 px): compatto sul tablet; da 840 px si apre e si chiude con il menu, e su PC (1200 px) parte già aperto,
+ * con l'indicatore a tutta larghezza come il navigation drawer (che M3 Expressive non consiglia più) ---------- */
+const RAIL_KEY = 'mealduo:rail'
+function useRail(): { wide: boolean; canToggle: boolean; toggle: () => void } {
+  const canToggle = useMedia(EXPANDED), large = useMedia(LARGE)
+  const [pref, setPref] = useState<string | null>(() => { try { return localStorage.getItem(RAIL_KEY) } catch { return null } })
+  const wide = canToggle && (pref === null ? large : pref === '1')
+  const toggle = () => { const v = wide ? '0' : '1'; setPref(v); try { localStorage.setItem(RAIL_KEY, v) } catch { /* ignore */ } }
+  return { wide, canToggle, toggle }
+}
+
 export function SideNav({ shopBadge }: { shopBadge: number }) {
   const { tab, setTab } = useUi()
+  const { wide, canToggle, toggle } = useRail()
   return (
-    <aside className="glass relative my-3 ml-3 hidden shrink-0 flex-col rounded-[28px] md:flex md:w-24 lg:w-64">
-      <div className="flex items-center justify-center gap-3 px-3 pb-3 pt-6 lg:justify-start lg:px-6">
+    <aside className={`pt-safe hidden shrink-0 flex-col overflow-hidden bg-surface-container md:flex ${wide ? 'w-60' : 'w-24'}`}
+      style={{ transition: 'width 400ms var(--md-sys-motion-easing-emphasized)' }}>
+      <div className={`flex items-center gap-2 pb-6 pt-4 ${wide ? 'px-5' : 'flex-col px-3'}`}>
+        {canToggle && (
+          <button type="button" className="icon-btn state" onClick={toggle} aria-expanded={wide} aria-label={wide ? t('Riduci il menu') : t('Espandi il menu')}>{wide ? <MenuOpen /> : <Menu />}</button>
+        )}
         <MascotImg kind="mochi" className="h-10 w-auto shrink-0" />
-        <span className="hidden text-xl font-bold tracking-tight lg:block">Meal <span className="text-brand">Duo</span></span>
+        {wide && <span className="truncate text-title-large">Meal Duo</span>}
       </div>
-      <nav className="flex flex-1 flex-col gap-1.5 p-3 lg:px-4" aria-label={t('Navigazione principale')}>
+      <nav className={`flex flex-1 flex-col ${wide ? 'gap-1 px-3' : 'gap-3'}`} aria-label={t('Navigazione principale')}>
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id
-          return (
+          const badge = id === 'shop' ? shopBadge : 0
+          return wide ? (
+            <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined} aria-label={t(label)}
+              className={`state flex h-14 items-center gap-3 rounded-full px-4 text-left text-label-large ${active ? 'text-on-secondary-container' : 'text-on-surface-variant'}`}>
+              {active && <motion.span layoutId="rail-active" className="absolute inset-0 rounded-full bg-secondary-container" transition={SPATIAL_FAST} />}
+              <Icon filled={active} className="relative" />
+              <span className="relative min-w-0 flex-1 truncate">{t(label)}</span>
+              {badge > 0 && <Badge n={badge} className="relative" />}
+            </button>
+          ) : (
             <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined} aria-label={t(label)} title={t(label)}
-              className="relative flex flex-col items-center gap-1 rounded-2xl px-2 py-3 text-center transition hover:bg-line/30 active:scale-[0.97] lg:flex-row lg:gap-3 lg:rounded-full lg:px-4 lg:py-2.5 lg:text-left">
-              {active && <motion.span layoutId="side-nav-active" className="glass-active absolute inset-0 rounded-2xl lg:rounded-full" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
-              <span className={`relative ${active ? 'text-brand' : 'text-ink'}`}>
-                <Icon size={22} strokeWidth={active ? 2.4 : 2} />
-                {id === 'shop' && shopBadge > 0 && <Badge n={shopBadge} className="absolute -right-3 -top-1.5 lg:hidden" />}
-              </span>
-              <span className={`relative text-[11px] font-semibold lg:text-[15px] ${active ? 'text-brand' : 'text-ink'}`}>{t(label)}</span>
-              {id === 'shop' && shopBadge > 0 && <Badge n={shopBadge} className="relative ml-auto hidden lg:flex" />}
+              className={`group flex min-h-[56px] flex-col items-center justify-center gap-1 ${active ? 'text-secondary' : 'text-on-surface-variant'}`}>
+              <NavIcon icon={Icon} active={active} badge={badge} />
+              <span className="text-label-medium">{t(label)}</span>
             </button>
           )
         })}
@@ -87,28 +105,28 @@ export function SideNav({ shopBadge }: { shopBadge: number }) {
   )
 }
 
-/* ---------- FAB: pulsante di vetro colorato con l'accento (l'unica azione principale della schermata), portal su #shell-overlay ---------- */
-export function Fab({ onClick, label, icon }: { onClick: () => void; label: string; icon?: React.ReactNode }) {
+/* ---------- FAB: l'azione principale della schermata, portal su #shell-overlay; da 840 px è esteso, con il testo ---------- */
+export function Fab({ onClick, label, icon }: { onClick: () => void; label: string; icon?: ReactNode }) {
   const host = useOverlay().overlay
   if (!host) return null
   return createPortal(
-    <motion.button whileTap={{ scale: 1.1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} onClick={onClick} aria-label={label}
-      className="btn btn-glass glass-tint pointer-events-auto absolute right-5 !min-h-0 !h-14 !w-14 !p-0 max-md:bottom-[calc(max(env(safe-area-inset-bottom)-8px,14px)+76px)] md:bottom-8 md:right-8">
-      {icon ?? <Plus size={26} strokeWidth={2.6} />}
+    <motion.button type="button" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} whileTap={{ scale: 0.96 }} transition={SPATIAL_FAST} onClick={onClick} aria-label={label}
+      className="fab state pointer-events-auto !absolute bottom-4 right-4 md:bottom-6 md:right-6">
+      {icon ?? <Add />}<span className="hidden lg:inline">{label}</span>
     </motion.button>,
     host,
   )
 }
 
 /* ---------- Pillola di stato sync + campanella (header) ---------- */
-const SYNC_UI: Record<SyncStatus, { label: string; cls: string; icon: ComponentType<{ size?: number; className?: string }> }> = {
-  off: { label: 'Locale', cls: 'text-muted', icon: HousePlus },
-  pending: { label: 'Da inviare', cls: 'text-brand', icon: RefreshCw },
-  syncing: { label: 'Sync…', cls: 'text-brand', icon: Loader2 },
-  synced: { label: 'Sincronizzato', cls: 'text-inc', icon: Cloud },
-  offline: { label: 'Offline', cls: 'text-muted', icon: CloudOff },
-  error: { label: 'Errore', cls: 'text-exp', icon: CloudAlert },
-  auth: { label: 'Accedi', cls: 'text-brand', icon: CloudAlert },
+const SYNC_UI: Record<SyncStatus, { label: string; cls: string; icon: ComponentType<IconProps> }> = {
+  off: { label: 'Locale', cls: 'text-on-surface-variant', icon: AddHome },
+  pending: { label: 'Da inviare', cls: 'text-primary', icon: Sync },
+  syncing: { label: 'Sync…', cls: 'text-primary', icon: Sync },
+  synced: { label: 'Sincronizzato', cls: 'text-success', icon: Cloud },
+  offline: { label: 'Offline', cls: 'text-on-surface-variant', icon: CloudOff },
+  error: { label: 'Errore', cls: 'text-error', icon: CloudAlert },
+  auth: { label: 'Accedi', cls: 'text-primary', icon: CloudAlert },
 }
 
 export function SyncPill() {
@@ -122,8 +140,8 @@ export function SyncPill() {
     void engine.syncNow()
   }
   return (
-    <button onClick={onClick} className={`btn btn-glass !min-h-[38px] !px-3.5 !py-1.5 !text-[13px] ${s.cls}`} aria-label={t(sync.fileId ? 'Sincronizzazione: {s}. Tocca per sincronizzare' : 'Sincronizzazione: {s}. Tocca per collegare Google Drive', { s: t(s.label) })}>
-      <Icon size={15} className={sync.status === 'syncing' ? 'animate-spin' : ''} />
+    <button type="button" onClick={onClick} className={`btn btn-text state ${s.cls}`} aria-label={t(sync.fileId ? 'Sincronizzazione: {s}. Tocca per sincronizzare' : 'Sincronizzazione: {s}. Tocca per collegare Google Drive', { s: t(s.label) })}>
+      <Icon size={20} className={sync.status === 'syncing' ? 'spin' : ''} />
       <span>{t(s.label)}</span>
     </button>
   )
@@ -132,10 +150,10 @@ export function SyncPill() {
 export function NotificationBell() {
   const { unread, setCenterOpen } = useStore()
   return (
-    <button className="btn btn-glass !h-[38px] !min-h-0 !w-[38px] !p-0" aria-label={unread ? t('Notifiche ({n} non lette)', { n: unread }) : t('Notifiche')} onClick={() => setCenterOpen(true)}>
-      <Bell size={17} />
-      {unread > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-badge px-1 text-[11px] font-semibold text-white">{unread > 9 ? '9+' : unread}</span>}
-    </button>
+    <span className="relative">
+      <button type="button" className="icon-btn state" aria-label={unread ? t('Notifiche ({n} non lette)', { n: unread }) : t('Notifiche')} onClick={() => setCenterOpen(true)}><Notifications /></button>
+      {unread > 0 && <Badge n={unread} max={9} className="pointer-events-none absolute left-[22px] top-1" />}
+    </span>
   )
 }
 
@@ -144,27 +162,27 @@ export function HeaderActions() {
   return <><SyncPill /><NotificationBell /></>
 }
 
-/* ---------- Toast ---------- */
+/* ---------- Snackbar: avviso breve in basso, sopra la barra e il FAB; a sinistra su schermi grandi ---------- */
+export function SnackbarHost({ children }: { children: ReactNode }) {
+  return <div className="pointer-events-none absolute inset-x-4 bottom-[88px] z-[70] flex flex-col items-center gap-2 md:bottom-6 md:left-6 md:right-auto md:w-[min(420px,calc(100%-120px))] md:items-start">{children}</div>
+}
+
+export const SNACKBAR = 'pointer-events-auto flex min-h-[48px] w-full items-center rounded-xs bg-inverse-surface text-body-medium text-inverse-on-surface shadow-3'
+export const SNACKBAR_MOTION = {
+  initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.1 } }, transition: { duration: 0.25, ease: DECELERATE },
+}
+
 export function Toast() {
   const { toast } = useUi()
   return (
-    <AnimatePresence>
-      {toast && (
-        <div key={toast} className="pointer-events-none absolute inset-x-4 top-3 z-[70] flex justify-center" style={{ marginTop: 'env(safe-area-inset-top)' }}>
-          {/* avviso in capsula di vetro, come i messaggi di sistema in alto */}
-          <motion.div role="status" className="glass-strong relative max-w-md rounded-[26px] px-5 py-3 text-center text-[15px] font-semibold"
-            initial={{ opacity: 0, y: -24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 30 }}>
-            {toast}
-          </motion.div>
-        </div>
-      )}
+    <AnimatePresence mode="wait">
+      {toast && <motion.div key={toast} role="status" className={`${SNACKBAR} px-4 py-3`} {...SNACKBAR_MOTION}>{toast}</motion.div>}
     </AnimatePresence>
   )
 }
 
 /* ---------- Celebrazione (coriandoli a stella dal punto del tocco, §3.3) ---------- */
-const CONFETTI = ['#d9772b', '#e6bb78', '#c0283f', '#2a6b99', '#23764b']
+const CONFETTI = ['text-primary', 'text-tertiary', 'text-error', 'text-secondary', 'text-success']
 export function Celebration() {
   const { celebration } = useUi()
   return (
@@ -175,15 +193,15 @@ export function Celebration() {
             const a = (i / 16) * Math.PI * 2 + (i % 3) * 0.3
             const r = 50 + ((i * 37) % 90)
             return (
-              <motion.span key={i} className="absolute" style={{ left: celebration.x, top: celebration.y, color: CONFETTI[i % CONFETTI.length] }}
+              <motion.span key={i} className={`absolute ${CONFETTI[i % CONFETTI.length]}`} style={{ left: celebration.x, top: celebration.y }}
                 initial={{ x: 0, y: 0, opacity: 1, scale: 0.4, rotate: 0 }}
                 animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, opacity: 0, scale: 1, rotate: 180 + i * 20 }}
                 transition={{ duration: 0.9, ease: 'easeOut' }}>
-                <Star size={14} className="fill-current" />
+                <Star size={16} filled />
               </motion.span>
             )
           })}
-          <motion.div className="absolute -translate-x-1/2 rounded-full bg-brand px-3 py-1 text-sm font-bold text-onbrand"
+          <motion.div className="absolute -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-label-large text-on-primary"
             style={{ left: celebration.x, top: celebration.y }}
             initial={{ y: 0, opacity: 1 }} animate={{ y: -70, opacity: 0 }} transition={{ duration: 1.1 }}>
             {celebration.label}

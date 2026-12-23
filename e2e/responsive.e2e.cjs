@@ -28,9 +28,9 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
 
   for (const [name, w, h, touch] of SIZES) {
     const { ctx, page, errs } = await open(browser, w, h, touch)
-    const wide = w >= 768
+    const wide = w >= 600
     const side = await visible(page, 'aside')
-    const bottom = await page.locator('nav.glass').first().isVisible().catch(() => false)
+    const bottom = await page.locator('[data-testid="nav-bar"]').first().isVisible().catch(() => false)
     ok(side === wide && bottom === !wide, `${name}: ${wide ? 'barra laterale' : 'barra in basso'}`)
     for (const label of ['Oggi', 'Settimana', 'Spesa', 'Impostazioni']) {
       await page.getByRole('button', { name: label, exact: true }).first().click(); await page.waitForTimeout(450)

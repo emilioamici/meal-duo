@@ -42,4 +42,4 @@ if (typeof document !== 'undefined') {
 }
 
 /** L'app può ricaricarsi adesso senza far perdere nulla? */
-export const canReloadNow = (): boolean => busyCount === 0 && !pickingFile && !hasDraft() && !document.querySelector('[role="dialog"]')
+export const canReloadNow = (): boolean => busyCount === 0 && !pickingFile && !hasDraft() && !document.querySelector('[role="dialog"], [role="alertdialog"]')

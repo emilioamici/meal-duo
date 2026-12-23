@@ -139,7 +139,7 @@ async function addExtra(page, name) {
 
   // ===== 4) Carla: invito con email (prima si condivide, poi si registra); la trova da sola dopo l'accesso, senza link né codice =====
   await nav(A.page, 'Impostazioni'); await A.page.waitForTimeout(500)
-  await A.page.getByPlaceholder('Email Google della persona').fill('carla@x.it'); await A.page.getByPlaceholder('Nome (opzionale)').fill('Carla')
+  await A.page.getByLabel('Email Google', { exact: true }).fill('carla@x.it'); await A.page.getByLabel('Nome', { exact: true }).fill('Carla')
   await A.page.getByRole('button', { name: 'Invia invito', exact: true }).click(); await A.page.waitForTimeout(2200)
   const iShare = D.log.lastIndexOf('share carla@x.it'), iReg = D.log.lastIndexOf('register by anna@x.it')
   ok(iShare >= 0 && iReg > iShare, 'Anna: prima condivide il file con l\'email, poi registra sul ponte (ordine)')
