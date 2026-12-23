@@ -1,9 +1,9 @@
 /**
  * Novità di ogni versione (la più recente per prima). A ogni deploy compare una volta sola, alla prima apertura dopo l'aggiornamento.
  *
- * REGOLA: ogni PR che si pubblica aumenta di UNO l'ultimo numero (1.0.29 → 1.0.30 …) in package.json e aggiunge qui una voce in cima,
+ * REGOLA: ogni PR che si pubblica aumenta di UNO l'ultimo numero (2.0.0 → 2.0.1 …) in package.json e aggiunge qui una voce in cima,
  * in italiano e in inglese, con cosa è cambiato per chi usa l'app (non per chi la sviluppa). Il test `releases.test.ts` controlla che
- * package.json e la prima voce coincidano. Si passa a 2.0.0 solo quando lo decide il proprietario.
+ * package.json e la prima voce coincidano. Si cambia il primo numero solo quando lo decide il proprietario.
  */
 export interface ReleaseItem { it: string; en: string }
 export interface Release {
@@ -15,6 +15,17 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    version: '2.0.0',
+    date: '2026-12-23',
+    title: { it: 'Un nuovo aspetto: Material 3', en: 'A new look: Material 3' },
+    items: [
+      { it: 'Tutta l\'app è stata ridisegnata con lo stile di Google: colori, caratteri, icone, pulsanti, campi e schede nuovi. Le funzioni e i tuoi dati restano gli stessi.', en: 'The whole app has been redesigned in Google\'s style: new colours, type, icons, buttons, fields and cards. Features and your data stay the same.' },
+      { it: 'Il tema scuro è nero e grigio neutro, con l\'arancio solo dove serve; ogni testo ha un contrasto più leggibile.', en: 'The dark theme is neutral black and grey, with orange only where it matters; all text has more readable contrast.' },
+      { it: 'Su tablet e computer il menu sta di lato e puoi ridurlo o espanderlo; sul telefono resta in basso.', en: 'On tablets and computers the menu sits at the side and you can collapse or expand it; on phones it stays at the bottom.' },
+      { it: 'Prima di eliminare qualcosa l\'app ti chiede conferma in una finestra che spiega cosa succede, al posto del secondo tocco sullo stesso pulsante.', en: 'Before deleting something the app asks for confirmation in a window that explains what will happen, instead of a second tap on the same button.' },
+    ],
+  },
   {
     version: '1.0.45',
     date: '2026-12-22',

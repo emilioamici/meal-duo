@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Minus, Plus, Trash2 } from 'lucide-react'
-import { Sheet, EmptyCard, ConfirmButton } from './ui'
+import { Add, Delete, Remove } from './icons'
+import { ConfirmButton, EmptyCard, Sheet, TextField } from './ui'
 import { FoodInput } from './FoodInput'
 import { Fab } from './Chrome'
 import { MascotImg } from './Mascots'
@@ -28,12 +28,12 @@ export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
         <ul className="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0 lg:grid-cols-3">
           {list.map((e) => (
             <li key={`${e.foodId}|${e.unit}`}>
-              <button className="card flex w-full items-center justify-between gap-3 p-3 text-left active:bg-line/30" onClick={() => setEdit(e)} aria-label={t('Modifica {name} in dispensa', { name: e.name })}>
+              <button className="card card-elevated state flex min-h-[72px] w-full items-center justify-between gap-3 px-4 py-2 text-left" onClick={() => setEdit(e)} aria-label={t('Modifica {name} in dispensa', { name: e.name })}>
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold leading-tight">{e.name}</span>
-                  <span className="block text-xs text-muted">{t(e.category)}</span>
+                  <span className="block truncate font-medium">{e.name}</span>
+                  <span className="block text-body-small text-on-surface-variant">{t(e.category)}</span>
                 </span>
-                <span className="shrink-0 font-bold">{formatQuantity(e.quantity, e.unit)}</span>
+                <span className="shrink-0 font-medium">{formatQuantity(e.quantity, e.unit)}</span>
               </button>
             </li>
           ))}
@@ -69,15 +69,14 @@ function EditSheet({ entry, onClose }: { entry: PantryEntry | null; onClose: () 
   const step = entry?.unit === 'pz' ? 1 : entry?.unit === 'g' || entry?.unit === 'ml' ? 100 : 1
   return (
     <Sheet open={!!entry} onClose={onClose} title={entry?.name ?? ''}
-      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!valid} onClick={() => save(n)}>{t('Salva')}</button>}>
-      <p className="text-sm text-muted">{t('Correggi la quantità presente in casa (in {unit}).', { unit: entry?.unit ?? '' })}</p>
-      <label className="label">{t('Quantità')}</label>
-      <div className="flex items-center gap-2">
-        <button className="btn !min-h-0 !h-12 !w-12 shrink-0 !p-0" aria-label={t('Meno')} onClick={() => setQty(String(Math.max(0, round2((valid ? n : 0) - step))))}><Minus size={18} /></button>
-        <input className="field text-center" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} />
-        <button className="btn !min-h-0 !h-12 !w-12 shrink-0 !p-0" aria-label={t('Più')} onClick={() => setQty(String(round2((valid ? n : 0) + step)))}><Plus size={18} /></button>
+      footer={<button className="sheet-action state" disabled={!valid} onClick={() => save(n)}>{t('Salva')}</button>}>
+      <p className="text-body-medium text-on-surface-variant">{t('Correggi la quantità presente in casa (in {unit}).', { unit: entry?.unit ?? '' })}</p>
+      <div className="mt-4 flex items-center gap-2">
+        <button className="icon-btn icon-btn-tonal state" aria-label={t('Meno')} onClick={() => setQty(String(Math.max(0, round2((valid ? n : 0) - step))))}><Remove size={20} /></button>
+        <TextField label={t('Quantità')} className="flex-1" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} />
+        <button className="icon-btn icon-btn-tonal state" aria-label={t('Più')} onClick={() => setQty(String(round2((valid ? n : 0) + step)))}><Add size={20} /></button>
       </div>
-      <ConfirmButton className="mt-4 w-full" label={<><Trash2 size={16} />{t('Svuota')}</>} confirmLabel={t('Tocca ancora: azzera la giacenza')} onConfirm={() => save(0)} />
+      <ConfirmButton className="btn btn-outlined btn-danger mt-4 w-full" title={t('Svuotare la giacenza?')} text={t('La quantità in dispensa verrà azzerata.')} label={<><Delete size={20} />{t('Svuota')}</>} onConfirm={() => save(0)} />
     </Sheet>
   )
 }
@@ -105,12 +104,11 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
   return (
     <Sheet open={open} onClose={onClose} title={t('Aggiungi alla dispensa')}
-      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!valid} onClick={save}><Plus size={16} />{t('Aggiungi')}</button>}>
-      <label className="label !mt-2">{t('Alimento')}</label>
+      footer={<button className="sheet-action state" disabled={!valid} onClick={save}><Add size={20} />{t('Aggiungi')}</button>}>
       <FoodInput value={name} catalog={liveFoods(db)} autoFocus onChange={(x) => { setName(x); setFoodId(undefined) }} onPick={(f) => { setName(f.name); setFoodId(f.id); setUnit(f.unit) }} />
       <div className="grid grid-cols-2 gap-3">
-        <div><label className="label">{t('Quantità')}</label><input className="field" inputMode="decimal" value={qty} placeholder="500" onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} /></div>
-        <div><label className="label">{t('Unità')}</label><input className="field" list="pantryunits" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={t('Unità di misura')} /><datalist id="pantryunits">{COMMON_UNITS.map((u) => <option key={u} value={u} />)}</datalist></div>
+        <div><TextField label={t('Quantità')} className="mt-4" inputMode="decimal" value={qty} placeholder="500" onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} /></div>
+        <div><TextField label={t('Unità')} className="mt-4" list="pantryunits" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={t('Unità di misura')} /><datalist id="pantryunits">{COMMON_UNITS.map((u) => <option key={u} value={u} />)}</datalist></div>
       </div>
     </Sheet>
   )

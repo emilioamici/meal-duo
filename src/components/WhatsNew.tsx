@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Sparkles } from 'lucide-react'
+import { Celebration } from './icons'
 import { Sheet } from './ui'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
@@ -30,16 +30,16 @@ export function WhatsNew() {
   const close = () => { markSeen(); setWhatsNew(null) }
   return (
     <Sheet open={!!whatsNew} onClose={close} title={whatsNew === 'all' ? t('Novità') : t('Novità dell\'aggiornamento')}
-      footer={<button className="btn btn-primary w-full !py-3.5" onClick={close}>{t('Ho capito')}</button>}>
+      footer={<button className="sheet-action state" onClick={close}>{t('Ho capito')}</button>}>
       <div className="space-y-5 pt-2">
         {list.map((r) => (
           <section key={r.version}>
-            <p className="flex items-center gap-2 text-xs font-semibold text-muted">
-              <Sparkles size={14} className="text-brand" />{t('Versione {v}', { v: r.version })} · {when(r.date)}
-              {r.version === APP_VERSION && <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[11px] font-bold text-brand">{t('in uso')}</span>}
+            <p className="flex items-center gap-2 text-label-medium text-on-surface-variant">
+              <Celebration size={18} className="text-primary" />{t('Versione {v}', { v: r.version })} · {when(r.date)}
+              {r.version === APP_VERSION && <span className="rounded-full bg-primary-container px-2 py-0.5 text-label-small text-on-primary-container">{t('in uso')}</span>}
             </p>
-            <h3 className="mt-1 text-lg font-bold leading-tight">{pick(r.title)}</h3>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
+            <h3 className="mt-1 text-title-large">{pick(r.title)}</h3>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-body-medium">
               {r.items.map((it) => <li key={it.it}>{pick(it)}</li>)}
             </ul>
           </section>

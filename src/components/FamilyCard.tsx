@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, Crown, FolderOpen, Mail, UserMinus, UserPlus } from 'lucide-react'
-import { Avatar } from './ui'
+import { Check, ContentCopy, Crown, FolderOpen, Mail, PersonAdd, PersonRemove } from './icons'
+import { Avatar, ConfirmButton, ErrorNote, SelectField, TextField } from './ui'
 import { MemberSheet } from './MemberSheet'
 import { useStore } from '../state/store'
 import { engine } from '../sync/engine'
@@ -16,19 +16,16 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
 /** Campo che salva solo quando si esce (niente scritture a ogni tasto). */
-function CommitInput({ value, onCommit, ...rest }: { value: string; onCommit: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+function CommitInput({ value, onCommit, label, className, ...rest }: { value: string; label?: string; onCommit: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   const [v, setV] = useState(value)
   useEffect(() => setV(value), [value])
-  return <input {...rest} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v !== value && onCommit(v)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+  const common = { ...rest, value: v, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setV(e.target.value), onBlur: () => { if (v.trim() && v !== value) onCommit(v) }, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() } }
+  return label ? <TextField label={label} {...common} /> : <input className={className} {...common} />
 }
 
-/** Rimozione a due tocchi (il primo arma, il secondo conferma). */
+/** Rimozione di un membro, con conferma. */
 function RemoveButton({ name, busy, onConfirm }: { name: string; busy: boolean; onConfirm: () => void }) {
-  const [armed, setArmed] = useState(false)
-  useEffect(() => { if (!armed) return; const id = window.setTimeout(() => setArmed(false), 3500); return () => window.clearTimeout(id) }, [armed])
-  return armed
-    ? <button className="btn btn-danger !px-3 !py-1.5 !text-xs" disabled={busy} onClick={() => { setArmed(false); onConfirm() }}>{t('Conferma')}</button>
-    : <button className="btn !min-h-0 !h-9 !w-9 !p-0 text-muted" aria-label={t('Rimuovi {name}', { name })} disabled={busy} onClick={() => setArmed(true)}><UserMinus size={17} /></button>
+  return <ConfirmButton className="icon-btn" disabled={busy} aria-label={t('Rimuovi {name}', { name })} label={<PersonRemove />} title={t('Rimuovere {name}?', { name })} text={t('Non farà più parte della famiglia.')} onConfirm={onConfirm} />
 }
 
 /**
@@ -99,29 +96,28 @@ export function FamilyCard() {
 
   return (
     <div>
-      <label className="label !mt-0">{t('Nome della famiglia')}</label>
-      <CommitInput className="field" value={db.houseName} readOnly={!canManage} onCommit={(v) => commit((d) => renameHouse(d, v))} />
+      <CommitInput label={t('Nome della famiglia')} value={db.houseName} readOnly={!canManage} onCommit={(v) => commit((d) => renameHouse(d, v))} />
 
       <p className="label">{t('Membri')}</p>
-      <ul className="mb-4 divide-y divide-line/60">
+      <ul className="mb-4 divide-y divide-outline-variant">
         {members.map((m) => {
           const isOwner = !!m.email && m.email.toLowerCase() === owner
           const isMe = m.id === me?.id
           return (
             <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <button className="shrink-0 rounded-full active:scale-90" aria-label={t('Modifica {name}', { name: m.name })} onClick={() => setEditing(m)}><Avatar member={m} size={40} /></button>
+              <button className="state shrink-0 rounded-full text-on-surface" aria-label={t('Modifica {name}', { name: m.name })} onClick={() => setEditing(m)}><Avatar member={m} size={40} /></button>
               <div className="min-w-0 flex-1">
-                <CommitInput className="w-full truncate bg-transparent font-semibold outline-none" value={m.name} aria-label={t('Nome di {name}', { name: m.name })}
+                <CommitInput className="w-full truncate rounded-xs bg-transparent text-body-large" value={m.name} aria-label={t('Nome di {name}', { name: m.name })}
                   readOnly={!canManage && !isMe} onCommit={(v) => commit((d) => updateMember(d, m.id, { name: v.trim() }))} />
-                <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                <p className="flex flex-wrap items-center gap-x-2 text-body-small text-on-surface-variant">
                   <span className="truncate">{m.email ?? t('account non associato')}</span>
-                  {isOwner && <span className="flex items-center gap-0.5 font-semibold text-ink"><Crown size={12} className="text-brand" />{t('Capofamiglia')}</span>}
-                  {isMe && <span className="font-semibold text-brand">{t('Tu')}</span>}
-                  {linked && !m.joinedAt && m.email && !isMe && <span className="rounded-full bg-brand/10 px-1.5 font-semibold text-ink">{t('Invitato')}</span>}
+                  {isOwner && <span className="flex items-center gap-0.5 font-medium text-on-surface"><Crown size={12} className="text-primary" />{t('Capofamiglia')}</span>}
+                  {isMe && <span className="font-medium text-primary">{t('Tu')}</span>}
+                  {linked && !m.joinedAt && m.email && !isMe && <span className="rounded-full bg-tertiary-container px-2 font-medium text-on-tertiary-container">{t('Invitato')}</span>}
                 </p>
               </div>
               {linked && canManage && !isOwner && !isMe && m.email && !m.joinedAt && (
-                <button className="btn !px-2.5 !py-1 !text-xs" disabled={busy} onClick={() => void resend(m.email!)}>{t('Reinvia invito')}</button>
+                <button className="btn btn-tonal state" disabled={busy} onClick={() => void resend(m.email!)}>{t('Reinvia invito')}</button>
               )}
               {canManage && !isOwner && !isMe && members.length > 1 && <RemoveButton name={m.name} busy={busy} onConfirm={() => void remove(m)} />}
             </li>
@@ -130,52 +126,51 @@ export function FamilyCard() {
       </ul>
 
       {viaBridge ? (
-        <p className="rounded-xl bg-bg/60 p-3 text-xs text-muted">{t('Sei entrato dall’invito: gli inviti ai nuovi membri li fa chi ha creato la famiglia.')}</p>
+        <p className="note">{t('Sei entrato dall’invito: gli inviti ai nuovi membri li fa chi ha creato la famiglia.')}</p>
       ) : canManage ? (
-        <div className="space-y-2 rounded-2xl bg-fill p-3">
-          <p className="flex items-center gap-2 text-sm font-semibold">{linked ? <Mail size={16} className="text-brand" /> : <UserPlus size={16} className="text-brand" />}{linked ? t('Invita un membro') : t('Aggiungi membro')}</p>
-          <input className="field" type="email" placeholder={linked ? t('Email Google della persona') : t('Email Google (facoltativa)')} aria-label={t('Email Google')} autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <div className="box space-y-3">
+          <p className="flex items-center gap-2 text-title-small">{linked ? <Mail size={20} className="text-primary" /> : <PersonAdd size={20} className="text-primary" />}{linked ? t('Invita un membro') : t('Aggiungi membro')}</p>
+          <TextField type="email" label={linked ? t('Email Google della persona') : t('Email Google (facoltativa)')} aria-label={t('Email Google')} autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
           {linked && unclaimed.length > 0 && (
-            <select className="field" value={target} onChange={(e) => setTarget(e.target.value)} aria-label={t('Associa a')}>
+            <SelectField label={t('Associa a')} value={target} onChange={(e) => setTarget(e.target.value)}>
               <option value="new">{t('Nuovo membro')}</option>
               {unclaimed.map((m) => <option key={m.id} value={m.id}>{t('È {name} (membro senza account)', { name: m.name })}</option>)}
-            </select>
+            </SelectField>
           )}
-          {target === 'new' && <input className="field" placeholder={linked ? t('Nome (opzionale)') : t('Nome')} aria-label={t('Nome')} value={name} onChange={(e) => setName(e.target.value)} />}
+          {target === 'new' && <TextField label={linked ? t('Nome (opzionale)') : t('Nome')} aria-label={t('Nome')} value={name} onChange={(e) => setName(e.target.value)} />}
           {linked
-            ? <button className="btn btn-primary w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{t('Invia invito')}</button>
-            : <button className="btn btn-primary w-full" disabled={!name.trim()} onClick={addLocal}><UserPlus size={16} />{t('Aggiungi membro')}</button>}
-          {linked && <p className="text-xs text-muted">{tb('L\'invito dà accesso in modifica al database su Drive. Se l\'app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console, altrimenti la persona non potrà accedere.')}</p>}
-          {linked && bridge && !sync.persistent && <p className="rounded-xl bg-brand/10 p-2 text-xs">{t('Per far entrare gli invitati senza il selettore di Google attiva l’accesso persistente (Sincronizzazione e account).')}</p>}
-          {linked && !bridge && pickerConfigured() && <p className="text-xs text-muted">{t('Al primo accesso la persona conferma il file con un tocco («Scegli il file e unisciti»): è un limite di Google per i permessi ristretti, non servono ID.')}</p>}
+            ? <button className="btn btn-filled state w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{t('Invia invito')}</button>
+            : <button className="btn btn-filled state w-full" disabled={!name.trim()} onClick={addLocal}><PersonAdd size={20} />{t('Aggiungi membro')}</button>}
+          {linked && <p className="text-body-small text-on-surface-variant">{tb('L\'invito dà accesso in modifica al database su Drive. Se l\'app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console, altrimenti la persona non potrà accedere.')}</p>}
+          {linked && bridge && !sync.persistent && <p className="note-info">{t('Per far entrare gli invitati senza il selettore di Google attiva l’accesso persistente (Sincronizzazione e account).')}</p>}
+          {linked && !bridge && pickerConfigured() && <p className="text-body-small text-on-surface-variant">{t('Al primo accesso la persona conferma il file con un tocco («Scegli il file e unisciti»): è un limite di Google per i permessi ristretti, non servono ID.')}</p>}
         </div>
       ) : (
-        <p className="rounded-xl bg-bg/60 p-3 text-xs text-muted">{t('Solo il capofamiglia ({owner}) può invitare o rimuovere membri.', { owner: sync.ownerEmail ?? t('proprietario del file') })}</p>
+        <p className="note">{t('Solo il capofamiglia ({owner}) può invitare o rimuovere membri.', { owner: sync.ownerEmail ?? t('proprietario del file') })}</p>
       )}
       {linked && sync.fileId && !viaBridge && (
-        <div className="mt-3 rounded-2xl bg-fill p-3">
-          <label className="label !mt-0">{t('ID famiglia')}</label>
-          <div className="flex gap-2">
-            <input readOnly className="field font-mono !text-xs" value={sync.fileId} aria-label={t('ID famiglia')} onFocus={(e) => e.currentTarget.select()} />
-            <button className="btn !min-h-0 !h-11 !w-11 shrink-0 !p-0" aria-label={t('Copia ID')} onClick={() => { void navigator.clipboard?.writeText(sync.fileId!); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? <Check size={16} /> : <Copy size={16} />}</button>
+        <div className="box mt-3">
+          <div className="flex items-center gap-2">
+            <TextField readOnly label={t('ID famiglia')} className="flex-1" inputClassName="font-mono !text-body-medium" value={sync.fileId} aria-label={t('ID famiglia')} onFocus={(e) => e.currentTarget.select()} />
+            <button className="icon-btn state" aria-label={t('Copia ID')} onClick={() => { void navigator.clipboard?.writeText(sync.fileId!); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? <Check size={20} /> : <ContentCopy size={20} />}</button>
           </div>
-          <p className="mt-1.5 px-1 text-xs text-muted">{sync.bridgeRegAt
+          <p className="mt-1.5 px-1 text-body-small text-on-surface-variant">{sync.bridgeRegAt
             ? t('Il codice basta: chi lo riceve (o apre il link d’invito) entra da solo, senza che tu inserisca la sua email. È un segreto condiviso: chi lo conosce può entrare, e togliere una persona da Drive non basta se ha ancora il codice.')
             : t('Il codice da solo non basta finché la famiglia non è collegata al server (servono l’accesso persistente e il Worker aggiornato): per ora invita le persone con la loro email, poi daranno il codice o apriranno il link.')}</p>
         </div>
       )}
-      {err && <p role="alert" className="mt-3 rounded-xl bg-exp/15 p-3 text-sm"><span className="font-bold text-exp">{t('Errore:')} </span>{err}</p>}
-      {info && <p role="status" className="mt-3 rounded-xl bg-inc/15 p-3 text-sm">{info}</p>}
+      {err && <ErrorNote className="mt-3">{err}</ErrorNote>}
+      {info && <p role="status" className="note-success mt-3">{info}</p>}
 
       {linked && !viaBridge && (
-        <div className="mt-4 flex items-center gap-3 border-t border-line/70 pt-3 text-sm">
-          <FolderOpen size={18} className="shrink-0 text-brand" />
+        <div className="mt-4 flex items-center gap-3 border-t border-outline-variant pt-3 text-body-medium">
+          <FolderOpen size={20} className="shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">{t('Posizione del database')}</p>
-            <p className="truncate text-xs text-muted">{sync.fileName}{folder ? ` · ${folder}` : ''}</p>
+            <p className="font-medium">{t('Posizione del database')}</p>
+            <p className="truncate text-body-small text-on-surface-variant">{sync.fileName}{folder ? ` · ${folder}` : ''}</p>
           </div>
           {sync.canShare && pickerConfigured() && (
-            <button className="btn !px-3 !py-1.5 !text-xs" disabled={busy}
+            <button className="btn btn-tonal state" disabled={busy}
               onClick={() => void guard(async () => { const f = await engine.pickFolder(); if (f) { await engine.moveTo(f.id); setFolder(f.name); setInfo(t('Database spostato in «{name}».', { name: f.name })) } })}>{t('Sposta…')}</button>
           )}
         </div>

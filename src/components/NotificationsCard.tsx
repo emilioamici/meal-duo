@@ -82,21 +82,21 @@ export function NotificationsCard() {
 
   return (
     <div>
-      <p className="mb-3 text-xs text-muted">{t('Nell\'app trovi sempre la campanella: ti avviso quando un altro membro aggiunge una voce alla spesa, spunta un articolo o modifica il tuo piano. Attivando le notifiche le ricevi anche come avviso del telefono.')}</p>
+      <p className="mb-3 text-body-small text-on-surface-variant">{t('Nell\'app trovi sempre la campanella: ti avviso quando un altro membro aggiunge una voce alla spesa, spunta un articolo o modifica il tuo piano. Attivando le notifiche le ricevi anche come avviso del telefono.')}</p>
       {!supported ? (
-        <p className="rounded-xl bg-bg p-3 text-sm text-muted">{t('Questo browser non supporta le notifiche di sistema. Su iPhone servono iOS 16.4+ e l\'app aggiunta alla schermata Home.')}</p>
+        <p className="note">{t('Questo browser non supporta le notifiche di sistema. Su iPhone servono iOS 16.4+ e l\'app aggiunta alla schermata Home.')}</p>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-fill p-3">
-            <span className="min-w-0"><span className="block font-semibold">{t('Attiva notifiche')}</span><span className="block text-xs text-muted">{server ? t('Anche con l\'app chiusa') : t('Quando l\'app è aperta o in background')}</span></span>
+          <div className="box flex items-center justify-between gap-4">
+            <span className="min-w-0"><span className="block font-medium">{t('Attiva notifiche')}</span><span className="block text-body-small text-on-surface-variant">{server ? t('Anche con l\'app chiusa') : t('Quando l\'app è aperta o in background')}</span></span>
             <Toggle checked={on} onChange={(v) => void (v ? turnOn() : turnOff())} label={t('Attiva notifiche')} />
           </div>
-          {on && <button className="btn mt-3 w-full" disabled={busy} onClick={() => void test()}>{t('Invia una notifica di prova')}</button>}
-          {on && server && !prefs.pushEnabled && <button className="btn mt-2 w-full" disabled={busy} onClick={() => void retry()}>{t('Riprova ad attivarle anche con l\'app chiusa')}</button>}
-          {msg && <p className={`mt-2 text-sm ${msg.bad ? 'text-exp' : 'text-muted'}`}>{msg.text}</p>}
+          {on && <button className="btn btn-tonal state mt-3 w-full" disabled={busy} onClick={() => void test()}>{t('Invia una notifica di prova')}</button>}
+          {on && server && !prefs.pushEnabled && <button className="btn btn-tonal state mt-2 w-full" disabled={busy} onClick={() => void retry()}>{t('Riprova ad attivarle anche con l\'app chiusa')}</button>}
+          {msg && <p className={`mt-2 text-body-medium ${msg.bad ? 'text-error' : 'text-on-surface-variant'}`}>{msg.text}</p>}
         </>
       )}
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-3 text-body-small text-on-surface-variant">
         {server ? t('Con l\'app chiusa le notifiche arrivano dal Worker.') : t('Senza il Worker il sito non può svegliare il telefono: le notifiche arrivano mentre l\'app è aperta o in background (si controlla ogni 2 minuti) e quelle perse le trovi alla riapertura.')}
         {' '}{sync.persistent ? t('L\'accesso persistente tiene attiva la sessione Google anche in background.') : t('La sessione Google dura 1 ora: con l\'accesso persistente (Impostazioni → Sincronizzazione e account) non serve rinnovarla.')}
       </p>

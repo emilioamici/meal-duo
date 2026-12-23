@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Plus } from 'lucide-react'
-import { PageHeader, EmptyCard } from '../components/ui'
+import { Add, Check } from '../components/icons'
+import { PageHeader, EmptyCard, LinearProgress, Stats } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek, type Mascot } from '../components/Mascots'
 import { MealIcon } from '../components/FoodIcon'
 import { ListRow } from '../components/ListRow'
 import { MemberPills } from '../components/MemberPills'
 import { ItemSheet, MealSheet } from '../components/Sheets'
+import { SPATIAL } from '../lib/motion'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { useActiveMember } from '../state/hooks'
@@ -64,13 +65,13 @@ export function TodayView() {
       <MemberPills members={members} value={member.id} onChange={setMemberId} />
       <WeekNav />
 
-      <div className="mt-3 grid grid-cols-7 gap-1.5 pt-3" role="tablist" aria-label={t('Giorno della settimana')}>
+      <div className="mx-auto mt-3 grid max-w-[640px] grid-cols-7 gap-1 pt-3 md:gap-2" role="tablist" aria-label={t('Giorno della settimana')}>
         {DAY_INDEXES.map((d) => (
           <div key={d} className="relative">
             {/* il gattino fa capolino da dietro il giorno selezionato (niente puntino) */}
             {day === d && <MascotImg kind={d % 2 ? 'zenitsu-peek' : 'mochi-peek'} className="absolute bottom-[calc(100%-3px)] left-1/2 z-10 h-6 w-auto -translate-x-1/2" />}
             <button role="tab" aria-selected={day === d} onClick={() => setDay(d)} aria-label={d === today ? `${dayShort(d)} (${t('oggi')})` : undefined}
-              className={`chip relative w-full justify-center !px-0 ${day === d ? 'chip-active !bg-brand !text-onbrand' : d === today ? '!font-bold text-brand' : ''}`}>
+              className={`day state ${d === today && day !== d ? '!text-primary ring-1 ring-inset ring-primary' : ''}`} data-on={day === d}>
               {dayShort(d)}
             </button>
           </div>
@@ -82,44 +83,46 @@ export function TodayView() {
 
       {state === 'ok' && <div className="mt-2">
         <MascotPeek kind="mochi" side="right">
-          <div className="card grid grid-cols-3 divide-x divide-line/70 py-3 text-center">
-            <div><p className="text-[12px] font-medium text-muted">{t('Alimenti')}</p><p className="text-xl font-semibold tabular-nums">{totals.foods}</p></div>
-            <div><p className="text-[12px] font-medium text-muted">{t('Pasti')}</p><p className="text-xl font-semibold tabular-nums">{doneCount}/{meals.length}</p></div>
-            <div><p className="text-[12px] font-medium text-muted">{t('Peso')}</p><p className="text-xl font-semibold tabular-nums">{totals.grams > 0 ? formatQuantity(totals.grams, 'g') : '—'}</p></div>
-          </div>
+          <Stats items={[
+            { label: t('Alimenti'), value: totals.foods },
+            { label: t('Pasti'), value: `${doneCount}/${meals.length}` },
+            { label: t('Peso'), value: totals.grams > 0 ? formatQuantity(totals.grams, 'g') : '—' },
+          ]}>
+            {meals.length > 0 && <LinearProgress className="mt-3" value={doneCount} total={meals.length} label={t('Pasti completati')} />}
+          </Stats>
         </MascotPeek>
       </div>}
 
       <div className="mt-3"><SupplementsToday memberId={member.id} date={dateIso} /></div>
 
-      {state === 'ok' && <div className="mt-3 space-y-3 md:grid md:grid-cols-2 md:items-start md:gap-3 md:space-y-0 xl:grid-cols-3">
+      {state === 'ok' && <div className="mt-3 space-y-3 flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0 xl:grid-cols-3">
         <AnimatePresence initial={false}>
           {meals.map((meal, i) => (
-            <motion.section key={meal.id} layout className="card overflow-hidden"
+            <motion.section key={meal.id} layout className="card card-elevated overflow-hidden"
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.04 } }}
-              exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
-              <header className="flex items-center gap-2 border-b border-line/60 px-4 py-2.5 text-[13px] font-medium text-muted">
-                <button className="flex min-w-0 flex-1 items-center gap-1.5 text-left" aria-label={t('Modifica pasto {name}', { name: meal.name })} onClick={() => setMealSheet({ meal })}>
-                  <MealIcon name={meal.name} size={18} className="shrink-0 text-brand" />
-                  <span className={`truncate text-base font-semibold text-ink ${isDone(meal.id) ? 'line-through' : ''}`}>{meal.name}</span>
-                  <span className="shrink-0">· {meal.items.length === 0 ? t('Nessun alimento') : tp(meal.items.length, '{n} alimento', '{n} alimenti', { n: meal.items.length })}</span>
+              exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={SPATIAL}>
+              <header className="flex items-center gap-1 pr-3 pt-1 text-body-medium text-on-surface-variant">
+                <button className="state flex min-h-[56px] min-w-0 flex-1 items-center gap-3 rounded-md py-2 pl-4 text-left" aria-label={t('Modifica pasto {name}', { name: meal.name })} onClick={() => setMealSheet({ meal })}>
+                  <MealIcon name={meal.name} size={20} className="shrink-0 text-primary" />
+                  <span className={`truncate text-title-medium text-on-surface ${isDone(meal.id) ? 'line-through' : ''}`}>{meal.name}</span>
+                  <span className="shrink-0">{meal.items.length === 0 ? t('Nessun alimento') : tp(meal.items.length, '{n} alimento', '{n} alimenti', { n: meal.items.length })}</span>
                 </button>
-                <motion.button whileTap={{ scale: 0.82 }} role="checkbox" aria-checked={isDone(meal.id)} disabled={future || (meal.items.length === 0 && !isDone(meal.id))}
+                <button type="button" role="checkbox" aria-checked={isDone(meal.id)} disabled={future || (meal.items.length === 0 && !isDone(meal.id))}
                   aria-label={t(isDone(meal.id) ? '{name}: completato' : '{name}: da completare', { name: meal.name })} onClick={(e) => toggleMeal(e, meal.id, meal.name)}
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition disabled:opacity-40 ${isDone(meal.id) ? 'bg-brand text-onbrand' : 'bg-brand/15 text-brand'}`}>
-                  <Check size={18} strokeWidth={3} className={isDone(meal.id) ? '' : 'opacity-60'} />
-                </motion.button>
+                  className={`icon-btn state ${isDone(meal.id) ? 'icon-btn-filled' : 'icon-btn-tonal'}`}>
+                  <Check />
+                </button>
               </header>
-              <ul className="divide-y divide-line/50">
+              <ul className="pb-2">
                 <AnimatePresence initial={false}>
                   {meal.items.map((it) => {
                     const name = foodById(db, it.foodId)?.name ?? '—'
                     return (
-                      <motion.li key={it.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
+                      <motion.li key={it.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={SPATIAL}>
                         <ListRow label={t('Rimuovi {name}', { name })} onDelete={() => commit((d) => removeItem(d, member.id, day, it.id, weekStart))}>
-                          <button className={`flex min-h-[44px] w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-line/30 active:bg-line/50 ${isDone(meal.id) ? 'opacity-60' : ''}`} onClick={() => setItemSheet({ mealId: meal.id, item: it })}>
-                            <span className="min-w-0 flex-1"><span className="block truncate text-base">{name}</span></span>
-                            <span className="shrink-0 text-base tabular-nums text-muted">{formatQuantity(it.quantity, it.unit)}</span>
+                          <button className={`state flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left ${isDone(meal.id) ? 'opacity-70' : ''}`} onClick={() => setItemSheet({ mealId: meal.id, item: it })}>
+                            <span className="min-w-0 flex-1"><span className="block truncate text-body-large">{name}</span></span>
+                            <span className="shrink-0 text-body-medium tabular-nums text-on-surface-variant">{formatQuantity(it.quantity, it.unit)}</span>
                           </button>
                         </ListRow>
                       </motion.li>
@@ -127,7 +130,7 @@ export function TodayView() {
                   })}
                 </AnimatePresence>
                 <li>
-                  <button className="flex min-h-[44px] w-full items-center gap-2 px-4 py-2.5 text-base text-brand hover:bg-line/30 active:bg-line/50" aria-label={t('Aggiungi alimento a {name}', { name: meal.name })} onClick={() => setItemSheet({ mealId: meal.id })}><Plus size={20} strokeWidth={2.2} />{t('Aggiungi alimento')}</button>
+                  <button className="state flex min-h-[48px] w-full items-center gap-2 px-4 py-2 text-label-large text-primary" aria-label={t('Aggiungi alimento a {name}', { name: meal.name })} onClick={() => setItemSheet({ mealId: meal.id })}><Add size={20} />{t('Aggiungi alimento')}</button>
                 </li>
               </ul>
             </motion.section>
@@ -138,7 +141,7 @@ export function TodayView() {
           <div className="md:col-span-2 xl:col-span-3"><EmptyCard mascot={<MascotImg kind={EMPTY_DAY[day % EMPTY_DAY.length]} className="mx-auto h-28 w-auto" />} title={t('Nessun pasto per questo giorno')} text={t('Aggiungi un pasto per iniziare a pianificare.')} /></div>
         )}
 
-        <button className="min-h-[44px] py-2 text-base font-medium text-brand md:col-span-2 xl:col-span-3" onClick={() => setMealSheet({})}>+ {t('Aggiungi pasto')}</button>
+        <button className="btn btn-outlined state md:col-span-2 md:justify-self-center xl:col-span-3" onClick={() => setMealSheet({})}><Add size={20} />{t('Aggiungi pasto')}</button>
       </div>}
 
       {state === 'ok' && <Fab label={t('Aggiungi alimento')} onClick={() => setItemSheet({ mealId: meals[0]?.id })} />}

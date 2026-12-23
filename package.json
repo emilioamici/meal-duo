@@ -1,7 +1,7 @@
 {
   "name": "meal-duo",
   "private": true,
-  "version": "1.0.45",
+  "version": "2.0.0",
   "type": "module",
   "description": "Meal Duo — piani alimentari settimanali condivisi e lista della spesa di famiglia (PWA)",
   "scripts": {
@@ -11,15 +11,19 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "icons": "python3 scripts/generate_icons.py",
+    "theme": "node scripts/generate_theme.mjs",
+    "symbols": "node scripts/generate_symbols.mjs",
     "e2e": "bash e2e/run.sh"
   },
   "dependencies": {
+    "@fontsource-variable/google-sans-flex": "^5.3.5",
     "framer-motion": "^15.0.3",
-    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@material-symbols/svg-400": "^0.51.0",
+    "@material/material-color-utilities": "^0.4.0",
     "@types/gapi": "^0.0.47",
     "@types/google.accounts": "^0.0.18",
     "@types/google.picker": "^0.0.52",

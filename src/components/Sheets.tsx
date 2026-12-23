@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Delete } from './icons'
 import type { DayIndex, MealItem } from '../types'
 import { DAY_INDEXES } from '../types'
-import { Sheet, ConfirmButton } from './ui'
+import { Chip, ConfirmButton, Sheet, TextField } from './ui'
 import { FoodInput } from './FoodInput'
 import { useStore } from '../state/store'
 import { variantQuantities } from '../services/variants'
@@ -59,26 +59,23 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
 
   return (
     <Sheet open={open} onClose={onClose} title={item ? t('Modifica alimento') : t('Aggiungi alimento')}
-      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!valid} onClick={save}>{item ? t('Salva') : t('Aggiungi')}</button>}>
-      <label className="label !mt-2">{t('Alimento')}</label>
+      footer={<button className="sheet-action state" disabled={!valid} onClick={save}>{item ? t('Salva') : t('Aggiungi')}</button>}>
       <FoodInput value={name} catalog={liveFoods(db)} autoFocus={!item}
         onChange={(t) => { setName(t); setFoodId(undefined) }}
         onPick={(f) => { setName(f.name); setFoodId(f.id); setUnit(f.unit) }} />
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="label">{t('Quantità')}</label>
-          <input className="field" inputMode="decimal" value={qty} placeholder="150" onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} />
+          <TextField label={t('Quantità')} className="mt-4" inputMode="decimal" value={qty} placeholder="150" onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} />
         </div>
         <div>
-          <label className="label">{t('Unità')}</label>
-          <input className="field" list="units" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={t('Unità di misura')} />
+          <TextField label={t('Unità')} className="mt-4" list="units" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={t('Unità di misura')} />
           <datalist id="units">{COMMON_UNITS.map((u) => <option key={u} value={u} />)}</datalist>
         </div>
       </div>
       <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
         {['g', 'ml', 'pz'].map((u) => (
-          <button key={u} type="button" className={`chip !py-1 !text-xs ${cleanUnit(unit) === u ? 'chip-active' : ''}`} onClick={() => setUnit(u)}>{u}</button>
+          <Chip key={u} selected={cleanUnit(unit) === u} onClick={() => setUnit(u)}>{u}</Chip>
         ))}
       </div>
 
@@ -87,9 +84,9 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
           <label className="label">{t('Sostituisci con una variante')}</label>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {variantOptions.map(({ option, quantity }) => (
-              <button key={option.food.id} type="button" className="chip" onClick={() => { setName(option.food.name); setFoodId(option.food.id); setQty(String(round2(quantity))); setUnit(option.unit) }}>
+              <Chip key={option.food.id} onClick={() => { setName(option.food.name); setFoodId(option.food.id); setQty(String(round2(quantity))); setUnit(option.unit) }}>
                 {option.food.name} · {formatQuantity(quantity, option.unit)}
-              </button>
+              </Chip>
             ))}
           </div>
         </>
@@ -98,12 +95,12 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
       <label className="label">{t('Pasto')}</label>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {meals.map((m) => (
-          <button key={m.id} type="button" className={`chip ${targetMeal === m.id ? 'chip-active' : ''}`} onClick={() => setTargetMeal(m.id)}>{m.name}</button>
+          <Chip key={m.id} selected={targetMeal === m.id} onClick={() => setTargetMeal(m.id)}>{m.name}</Chip>
         ))}
-        {meals.length === 0 && <p className="text-sm text-muted">{t('Nessun pasto: aggiungine uno dalla schermata Oggi.')}</p>}
+        {meals.length === 0 && <p className="text-body-medium text-on-surface-variant">{t('Nessun pasto: aggiungine uno dalla schermata Oggi.')}</p>}
       </div>
       {item && (
-        <ConfirmButton className="mt-2 w-full" label={<><Trash2 size={16} />{t('Elimina alimento')}</>}
+        <ConfirmButton className="btn btn-text btn-danger mt-4" title={t('Eliminare l\'alimento?')} text={t('Verrà tolto da questo pasto.')} label={<><Delete size={20} />{t('Elimina alimento')}</>}
           onConfirm={() => { commit((d) => removeItem(d, memberId, day, item.id, weekStart)); onClose() }} />
       )}
     </Sheet>
@@ -125,16 +122,15 @@ export function MealSheet({ open, onClose, memberId, day, meal }: {
   }
   return (
     <Sheet open={open} onClose={onClose} title={meal ? t('Modifica pasto') : t('Nuovo pasto')}
-      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}>{meal ? t('Salva') : t('Aggiungi pasto')}</button>}>
-      <label className="label !mt-2">{t('Nome')}</label>
-      <input className="field" value={name} autoFocus placeholder={t('es. Spuntino serale')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+      footer={<button className="sheet-action state" disabled={!name.trim()} onClick={save}>{meal ? t('Salva') : t('Aggiungi pasto')}</button>}>
+      <TextField label={t('Nome')} className="mt-2" value={name} autoFocus placeholder={t('es. Spuntino serale')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
       {!meal && (
         <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
-          {['Spuntino serale', 'Pre-workout', 'Post-workout'].map((s) => <button key={s} type="button" className="chip" onClick={() => setName(t(s))}>{t(s)}</button>)}
+          {['Spuntino serale', 'Pre-workout', 'Post-workout'].map((s) => <Chip key={s} onClick={() => setName(t(s))}>{t(s)}</Chip>)}
         </div>
       )}
       {meal && (
-        <ConfirmButton className="mt-2 w-full" label={<><Trash2 size={16} />{t('Elimina pasto')}</>}
+        <ConfirmButton className="btn btn-text btn-danger mt-4" title={t('Eliminare il pasto?')} text={t('Verranno eliminati anche i suoi alimenti.')} label={<><Delete size={20} />{t('Elimina pasto')}</>}
           onConfirm={() => { commit((d) => removeMeal(d, memberId, day, meal.id, weekStart)); onClose() }} />
       )}
     </Sheet>
@@ -150,17 +146,17 @@ export function CopyDaySheet({ open, onClose, memberId, from }: { open: boolean;
   const toggle = (d: DayIndex) => setTargets((t) => (t.includes(d) ? t.filter((x) => x !== d) : [...t, d]))
   return (
     <Sheet open={open} onClose={onClose} title={t('Copia {day}', { day: dayLong(from) })}
-      footer={<button className="btn btn-primary w-full !py-3.5" disabled={targets.length === 0}
+      footer={<button className="sheet-action state" disabled={targets.length === 0}
         onClick={() => { commit((d) => copyDay(d, memberId, from, targets, weekStart)); showToast(tp(targets.length, 'Copiato su {n} giorno', 'Copiato su {n} giorni', { n: targets.length })); onClose() }}>
         {targets.length ? tp(targets.length, 'Copia su {n} giorno', 'Copia su {n} giorni', { n: targets.length }) : t('Copia su …')}
       </button>}>
-      <p className="text-sm text-muted">{tb('Scegli i giorni su cui copiare pasti e alimenti. I giorni scelti verranno <b>sostituiti</b>.')}</p>
-      <div className="mt-4 grid grid-cols-4 gap-2">
+      <p className="text-body-medium text-on-surface-variant">{tb('Scegli i giorni su cui copiare pasti e alimenti. I giorni scelti verranno <b>sostituiti</b>.')}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
         {DAY_INDEXES.filter((d) => d !== from).map((d) => (
-          <button key={d} type="button" className={`chip justify-center ${targets.includes(d) ? 'chip-active' : ''}`} onClick={() => toggle(d)}>{dayShort(d)}</button>
+          <Chip key={d} selected={targets.includes(d)} onClick={() => toggle(d)}>{dayShort(d)}</Chip>
         ))}
       </div>
-      <button type="button" className="mt-3 text-sm font-semibold text-brand" onClick={() => setTargets(DAY_INDEXES.filter((d) => d !== from))}>{t('Seleziona tutti')}</button>
+      <button type="button" className="btn btn-text state mt-3" onClick={() => setTargets(DAY_INDEXES.filter((d) => d !== from))}>{t('Seleziona tutti')}</button>
     </Sheet>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { AlertTriangle, Check, Copy, Pill, Plus, Send, Trash2, Undo2, X } from 'lucide-react'
-import { ConfirmButton, Sheet, Toggle } from './ui'
+import { Add, Check, Close, ContentCopy, Delete, Pill, Send, Undo, Warning } from './icons'
+import { Chip, ConfirmButton, Sheet, TextField, Toggle } from './ui'
 import { MemberPills } from './MemberPills'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
@@ -51,31 +51,31 @@ export function SupplementsToday({ memberId, date }: { memberId: string; date: s
     showToast(d.taken ? t('«{name}» segnato come non preso', { name: d.supplement.name }) : t('«{name}» preso', { name: d.supplement.name }))
   }
   return (
-    <section className="card overflow-hidden md:col-span-2 xl:col-span-3" data-testid="supplements-today" id="integratori">
-      <header className="flex items-center gap-2 border-b border-line/60 px-4 py-2.5 text-[13px] font-medium text-muted">
-        <Pill size={18} className="shrink-0 text-brand" />
-        <span className="text-base font-semibold text-ink">{t('Integratori')}</span>
+    <section className="card card-elevated overflow-hidden md:col-span-2 xl:col-span-3" data-testid="supplements-today" id="integratori">
+      <header className="flex min-h-[56px] items-center gap-3 px-4 pt-2 text-label-large text-on-surface-variant">
+        <Pill size={20} className="shrink-0 text-primary" />
+        <span className="text-title-medium text-on-surface">{t('Integratori')}</span>
         <span className="ml-auto tabular-nums">{t('{a}/{b} presi', { a: taken, b: doses.length })}</span>
       </header>
-      <ul className="divide-y divide-line/50">
+      <ul className="pb-2">
         {doses.map((d) => {
           const low = isLow(db, d.supplement)
           return (
-            <li key={`${d.supplement.id}|${d.slot}`} className="flex min-h-[52px] items-center gap-3 px-4 py-2">
-              <button className={`flex min-w-0 flex-1 items-center gap-3 text-left ${d.taken ? 'opacity-60' : ''}`} onClick={() => setEdit(d.supplement)} aria-label={t('Dettagli di {name}', { name: d.supplement.name })}>
-                <span className="w-12 shrink-0 text-sm tabular-nums text-muted">{d.time ?? '—'}</span>
+            <li key={`${d.supplement.id}|${d.slot}`} className="flex items-center gap-1 pr-3">
+              <button className={`state flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left ${d.taken ? 'opacity-70' : ''}`} onClick={() => setEdit(d.supplement)} aria-label={t('Dettagli di {name}', { name: d.supplement.name })}>
+                <span className="w-12 shrink-0 text-body-medium tabular-nums text-on-surface-variant">{d.time ?? '—'}</span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block truncate text-base ${d.taken ? 'line-through' : ''}`}>{d.supplement.name}</span>
-                  <span className="block truncate text-[13px] text-muted">
+                  <span className={`block truncate text-body-large ${d.taken ? 'line-through' : ''}`}>{d.supplement.name}</span>
+                  <span className="block truncate text-body-medium text-on-surface-variant">
                     {[d.supplement.dose, d.taken && d.log ? t('preso alle {time}', { time: hhmm(d.log.takenAt) }) : null].filter(Boolean).join(' · ')}
-                    {low && <span className="ml-1 font-medium text-exp">· {t('sta finendo')}</span>}
+                    {low && <span className="ml-1 font-medium text-error">· {t('sta finendo')}</span>}
                   </span>
                 </span>
               </button>
               <motion.button whileTap={{ scale: 0.82 }} role="checkbox" aria-checked={d.taken} disabled={future}
                 aria-label={t(d.taken ? '{name}: preso' : '{name}: da prendere', { name: d.supplement.name })} onClick={() => toggle(d)}
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition disabled:opacity-40 ${d.taken ? 'bg-brand text-onbrand' : 'bg-brand/15 text-brand'}`}>
-                <Check size={18} strokeWidth={3} className={d.taken ? '' : 'opacity-60'} />
+                className={`icon-btn state ${d.taken ? 'icon-btn-filled' : 'icon-btn-tonal'}`}>
+                <Check />
               </motion.button>
             </li>
           )
@@ -97,14 +97,14 @@ export function SupplementsSection() {
   const mine = me?.id === member.id
   const anyRemind = list.some((s) => s.remind && !s.paused)
   return (
-    <div className="space-y-3 text-sm">
-      <p className="text-muted">{t('Vitamine, proteine, magnesio…: quando prenderli, cosa hai già preso e quante dosi restano. I promemoria arrivano come notifica a chi li prende.')}</p>
+    <div className="space-y-3 text-body-medium">
+      <p className="text-on-surface-variant">{t('Vitamine, proteine, magnesio…: quando prenderli, cosa hai già preso e quante dosi restano. I promemoria arrivano come notifica a chi li prende.')}</p>
       <MemberPills members={members} value={member.id} onChange={setMemberId} />
       {anyRemind && mine && (!pushConfigured() || !prefs.pushEnabled) && (
-        <p className="rounded-xl bg-brand/10 p-3 text-xs">{t('Per ricevere i promemoria attiva le notifiche di questo dispositivo (sezione Notifiche).')}</p>
+        <p className="note-info">{t('Per ricevere i promemoria attiva le notifiche di questo dispositivo (sezione Notifiche).')}</p>
       )}
       {anyRemind && !mine && (
-        <p className="rounded-xl bg-bg p-3 text-xs text-muted">{t('I promemoria arrivano sui dispositivi di {name}, quando apre l\'app con il suo account.', { name: member.name })}</p>
+        <p className="note">{t('I promemoria arrivano sui dispositivi di {name}, quando apre l\'app con il suo account.', { name: member.name })}</p>
       )}
       <ul className="space-y-2">
         {list.map((s) => {
@@ -112,27 +112,27 @@ export function SupplementsSection() {
           const last = lastIntake(db, s.id)
           return (
             <li key={s.id}>
-              <button className={`w-full rounded-2xl bg-fill p-3 text-left ${s.paused ? 'opacity-60' : ''}`} onClick={() => setSheet({ s })}>
+              <button className={`box state w-full text-left ${s.paused ? 'opacity-70' : ''}`} onClick={() => setSheet({ s })}>
                 <span className="flex items-center gap-2">
-                  <Pill size={16} className="shrink-0 text-brand" />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{s.name}{s.dose ? <span className="font-normal text-muted"> · {s.dose}</span> : null}</span>
-                  {s.paused && <span className="text-xs text-muted">{t('In pausa')}</span>}
+                  <Pill size={20} className="shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{s.name}{s.dose ? <span className="font-normal text-on-surface-variant"> · {s.dose}</span> : null}</span>
+                  {s.paused && <span className="text-body-small text-on-surface-variant">{t('In pausa')}</span>}
                 </span>
-                <span className="mt-1 block text-xs text-muted">{timesLabel(s)} · {daysLabel(s)}{s.remind && !s.paused ? ` · ${t('promemoria attivo')}` : ''}</span>
-                <span className="mt-0.5 block text-xs text-muted">
+                <span className="mt-1 block text-body-small text-on-surface-variant">{timesLabel(s)} · {daysLabel(s)}{s.remind && !s.paused ? ` · ${t('promemoria attivo')}` : ''}</span>
+                <span className="mt-0.5 block text-body-small text-on-surface-variant">
                   {last ? t('Ultima volta: {when}', { when: whenLabel(last.takenAt) }) : t('Mai preso finora')}
-                  {left !== null && <span className={isLow(db, s) ? 'font-medium text-exp' : ''}> · {tp(left, '{n} dose rimasta', '{n} dosi rimaste', { n: left })}</span>}
+                  {left !== null && <span className={isLow(db, s) ? 'font-medium text-error' : ''}> · {tp(left, '{n} dose rimasta', '{n} dosi rimaste', { n: left })}</span>}
                 </span>
               </button>
             </li>
           )
         })}
-        {list.length === 0 && <li className="rounded-xl bg-bg p-3 text-xs text-muted">{t('Nessun integratore per {name}.', { name: member.name })}</li>}
+        {list.length === 0 && <li className="note">{t('Nessun integratore per {name}.', { name: member.name })}</li>}
       </ul>
-      <button className="btn btn-primary w-full" onClick={() => setSheet({})}><Plus size={16} />{t('Aggiungi integratore')}</button>
-      <details className="rounded-xl bg-bg p-3">
-        <summary className="cursor-pointer font-semibold">{t('Promemoria dalle automazioni dell\'iPhone')}</summary>
-        <p className="mt-2 text-muted">{t('Puoi far arrivare il promemoria di un integratore quando succede qualcosa (fine dell\'allenamento, sveglia spenta, arrivo a casa…): nella sezione «Promemoria pasti» crea il tuo indirizzo personale, poi in «Pasto di questa automazione» scegli l\'integratore e usa quell\'indirizzo in un\'automazione dell\'app Comandi. Lo trovi anche nei dettagli di ogni integratore.')}</p>
+      <button className="btn btn-filled state w-full" onClick={() => setSheet({})}><Add size={20} />{t('Aggiungi integratore')}</button>
+      <details className="note">
+        <summary className="cursor-pointer font-medium">{t('Promemoria dalle automazioni dell\'iPhone')}</summary>
+        <p className="mt-2 text-on-surface-variant">{t('Puoi far arrivare il promemoria di un integratore quando succede qualcosa (fine dell\'allenamento, sveglia spenta, arrivo a casa…): nella sezione «Promemoria pasti» crea il tuo indirizzo personale, poi in «Pasto di questa automazione» scegli l\'integratore e usa quell\'indirizzo in un\'automazione dell\'app Comandi. Lo trovi anche nei dettagli di ogni integratore.')}</p>
       </details>
       <SupplementSheet open={!!sheet} onClose={() => setSheet(null)} memberId={member.id} supplement={sheet?.s} />
     </div>
@@ -197,23 +197,23 @@ export function SupplementSheet({ open, onClose, memberId, supplement }: { open:
 
   return (
     <Sheet open={open} onClose={onClose} title={s ? s.name : t('Nuovo integratore')}
-      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!valid} onClick={save}>{s ? t('Salva') : t('Aggiungi integratore')}</button>}>
+      footer={<button className="sheet-action state" disabled={!valid} onClick={save}>{s ? t('Salva') : t('Aggiungi integratore')}</button>}>
       {s && (
-        <section className="mb-4 rounded-2xl bg-fill p-3 text-sm" data-testid="supplement-history">
-          <div className="grid grid-cols-3 divide-x divide-line/70 text-center">
-            <div><p className="text-[12px] text-muted">{t('Ultima volta')}</p><p className="font-semibold">{intakes[0] ? whenLabel(intakes[0].takenAt) : '—'}</p></div>
-            <div><p className="text-[12px] text-muted">{t('7 giorni')}</p><p className="font-semibold tabular-nums">{week!.due ? `${week!.taken}/${week!.due}` : '—'}</p></div>
-            <div><p className="text-[12px] text-muted">{t('30 giorni')}</p><p className="font-semibold tabular-nums">{month!.due ? `${month!.taken}/${month!.due}` : '—'}</p></div>
+        <section className="box mb-4 text-body-medium" data-testid="supplement-history">
+          <div className="grid grid-cols-3 divide-x divide-outline-variant text-center">
+            <div><p className="text-body-small text-on-surface-variant">{t('Ultima volta')}</p><p className="font-medium">{intakes[0] ? whenLabel(intakes[0].takenAt) : '—'}</p></div>
+            <div><p className="text-body-small text-on-surface-variant">{t('7 giorni')}</p><p className="font-medium tabular-nums">{week!.due ? `${week!.taken}/${week!.due}` : '—'}</p></div>
+            <div><p className="text-body-small text-on-surface-variant">{t('30 giorni')}</p><p className="font-medium tabular-nums">{month!.due ? `${month!.taken}/${month!.due}` : '—'}</p></div>
           </div>
-          <button className="btn mt-3 w-full" onClick={() => { commit((d) => addExtraDose(d, s)); showToast(t('«{name}» preso', { name: s.name })) }}><Check size={16} />{t('Segna una dose adesso')}</button>
+          <button className="btn btn-tonal state mt-3 w-full" onClick={() => { commit((d) => addExtraDose(d, s)); showToast(t('«{name}» preso', { name: s.name })) }}><Check size={20} />{t('Segna una dose adesso')}</button>
           {intakes.length > 0 && (
             <details className="mt-2">
-              <summary className="cursor-pointer text-xs font-semibold text-muted">{t('Storico delle assunzioni')}</summary>
-              <ul className="mt-1 divide-y divide-line/50">
+              <summary className="cursor-pointer text-label-medium text-on-surface-variant">{t('Storico delle assunzioni')}</summary>
+              <ul className="mt-1 divide-y divide-outline-variant">
                 {intakes.map((l) => (
-                  <li key={l.key} className="flex items-center gap-2 py-1.5 text-xs">
+                  <li key={l.key} className="flex items-center gap-2 py-1.5 text-body-small">
                     <span className="flex-1">{whenLabel(l.takenAt)}{l.slot.startsWith('x') ? ` · ${t('dose in più')}` : ''}</span>
-                    <button className="btn !min-h-0 !h-8 !w-8 !p-0" aria-label={t('Annulla questa assunzione')} onClick={() => commit((d) => undoIntake(d, l.key))}><Undo2 size={14} /></button>
+                    <button className="icon-btn state" aria-label={t('Annulla questa assunzione')} onClick={() => commit((d) => undoIntake(d, l.key))}><Undo size={18} /></button>
                   </li>
                 ))}
               </ul>
@@ -222,78 +222,73 @@ export function SupplementSheet({ open, onClose, memberId, supplement }: { open:
         </section>
       )}
 
-      <label className="label !mt-0">{t('Nome')}</label>
-      <input className="field" value={f.name} placeholder={t('es. Vitamina D')} onChange={(e) => set({ name: e.target.value })} />
+      <TextField label={t('Nome')} value={f.name} placeholder={t('es. Vitamina D')} onChange={(e) => set({ name: e.target.value })} />
       {!s && (
         <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
-          {['Vitamina D', 'Omega 3', 'Magnesio', 'Proteine', 'Creatina', 'Ferro'].map((n) => <button key={n} type="button" className="chip" onClick={() => set({ name: t(n) })}>{t(n)}</button>)}
+          {['Vitamina D', 'Omega 3', 'Magnesio', 'Proteine', 'Creatina', 'Ferro'].map((n) => <Chip key={n} onClick={() => set({ name: t(n) })}>{t(n)}</Chip>)}
         </div>
       )}
-      <label className="label">{t('Dose')}</label>
-      <input className="field" value={f.dose} placeholder={t('es. 1 compressa, 5 g')} onChange={(e) => set({ dose: e.target.value })} />
+      <TextField label={t('Dose')} className="mt-4" value={f.dose} placeholder={t('es. 1 compressa, 5 g')} onChange={(e) => set({ dose: e.target.value })} />
 
       <label className="label">{t('Orari')}</label>
       <ul className="space-y-2">
         {f.times.map((time, i) => (
           <li key={i} className="flex items-center gap-2">
-            <input type="time" className="field !w-36 !py-2" aria-label={t('Orario {n}', { n: i + 1 })} value={time} onChange={(e) => e.target.value && set({ times: f.times.map((x, j) => (j === i ? e.target.value : x)) })} />
-            <button className="btn !min-h-0 !h-9 !w-9 !p-0" aria-label={t('Rimuovi orario {time}', { time })} onClick={() => set({ times: f.times.filter((_, j) => j !== i), remind: f.times.length > 1 && f.remind })}><X size={15} /></button>
+            <TextField type="time" className="w-40" label={t('Orario {n}', { n: i + 1 })} value={time} onChange={(e) => e.target.value && set({ times: f.times.map((x, j) => (j === i ? e.target.value : x)) })} />
+            <button className="icon-btn state" aria-label={t('Rimuovi orario {time}', { time })} onClick={() => set({ times: f.times.filter((_, j) => j !== i), remind: f.times.length > 1 && f.remind })}><Close size={20} /></button>
           </li>
         ))}
       </ul>
-      {f.times.length === 0 && <p className="text-xs text-muted">{t('Senza orario: compare tra le cose da prendere ogni giorno scelto, senza promemoria a orario.')}</p>}
-      {f.times.length < 6 && <button type="button" className="btn mt-2" onClick={() => set({ times: [...f.times, f.times.length ? '20:00' : '08:00'] })}><Plus size={16} />{t('Aggiungi orario')}</button>}
+      {f.times.length === 0 && <p className="text-body-small text-on-surface-variant">{t('Senza orario: compare tra le cose da prendere ogni giorno scelto, senza promemoria a orario.')}</p>}
+      {f.times.length < 6 && <button type="button" className="btn btn-tonal state mt-2" onClick={() => set({ times: [...f.times, f.times.length ? '20:00' : '08:00'] })}><Add size={20} />{t('Aggiungi orario')}</button>}
 
       <label className="label">{t('Giorni')}</label>
       <div className="grid grid-cols-7 gap-1" role="group" aria-label={t('Giorni')}>
         {DAY_INDEXES.map((d) => {
           const on = shownDays.includes(d)
-          return <button key={d} type="button" aria-pressed={on} onClick={() => toggleDay(d)} className={`chip justify-center !px-0 !py-1 !text-xs ${on ? 'chip-active' : 'opacity-70'}`}>{dayShort(d)}</button>
+          return <button key={d} type="button" aria-pressed={on} onClick={() => toggleDay(d)} className="day state" data-on={on}>{dayShort(d)}</button>
         })}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div className="mt-6 flex items-center justify-between gap-3">
         <span>
           <span className="block font-medium">{t('Promemoria')}</span>
-          <span className="block text-xs text-muted">{f.times.length ? t('Una notifica a ogni orario, se non l\'hai già preso.') : t('Aggiungi almeno un orario.')}</span>
+          <span className="block text-body-small text-on-surface-variant">{f.times.length ? t('Una notifica a ogni orario, se non l\'hai già preso.') : t('Aggiungi almeno un orario.')}</span>
         </span>
         <Toggle checked={f.remind && f.times.length > 0} onChange={(v) => f.times.length && set({ remind: v })} label={t('Promemoria')} />
       </div>
-      {f.remind && !mine && <p className="mt-1 text-xs text-muted">{t('Il promemoria arriva sui dispositivi di chi prende l\'integratore, quando apre l\'app con il suo account.')}</p>}
+      {f.remind && !mine && <p className="mt-1 text-body-small text-on-surface-variant">{t('Il promemoria arriva sui dispositivi di chi prende l\'integratore, quando apre l\'app con il suo account.')}</p>}
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <div>
-          <label className="label !mt-0">{t('Dosi rimaste')}</label>
-          <input className="field" inputMode="numeric" value={f.stock} placeholder={t('non contare')} onChange={(e) => set({ stock: e.target.value })} />
+          <TextField label={t('Dosi rimaste')} inputMode="numeric" value={f.stock} placeholder={t('non contare')} onChange={(e) => set({ stock: e.target.value })} />
         </div>
         <div>
-          <label className="label !mt-0">{t('Avvisami sotto')}</label>
-          <input className="field" inputMode="numeric" value={f.lowAt} placeholder={String(DEFAULT_LOW_AT)} disabled={f.stock.trim() === ''} onChange={(e) => set({ lowAt: e.target.value })} />
+          <TextField label={t('Avvisami sotto')} inputMode="numeric" value={f.lowAt} placeholder={String(DEFAULT_LOW_AT)} disabled={f.stock.trim() === ''} onChange={(e) => set({ lowAt: e.target.value })} />
         </div>
       </div>
-      {s && isLow(db, s) && <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-exp"><AlertTriangle size={14} />{t('Sta per finire: ricordati di ricomprarlo.')}</p>}
+      {s && isLow(db, s) && <p className="mt-2 flex items-center gap-1.5 text-body-small font-medium text-error"><Warning size={18} />{t('Sta per finire: ricordati di ricomprarlo.')}</p>}
 
-      <label className="label">{t('Note')}</label>
-      <input className="field" value={f.notes} placeholder={t('es. a stomaco pieno')} onChange={(e) => set({ notes: e.target.value })} />
+      <TextField label={t('Note')} className="mt-4" value={f.notes} placeholder={t('es. a stomaco pieno')} onChange={(e) => set({ notes: e.target.value })} />
 
       {s && (
         <>
-          <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="mt-6 flex items-center justify-between gap-3">
             <span className="font-medium">{t('In pausa')}</span>
             <Toggle checked={f.paused} onChange={(v) => set({ paused: v })} label={t('In pausa')} />
           </div>
           {mine && s.remind && pushConfigured() && (
-            <button className="btn mt-4 w-full" onClick={() => void test()}><Send size={16} />{t('Invia un promemoria di prova')}</button>
+            <button className="btn btn-tonal state mt-4 w-full" onClick={() => void test()}><Send size={20} />{t('Invia un promemoria di prova')}</button>
           )}
           {mine && token && (
-            <div className="mt-3 rounded-xl bg-bg p-3">
-              <p className="mb-1 text-xs font-semibold text-muted">{t('Indirizzo per le automazioni di Comandi (non condividerlo)')}</p>
-              <p data-testid="supp-reminder-url" className="break-all font-mono text-xs">{triggerUrl(token, `supp:${s.name}`)}</p>
-              <button className="btn mt-2 w-full" onClick={() => void copy()}><Copy size={16} />{t('Copia indirizzo')}</button>
+            <div className="box mt-3">
+              <p className="mb-1 text-label-medium text-on-surface-variant">{t('Indirizzo per le automazioni di Comandi (non condividerlo)')}</p>
+              <p data-testid="supp-reminder-url" className="break-all font-mono text-body-small">{triggerUrl(token, `supp:${s.name}`)}</p>
+              <button className="btn btn-tonal state mt-2 w-full" onClick={() => void copy()}><ContentCopy size={20} />{t('Copia indirizzo')}</button>
             </div>
           )}
-          {msg && <p role="status" className={`mt-2 text-sm ${msg.bad ? 'font-medium text-exp' : 'text-muted'}`}>{msg.text}</p>}
-          <ConfirmButton className="mt-4 w-full" label={<><Trash2 size={16} />{t('Elimina integratore')}</>}
+          {msg && <p role="status" className={`mt-2 text-body-medium ${msg.bad ? 'font-medium text-error' : 'text-on-surface-variant'}`}>{msg.text}</p>}
+          <ConfirmButton className="btn btn-text btn-danger mt-4" title={t('Eliminare l\'integratore?')} text={t('Verrà tolto dall\'elenco insieme ai suoi promemoria.')} label={<><Delete size={20} />{t('Elimina integratore')}</>}
             onConfirm={() => { commit((d) => deleteSupplement(d, s.id)); onClose() }} />
         </>
       )}

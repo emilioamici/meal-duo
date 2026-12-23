@@ -7,7 +7,7 @@
 - La **spesa** aggrega i piani, mostra il totale e il **dettaglio per membro** (`Riso basmati — 840 g · Emilio: 560g · Sara: 280g`) e si può filtrare escludendo persone o giorni.
 - I dati vivono in **un solo file JSON su Google Drive** (`meal-duo-db.json`), letto e scritto da tutti i familiari. Nessun backend: tutto client-side (Google Identity Services + Drive API v3).
 - Funziona **offline** (cache locale + service worker) e si sincronizza da sola.
-- Stile **Liquid Glass** secondo le Human Interface Guidelines di Apple (iOS 26), temi Mochi chiaro / Zenitsu scuro: vedi §11.
+- Stile **Material 3 Expressive** di Google, temi Mochi chiaro / Zenitsu scuro: vedi §11.
 
 > **Primo avvio:** come in MoneyDuo si parte dal **Gate** (accesso con Google → la famiglia viene trovata o creata). Chi vuole solo provare l'app può toccare **«Prova senza account»**: contiene i dati di esempio di due persone (Emilio e Sara) e funziona subito, senza login Google.
 >
@@ -27,7 +27,7 @@
 8. [Icona dell'app](#8-icona-dellapp)
 9. [Test](#9-test)
 10. [Decisioni di progetto](#10-decisioni-di-progetto)
-11. [Liquid Glass](#11-liquid-glass-human-interface-guidelines-di-apple)
+11. [Material 3](#11-material-3)
 12. [Limiti noti](#12-limiti-noti)
 
 ---
@@ -77,15 +77,17 @@ src/
 │  └─ planIO.ts                  import/export JSON del piano
 ├─ lib/                          foodMatch (fuzzy), units, notifications (chi avvisare e cosa), theme, actor…
 ├─ i18n/                         t()/tb()/tp(), dizionario inglese (en.ts) e test di copertura
-├─ state/                        store (DB + cache IndexedDB + notifiche), cache, ui, overlay
-├─ components/                   ui, Chrome, Mascots, Sheets, Gate, ConnectSheet (flusso di collegamento),
+├─ state/                        store (DB + cache IndexedDB + notifiche), cache, ui, overlay, media
+├─ styles/                       md-tokens.css (colori, generato) · md-system.css (testo, forme, stati, movimento)
+├─ components/                   ui (controlli Material 3), icons (generato), Chrome, Mascots, Sheets, Gate, ConnectSheet (flusso di collegamento),
 │                                IdentityGuard, SyncCard,
 │                                NotificationsCard, Notifications …
 └─ views/                        TodayView, WeekView, ShoppingView, SettingsView
 worker/                          Cloudflare Worker: broker OAuth (accesso persistente) + push (vedi worker/README.md)
 public/push-sw.js                gestori push/notificationclick caricati dal service worker di Workbox
 public/icons/ · public/cats/     icone PWA (da assets/icon-source.png) e mascotte (WebP trasparenti, 21 immagini)
-scripts/                       remove-coin-slot.py (toglie la fessura dai PNG) · make-eating-mascots.py (genera i gattini che mangiano)
+scripts/generate_theme.mjs        genera src/styles/md-tokens.css dal colore di partenza (npm run theme)
+scripts/generate_symbols.mjs      genera src/components/icons.tsx da Material Symbols (npm run symbols)
 scripts/generate_icons.py        genera le icone PWA
 .github/workflows/deploy.yml     test + build + deploy su GitHub Pages
 ```
@@ -165,7 +167,7 @@ Con lo scope `drive.file` Drive nega l'accesso (`404`) ai file creati da altri *
 ---
 
 ### Versioni e «Novità»
-La versione dell'app è `1.0.N` (in `package.json`; compare in fondo alle Impostazioni). **Ogni PR che si pubblica aumenta N di uno** (ora 1.0.29 → la prossima 1.0.30, …) e aggiunge in cima a `src/data/releases.ts` una voce con **cosa è cambiato per chi usa l'app**, in italiano e in inglese. Si passa a 2.0.0 solo quando lo decide il proprietario.
+La versione dell'app è `2.0.N` (in `package.json`; compare in fondo alle Impostazioni). **Ogni PR che si pubblica aumenta N di uno** (2.0.0 → 2.0.1, …) e aggiunge in cima a `src/data/releases.ts` una voce con **cosa è cambiato per chi usa l'app**, in italiano e in inglese. Si passa a 3.0.0 solo quando lo decide il proprietario.
 
 Dopo il deploy, alla prima apertura l'app mostra una volta sola il foglio «Novità dell'aggiornamento» (le versioni saltate, al massimo 5); da *Impostazioni → Novità* si rivede la cronologia. Una prima installazione senza dati non mostra nulla (la versione si ricorda e basta). Controlli automatici: i test verificano che `package.json` e la prima voce di `releases.ts` coincidano e che le voci siano complete e ordinate; il workflow *Versione aumentata* (`scripts/check-version-bump.mjs`) fa fallire una PR che non aumenta la versione rispetto a `main` o che non ha la stessa versione in `package-lock.json` e in cima a `releases.ts`.
 
@@ -173,7 +175,7 @@ Dopo il deploy, alla prima apertura l'app mostra una volta sola il foglio «Novi
 Nessun pulsante «Aggiorna» (`src/lib/autoUpdate.ts`): l'app cerca una nuova versione all'apertura, ogni ora e quando torna in primo piano, e si ricarica da sola **appena aperta** (entro 10 secondi, se non hai ancora toccato nulla) o **in background**. Mai con un foglio aperto, una bozza di testo, la scelta di un file, una sincronizzazione o un'operazione in corso (`src/lib/updateGuard.ts`; un componente con modifiche non salvate lo segnala con `useUpdateBusy`). Se il momento non arriva, la versione nuova parte alla prossima apertura. ⚠ Il service worker nuovo prende il controllo prima della ricarica: per questo l'app non deve avere parti caricate dopo l'avvio (`import()` dinamici), che la versione nuova toglierebbe dalla cache.
 
 ### Release, Dependabot e controlli automatici
-- **Release automatiche** (`.github/workflows/release.yml`): a ogni merge su `main`, se manca, crea il tag `v1.0.N` e la GitHub Release con le note della versione prese da `src/data/releases.ts` (italiano e inglese, `scripts/release-notes.mjs`). Se la versione non è cambiata il tag esiste già e non succede nulla.
+- **Release automatiche** (`.github/workflows/release.yml`): a ogni merge su `main`, se manca, crea il tag `v2.0.N` e la GitHub Release con le note della versione prese da `src/data/releases.ts` (italiano e inglese, `scripts/release-notes.mjs`). Se la versione non è cambiata il tag esiste già e non succede nulla.
 - **Dependabot** (`.github/dependabot.yml`): ogni lunedì una PR con gli aggiornamenti minori e patch delle dipendenze (e ogni mese quelli delle GitHub Actions); i maggiori arrivano a parte (Tailwind 4 resta escluso: serve una migrazione fatta apposta). Gli aggiornamenti di sicurezza arrivano appena escono, se in *Settings → Code security* è attivo «Dependabot security updates». Le sue PR non seguono la regola della versione.
 - **CI** (`.github/workflows/ci.yml`): su ogni PR tipi, test e build; `npm audit` sulle dipendenze di produzione (fallisce con gravità alta o critica) e, come solo avviso, su tutte; l'audit gira anche ogni lunedì e a richiesta (*Actions → CI → Run workflow*). Su ogni PR, anche di Dependabot, girano pure le prove nel browser (`npm run e2e`, Playwright con Google, Drive e Worker simulati), come in Money Duo e Clean Duo.
 - **Privacy** (`public/privacy.html`): contatti (LinkedIn, Instagram, segnalazioni su GitHub) e nota che report ed esportazioni si creano sul dispositivo.
@@ -189,13 +191,13 @@ In *Impostazioni → Integratori* ogni membro ha i suoi integratori: nome, dose,
 > I dati degli integratori stanno nel file della famiglia. Un dispositivo con una versione precedente alla 1.0.44 non li vede e, se salva, li toglie dal file; tornano alla sincronizzazione successiva di un dispositivo aggiornato (il merge unisce i record). Basta che tutti aprano l'app aggiornata.
 
 ### Telefono, tablet e PC
-Il layout si adatta alla larghezza (breakpoint Tailwind `md` = 768 px, `lg` = 1024 px, `xl` = 1280 px):
+Il layout si adatta alla larghezza (le classi di finestra di Material 3: `md` = 600 px, `lg` = 840 px, `xl` = 1200 px):
 
 | Schermo | Navigazione | Contenuto |
 |---|---|---|
-| **Telefono** (< 768 px) | barra fluttuante in basso | una colonna, come prima |
-| **Tablet** (768–1023 px) | barra laterale stretta (icone con etichetta) | pasti, spesa e dispensa su 2 colonne; i fogli sono finestre centrate |
-| **PC** (≥ 1024 px) | barra laterale larga con il titolo | fino a 3 colonne per i pasti (xl), 2 per spesa e settimana, impostazioni su 2 colonne |
+| **Compatta** (< 600 px) | barra in basso | una colonna; i fogli salgono dal basso |
+| **Media** (600–839 px) | rail stretto con icone ed etichette | pasti, spesa e dispensa su 2 colonne; i fogli sono finestre centrate |
+| **Espansa** (≥ 840 px) | rail che si espande e si riduce (la scelta resta salvata) | fino a 3 colonne per i pasti (`xl`), 2 per spesa e settimana, impostazioni su 2 colonne; le notifiche si aprono di lato |
 
 Da **tastiera** i tasti **1–4** cambiano schermata (non mentre si scrive in un campo o con un foglio aperto), `Tab` scorre i comandi con un anello di focus visibile, `Esc` chiude i fogli. Con il **mouse** (anche su tablet con trackpad) il cestino delle righe della spesa compare al passaggio e con il focus: non serve trascinare. La barra di scorrimento torna visibile quando c'è un mouse. Gli screenshot si generano con `npm run e2e` (controlla anche l'assenza di scorrimento orizzontale a 390, 820, 1024 e 1440 px).
 
@@ -365,31 +367,31 @@ I testi sono in italiano nel codice: `t('Testo italiano {nome}', { nome })` rest
 
 ## 10. Decisioni di progetto
 
-Dove `DESIGN_SYSTEM.md` non copriva un caso, si è scelta la soluzione più vicina allo stile esistente, senza nuovi colori o ombre.
-
-- **Mascotte generate con Gemini.** `public/cats/*.webp` sono 21 immagini con sfondo trasparente (max 480 px, WebP) disegnate da Gemini a partire da Zenitsu e Mochi: personaggi base (`mochi`, `zenitsu`, `pair`), le due che si affacciano (`*-peek`, usate da `MascotPeek`: stanno SOPRA la scheda con le zampe sul bordo, così col vetro traslucido non resta nulla di tagliato) e quelle a tema (cucina, spesa, dispensa, sveglia, calendario, nuvola, festa…). Il prompt usato è in `docs/mascotte-prompt.md`; per aggiungerne una basta il WebP in `public/cats/` e il nome in `Mascot` (`src/components/Mascots.tsx`). Dei peek è stata tolta la linea del bordo, che altrimenti si sarebbe vista doppia sul bordo della scheda.
-- **Fogli come in MoneyDuo:** portal su `document.body` (nessun antenato con transform/overflow), pagina sotto bloccata mentre sono aperti, `max-h-[92dvh]`, **azione principale nel footer** e, con la tastiera aperta, altezza e posizione calcolate dal visual viewport così il foglio resta sopra la tastiera (anche su iOS, dove la tastiera non ridimensiona la pagina). Il FAB resta in un portal su `#shell-overlay` (le pagine animate con `filter: blur()` creano un containing block, §2.2). La catena di altezze `html → #root → cornice` deve avere sempre `h-full`: un `div` senza altezza in mezzo fa scorrere tutto il documento e la barra in basso sparisce.
-- **Colori membro**: tavolozza di 8 colori caldi/neutri presi dalle palette membro e stanza del documento; usati solo come dato scelto dall'utente (§0.2). I badge per-membro sulla spesa usano testo `ink` su `bg-bg` con un puntino colorato (mai testo colorato su fondo colorato).
+- **Mascotte generate con Gemini.** `public/cats/*.webp` sono 21 immagini con sfondo trasparente (max 480 px, WebP) disegnate da Gemini a partire da Zenitsu e Mochi: personaggi base (`mochi`, `zenitsu`, `pair`), le due che si affacciano (`*-peek`, usate da `MascotPeek`: stanno SOPRA la scheda con le zampe sul bordo, così non resta nulla di tagliato) e quelle a tema (cucina, spesa, dispensa, sveglia, calendario, nuvola, festa…). Il prompt usato è in `docs/mascotte-prompt.md`; per aggiungerne una basta il WebP in `public/cats/` e il nome in `Mascot` (`src/components/Mascots.tsx`). Dei peek è stata tolta la linea del bordo, che altrimenti si sarebbe vista doppia sul bordo della scheda.
+- **Fogli come in MoneyDuo:** portal su `document.body` (nessun antenato con transform/overflow), pagina sotto bloccata mentre sono aperti, `max-h-[92dvh]`, **azione principale nel footer** e, con la tastiera aperta, altezza e posizione calcolate dal visual viewport così il foglio resta sopra la tastiera (anche su iOS, dove la tastiera non ridimensiona la pagina). Il FAB resta in un portal su `#shell-overlay` (le pagine animate con `transform` creano un containing block). La catena di altezze `html → #root → cornice` deve avere sempre `h-full`: un `div` senza altezza in mezzo fa scorrere tutto il documento e la barra in basso sparisce.
+- **Colori membro**: tavolozza di 8 colori caldi/neutri presi dalle palette membro e stanza del documento; usati solo come dato scelto dall'utente (§0.2). L'iniziale sull'avatar è nera o bianca, quella che contrasta di più.
 - **Celebrazione** a stelle (§3.3) al completamento della spesa, con haptic dove disponibile.
-- **`prefers-reduced-motion`** gestito (pulsanti di vetro, `MotionConfig reducedMotion="user"`).
-- **Chip dei filtri** «escluso» = `opacity-70` + icona ✕ (lo stato non dipende dal solo colore).
+- **`prefers-reduced-motion`** gestito (transizioni CSS, onda del tocco e `MotionConfig reducedMotion="user"`).
+- **Chip dei filtri**: quello attivo ha la spunta o l'avatar e lo sfondo pieno, quello escluso solo il bordo (lo stato non dipende dal solo colore).
 - **FAB:** su *Oggi* aggiunge un alimento, su *Spesa* una voce extra.
 - **Nessun router**, stato di navigazione in contesto React (§2.6).
 - **Persistenza:** `localStorage` per DB (cache), filtri e membro selezionato; per un DB molto grande si può passare a IndexedDB senza cambiare le API dello store.
 
-## 11. Liquid Glass (Human Interface Guidelines di Apple)
+## 11. Material 3
 
-Il design segue le linee guida Apple per Liquid Glass ([Materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Color](https://developer.apple.com/design/human-interface-guidelines/color), [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)). Regole da rispettare quando si aggiunge interfaccia:
+L'interfaccia segue [Material 3](https://m3.material.io) nella versione Expressive. Regole da rispettare quando si aggiunge interfaccia:
 
-- **Due livelli.** Il vetro (`.glass`, `.glass-strong`, `.btn-glass`) è solo per controlli e navigazione che galleggiano sopra il contenuto: barra delle schede, barra laterale, pulsanti in alto, FAB, fogli, avvisi. Il contenuto usa i materiali standard: `.card` (sezione raggruppata traslucida, «thin material»: sfocatura 30 px, angoli 26 px, niente bordi né ombre), `.btn` (capsula grigia), `.btn-primary`, `.field`, `.chip`, `bg-fill`. **Mai vetro dentro le schede né vetro sopra vetro.**
-- **Colore con parsimonia.** Il vetro non ha colore proprio. L'accento (arancio) va sullo sfondo solo dell'azione principale (`.glass-tint` sul FAB, `.btn-primary` nei fogli); nelle barre è colorata solo la scheda attiva. Badge rossi con testo bianco (`bg-badge`).
-- **Colori dinamici di sistema**: sfondo raggruppato, superfici, etichette, separatori e riempimenti come i colori iOS, ognuno con variante chiara, scura e **a contrasto aumentato** (`prefers-contrast: more`). Token dichiarati nei tre blocchi di `index.css`.
-- **Misure iOS.** Le classi di testo di Tailwind sono mappate sugli stili Dynamic Type (`text-xs` Caption 12, `text-sm` Subheadline 15, `text-base` Body 17, `text-lg` Title 3, `text-xl` Title 2, `text-2xl` Title 1, `text-3xl` Large Title 34). Titolo grande sotto la barra dei pulsanti; righe e pulsanti alti almeno 44 px; controlli a capsula; fogli staccati dai bordi con angoli concentrici, «Chiudi» a sinistra e titolo al centro; interruttore 64×28 con il pomello che diventa vetro mentre lo tieni premuto; intestazioni di sezione senza maiuscole.
-- **Sfondo** (`.wallpaper`): sfumature calde fisse (variabili `--wp-*`), ciò che il vetro rifrange; con «Riduci trasparenza» o «Aumenta contrasto» torna il colore pieno.
-- **Rifrazione**: in Chromium (classe `.lg-refract` su `<html>`, impostata in `main.tsx`) il vetro usa il filtro SVG `#lg-refract` di `index.html` (mappa di spostamento ai bordi); gli altri browser restano alla sola sfocatura.
-- **Effetto bordo di scorrimento** (`.scroll-edge-top/-bottom`): il contenuto si sfuma sotto la barra di stato e dietro la barra delle schede.
-- **Accessibilità**: fallback opaco senza `backdrop-filter` e con «Riduci trasparenza», più contrasto con «Aumenta contrasto», niente animazioni dei pulsanti con «Riduci movimento» (`MotionConfig reducedMotion="user"`).
-- **Limite del web**: Safari e Firefox non applicano filtri SVG in `backdrop-filter`, quindi lì il vetro ha sfocatura, saturazione, luce sul bordo e bagliore interno, ma non la rifrazione.
+- **Colori solo dai ruoli.** `npm run theme` genera `src/styles/md-tokens.css` (`--md-sys-color-*`) dal colore di partenza `#C55300`, per chiaro, scuro e contrasto aumentato. Tailwind conosce solo quei ruoli (`bg-surface-container`, `text-on-surface-variant`…): ogni sfondo va con il suo `on-*`. Per cambiare colore si modifica `SEED` nello script. L'unica eccezione sono i colori dei membri, che sono dati.
+- **Tema scuro nero neutro.** Superfici, testi e contenitori secondari sono grigi puri (r = g = b); l'arancio resta su azione principale, selezione e FAB. `src/styles/tokens.test.ts` controlla questo e i contrasti WCAG AA.
+- **Testo.** Google Sans Flex, inclusa nell'app, con i 15 stili `text-display-large` … `text-label-small`. Solo maiuscola iniziale, mai tutto maiuscolo.
+- **Forme.** Angoli `rounded-xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 28, `full`.
+- **Pulsanti.** `.btn` + `btn-filled` (una sola azione principale), `btn-tonal`, `btn-outlined`, `btn-text`, `btn-elevated`; `btn-danger` per ciò che elimina; `.icon-btn`; `Fab`. Sempre insieme a `.state`, che aggiunge hover 8%, focus e pressione 10% e l'onda del tocco.
+- **Controlli** in `src/components/ui.tsx`: `TextField`, `SelectField`, `Chip`, `Segmented` (gruppo di pulsanti connessi), `Toggle`, `CheckRow`, `Accordion`, `Stats`, `LinearProgress`, `Spinner`.
+- **Schede.** `.card` con `card-elevated`, `card-filled` o `card-outlined`; dentro una scheda si usa `.box`, mai un'altra scheda rialzata.
+- **Finestre.** `Sheet` (dal basso sul telefono, al centro da 600 px, di lato con `side`); per eliminare `ConfirmButton`, che apre un dialog con titolo e conseguenza. Gli avvisi sono snackbar in basso.
+- **Navigazione.** Barra in basso, rail da 600 px, rail espandibile da 840 px. Drawer e segmented button classici non si usano: le linee guida Expressive li sconsigliano.
+- **Movimento.** Molle per ciò che si sposta e dissolvenze per colore e opacità, da `src/lib/motion.ts` e `md-system.css`; tutto si spegne con «Riduci movimento».
+- **Icone.** Material Symbols Rounded: si aggiunge il nome in `scripts/generate_symbols.mjs` e si lancia `npm run symbols`.
 
 ## 12. Limiti noti
 

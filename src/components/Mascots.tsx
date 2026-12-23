@@ -14,7 +14,7 @@ export function MascotImg({ kind, className = '' }: { kind: Mascot; className?: 
 }
 
 /** Il gattino si affaccia sul bordo superiore di una scheda: sta SOPRA la scheda con le zampe appoggiate al bordo
- * (niente più immagine tagliata dietro il vetro). `pair` = tutti e due, uno per lato. */
+ *. `pair` = tutti e due, uno per lato. */
 export function MascotPeek({ kind, side = 'right', children }: { kind: 'zenitsu' | 'mochi' | 'pair'; side?: 'left' | 'right'; children: ReactNode }) {
   return (
     <div className="relative pt-[50px]">

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { APP_VERSION, ISSUES_URL } from '../lib/version'
-import { AlarmClock, Pill, Bell, ChevronDown, Cloud, Database, FileJson, Palette, Plus, Search, ShieldCheck, Trash2, Users, Utensils } from 'lucide-react'
-import { Accordion, ConfirmButton, PageHeader, Sheet } from '../components/ui'
+import { Add, Alarm, Cloud, DataObject, Database, Delete, ExpandMore, Group, Notifications, Palette, Pill, Restaurant, VerifiedUser } from '../components/icons'
+import { Accordion, Chip, ConfirmButton, PageHeader, Sheet, TextField } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
 import { useStore } from '../state/store'
@@ -46,51 +46,51 @@ export function SettingsView() {
       <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
         <div className="lg:col-span-2">
         <MascotPeek kind="pair">
-          <Accordion id="look" title={t('Aspetto')} icon={<Palette size={20} />} summary={`${themeLabel} · ${lp === 'auto' ? t('Automatico') : LANG_NAME[lp]}`}>
+          <Accordion id="look" title={t('Aspetto')} icon={<Palette />} summary={`${themeLabel} · ${lp === 'auto' ? t('Automatico') : LANG_NAME[lp]}`}>
             <AppearanceCard onChange={() => refresh((n) => n + 1)} />
           </Accordion>
         </MascotPeek>
         </div>
 
-        <Accordion id="family" mascot="pair-cooking" title={t('Famiglia')} icon={<Users size={20} />} summary={`${db.houseName} · ${tp(members.length, '{n} membro', '{n} membri', { n: members.length })}`}>
+        <Accordion id="family" mascot="pair-cooking" title={t('Famiglia')} icon={<Group />} summary={`${db.houseName} · ${tp(members.length, '{n} membro', '{n} membri', { n: members.length })}`}>
           <FamilyCard />
         </Accordion>
 
-        <Accordion id="sync" mascot="pair-cloud" title={t('Sincronizzazione e account')} icon={<Cloud size={20} />} summary={syncSummary}>
+        <Accordion id="sync" mascot="pair-cloud" title={t('Sincronizzazione e account')} icon={<Cloud />} summary={syncSummary}>
           <SyncCard />
         </Accordion>
 
-        <Accordion id="notif" mascot="mochi-sleep" title={t('Notifiche')} icon={<Bell size={20} />} summary={prefs.systemNotif || prefs.pushEnabled ? t('Attive su questo dispositivo') : t('Disattivate (solo la campanella)')}>
+        <Accordion id="notif" mascot="mochi-sleep" title={t('Notifiche')} icon={<Notifications />} summary={prefs.systemNotif || prefs.pushEnabled ? t('Attive su questo dispositivo') : t('Disattivate (solo la campanella)')}>
           <NotificationsCard />
         </Accordion>
 
-        <Accordion id="reminders" mascot="zenitsu-alarm" title={t('Promemoria pasti')} icon={<AlarmClock size={20} />} summary={t('A un orario o a un evento (automazione iPhone)')}>
+        <Accordion id="reminders" mascot="zenitsu-alarm" title={t('Promemoria pasti')} icon={<Alarm />} summary={t('A un orario o a un evento (automazione iPhone)')}>
           <RemindersCard />
         </Accordion>
 
-        <Accordion id="supplements" mascot="mochi-milk" title={t('Integratori')} icon={<Pill size={20} />} summary={(() => { const n = supplementsOf(db, member.id).length; return n ? tp(n, '{n} integratore di {name}', '{n} integratori di {name}', { n, name: member.name }) : t('Promemoria e registro di quando li prendi') })()}>
+        <Accordion id="supplements" mascot="mochi-milk" title={t('Integratori')} icon={<Pill />} summary={(() => { const n = supplementsOf(db, member.id).length; return n ? tp(n, '{n} integratore di {name}', '{n} integratori di {name}', { n, name: member.name }) : t('Promemoria e registro di quando li prendi') })()}>
           <SupplementsSection />
         </Accordion>
 
-        <Accordion id="catalog" mascot="mochi-scale" title={t('Catalogo alimenti')} icon={<Utensils size={20} />} summary={t('{n} alimenti condivisi', { n: foods.length })}>
+        <Accordion id="catalog" mascot="mochi-scale" title={t('Catalogo alimenti')} icon={<Restaurant />} summary={t('{n} alimenti condivisi', { n: foods.length })}>
           <CatalogSection />
         </Accordion>
 
-        <Accordion id="plan" mascot="mochi-list" title={t('Piano alimentare (JSON)')} icon={<FileJson size={20} />} summary={t('Importa ed esporta il piano settimanale')}>
+        <Accordion id="plan" mascot="mochi-list" title={t('Piano alimentare (JSON)')} icon={<DataObject />} summary={t('Importa ed esporta il piano settimanale')}>
           <MemberPills members={members} value={member.id} onChange={setMemberId} />
           <PlanJsonCard bare />
         </Accordion>
 
-        <Accordion id="data" mascot="zenitsu-pantry" title={t('Backup e dati')} icon={<Database size={20} />} summary={t('{a} alimenti · {b} membri', { a: foods.length, b: members.length })}>
+        <Accordion id="data" mascot="zenitsu-pantry" title={t('Backup e dati')} icon={<Database />} summary={t('{a} alimenti · {b} membri', { a: foods.length, b: members.length })}>
           <DataSection />
         </Accordion>
 
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-muted lg:col-span-2" data-testid="app-version">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-body-small text-on-surface-variant lg:col-span-2" data-testid="app-version">
           <span>Meal Duo v{APP_VERSION}</span>
-          <button type="button" className="font-semibold text-brand" onClick={() => setWhatsNew('all')}>{t('Novità')}</button>
+          <button type="button" className="btn btn-text state" onClick={() => setWhatsNew('all')}>{t('Novità')}</button>
         </p>
 
-        <p className="flex gap-2 px-1 pb-4 text-xs text-muted lg:col-span-2"><ShieldCheck size={16} className="shrink-0" /><span>{t('I dati restano nel tuo Google Drive e su questo dispositivo. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')} · Meal Duo · <a className="font-semibold text-brand" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a> · <a className="font-semibold text-brand" href={ISSUES_URL} target="_blank" rel="noopener noreferrer" data-testid="privacy-contact">{t('Contatti e segnalazioni')}</a></span></p>
+        <p className="flex gap-2 px-1 pb-4 text-body-small text-on-surface-variant lg:col-span-2"><VerifiedUser size={20} className="shrink-0" /><span>{t('I dati restano nel tuo Google Drive e su questo dispositivo. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')} · Meal Duo · <a className="font-medium text-primary underline" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a> · <a className="font-medium text-primary underline" href={ISSUES_URL} target="_blank" rel="noopener noreferrer" data-testid="privacy-contact">{t('Contatti e segnalazioni')}</a></span></p>
       </div>
     </>
   )
@@ -115,42 +115,39 @@ function CatalogSection() {
   return (
     <div>
       {dupes.length > 0 && (
-        <div className="mb-4 rounded-2xl bg-brand/10 p-3">
-          <button type="button" className="flex w-full items-center justify-between gap-2 text-left" aria-expanded={dupesOpen} onClick={toggleDupes}>
+        <div className="box mb-4">
+          <button type="button" className="state -m-2 flex w-[calc(100%+16px)] items-center justify-between gap-2 rounded-sm p-2 text-left" aria-expanded={dupesOpen} onClick={toggleDupes}>
             <span className="min-w-0">
-              <span className="block text-sm font-bold">{t('Possibili duplicati')} ({allDupes.length})</span>
-              {dupesOpen && <span className="block text-xs text-muted">{t('Unirli fa sommare correttamente le quantità nella spesa.')}</span>}
+              <span className="block text-title-small">{t('Possibili duplicati')} ({allDupes.length})</span>
+              {dupesOpen && <span className="block text-body-small text-on-surface-variant">{t('Unirli fa sommare correttamente le quantità nella spesa.')}</span>}
             </span>
-            <ChevronDown size={18} className={`shrink-0 text-muted transition-transform ${dupesOpen ? 'rotate-180' : ''}`} />
+            <ExpandMore size={20} className={`shrink-0 text-on-surface-variant transition-transform ${dupesOpen ? 'rotate-180' : ''}`} />
           </button>
-          {dupesOpen && <ul className="mt-2 space-y-2">
+          {dupesOpen && <ul className="mt-3 space-y-3">
             {dupes.map(([a, b]) => (
-              <li key={a.id + b.id} className="rounded-xl bg-surface p-2.5 text-sm">
-                <p className="font-semibold">«{a.name}» ≈ «{b.name}»</p>
+              <li key={a.id + b.id} className="border-t border-outline-variant pt-3 text-body-medium">
+                <p className="font-medium">«{a.name}» ≈ «{b.name}»</p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <ConfirmButton className="!px-2 !py-1.5 !text-xs" label={t('Tieni «{name}»', { name: a.name })} confirmLabel={t('Conferma')} onConfirm={() => commit((d) => mergeFoods(d, a.id, b.id))} />
-                  <ConfirmButton className="!px-2 !py-1.5 !text-xs" label={t('Tieni «{name}»', { name: b.name })} confirmLabel={t('Conferma')} onConfirm={() => commit((d) => mergeFoods(d, b.id, a.id))} />
+                  <ConfirmButton className="btn btn-tonal" label={t('Tieni «{name}»', { name: a.name })} title={t('Tenere «{name}»?', { name: a.name })} text={t('«{name}» verrà unito e sparirà dal catalogo.', { name: b.name })} onConfirm={() => commit((d) => mergeFoods(d, a.id, b.id))} />
+                  <ConfirmButton className="btn btn-tonal" label={t('Tieni «{name}»', { name: b.name })} title={t('Tenere «{name}»?', { name: b.name })} text={t('«{name}» verrà unito e sparirà dal catalogo.', { name: a.name })} onConfirm={() => commit((d) => mergeFoods(d, b.id, a.id))} />
                 </div>
-                <button type="button" className="btn mt-2 w-full !px-2 !py-1.5 !text-xs" onClick={() => { commit((d) => keepBoth(d, a.id, b.id)); showToast(t('Alimenti tenuti separati')) }}>{t('Sono diversi: tieni entrambi')}</button>
+                <button type="button" className="btn btn-text state mt-1 w-full" onClick={() => { commit((d) => keepBoth(d, a.id, b.id)); showToast(t('Alimenti tenuti separati')) }}>{t('Sono diversi: tieni entrambi')}</button>
               </li>
             ))}
           </ul>}
         </div>
       )}
-      <div className="relative">
-        <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-        <input className="field !pl-10" value={q} placeholder={t('Cerca nel catalogo')} onChange={(e) => setQ(e.target.value)} aria-label={t('Cerca alimento')} />
-      </div>
-      <ul className="mt-2 divide-y divide-line/60">
+      <TextField search value={q} placeholder={t('Cerca nel catalogo')} onChange={(e) => setQ(e.target.value)} aria-label={t('Cerca alimento')} />
+      <ul className="-mx-4 mt-2">
         {list.map((f) => (
           <li key={f.id}>
-            <button className="flex w-full items-center justify-between gap-3 py-2.5 text-left active:bg-line/30" onClick={() => setEdit(f)}>
-              <span className="min-w-0"><span className="block truncate font-semibold leading-tight">{f.name}</span><span className="block text-xs text-muted">{t(f.category)} · {f.unit}</span></span>
-              <span className="shrink-0 rounded-full bg-line/60 px-2 py-0.5 text-[11px] font-semibold">{tp(foodUsage(db, f.id), '{n} uso', '{n} usi', { n: foodUsage(db, f.id) })}</span>
+            <button className="state flex min-h-[72px] w-full items-center justify-between gap-4 px-4 py-2 text-left" onClick={() => setEdit(f)}>
+              <span className="min-w-0"><span className="block truncate text-body-large">{f.name}</span><span className="block text-body-medium text-on-surface-variant">{t(f.category)} · {f.unit}</span></span>
+              <span className="shrink-0 text-label-small text-on-surface-variant">{tp(foodUsage(db, f.id), '{n} uso', '{n} usi', { n: foodUsage(db, f.id) })}</span>
             </button>
           </li>
         ))}
-        {list.length === 0 && <li className="py-4 text-center text-sm text-muted">{t('Nessun alimento')}</li>}
+        {list.length === 0 && <li className="py-4 text-center text-body-medium text-on-surface-variant">{t('Nessun alimento')}</li>}
       </ul>
       <FoodSheet food={current} onClose={() => setEdit(null)} />
     </div>
@@ -186,25 +183,23 @@ function FoodSheet({ food, onClose }: { food?: FoodCatalogItem; onClose: () => v
   }
   return (
     <Sheet open={!!food} onClose={onClose} title={t('Alimento')}
-      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}>{t('Salva')}</button>}>
-      <label className="label !mt-2">{t('Nome canonico')}</label>
-      <input className="field" value={name} onChange={(e) => setName(e.target.value)} />
+      footer={<button className="sheet-action state" disabled={!name.trim()} onClick={save}>{t('Salva')}</button>}>
+      <TextField label={t('Nome canonico')} className="mt-2" value={name} onChange={(e) => setName(e.target.value)} />
       <div className="grid grid-cols-2 gap-3">
-        <div><label className="label">{t('Unità predefinita')}</label><input className="field" list="catunits" value={unit} onChange={(e) => setUnit(e.target.value)} /><datalist id="catunits">{COMMON_UNITS.map((u) => <option key={u} value={u} />)}</datalist></div>
-        <div><label className="label">{t('Usi nei piani')}</label><p className="field !border-transparent !bg-transparent font-semibold">{usage}</p></div>
+        <div><TextField label={t('Unità predefinita')} className="mt-4" list="catunits" value={unit} onChange={(e) => setUnit(e.target.value)} /><datalist id="catunits">{COMMON_UNITS.map((u) => <option key={u} value={u} />)}</datalist></div>
+        <div className="mt-4 px-4 pt-2"><p className="text-body-small text-on-surface-variant">{t('Usi nei piani')}</p><p className="text-body-large">{usage}</p></div>
       </div>
       <label className="label">{t('Categoria')}</label>
-      <div className="-mx-1 flex flex-wrap gap-2 px-1">{FOOD_CATEGORIES.map((c) => <button key={c} type="button" className={`chip !text-xs ${category === c ? 'chip-active' : ''}`} onClick={() => setCategory(c)}>{c}</button>)}</div>
-      <label className="label">{t('Sinonimi (separati da virgola)')}</label>
-      <input className="field" value={aliases} placeholder={t('pollo, petto pollo')} onChange={(e) => setAliases(e.target.value)} />
+      <div className="-mx-1 flex flex-wrap gap-2 px-1">{FOOD_CATEGORIES.map((c) => <Chip key={c} selected={category === c} onClick={() => setCategory(c)}>{t(c)}</Chip>)}</div>
+      <TextField label={t('Sinonimi (separati da virgola)')} className="mt-4" value={aliases} placeholder={t('pollo, petto pollo')} onChange={(e) => setAliases(e.target.value)} />
 
       <label className="label">{t('Varianti')}</label>
-      <p className="text-xs text-muted">{t('Alimenti che lo sostituiscono, con il fattore di conversione (es. 100 g di pasta = 120 g di riso). Valgono nei due sensi.')}</p>
+      <p className="text-body-small text-on-surface-variant">{t('Alimenti che lo sostituiscono, con il fattore di conversione (es. 100 g di pasta = 120 g di riso). Valgono nei due sensi.')}</p>
       <ul className="mt-2 space-y-1.5">
         {variants.map((v) => (
-          <li key={v.food.id} className="flex items-center justify-between gap-2 rounded-2xl bg-fill px-3 py-2 text-sm">
+          <li key={v.food.id} className="flex items-center justify-between gap-2 rounded-md border border-outline-variant py-1 pl-4 pr-2 text-body-medium">
             <span className="min-w-0">{v.own ? `${v.variant.amount} ${food?.unit} ${food?.name} = ${v.variant.variantAmount} ${v.food.unit} ${v.food.name}` : `${v.variant.variantAmount} ${food?.unit} ${food?.name} = ${v.variant.amount} ${v.food.unit} ${v.food.name}`}</span>
-            <button className="btn !min-h-0 !h-9 !w-9 shrink-0 !p-0" aria-label={t('Rimuovi variante {name}', { name: v.food.name })} onClick={() => commit((d) => removeVariant(d, food!.id, v.food.id))}><Trash2 size={15} /></button>
+            <button className="icon-btn state" aria-label={t('Rimuovi variante {name}', { name: v.food.name })} onClick={() => commit((d) => removeVariant(d, food!.id, v.food.id))}><Delete size={20} /></button>
           </li>
         ))}
       </ul>
@@ -214,22 +209,21 @@ function FoodSheet({ food, onClose }: { food?: FoodCatalogItem; onClose: () => v
       {varFood && (
         <>
           <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <div><input className="field" inputMode="decimal" value={varAmount} onChange={(e) => setVarAmount(e.target.value)} aria-label={t('Quantità di {name}', { name: food?.name ?? '' })} /><p className="mt-1 text-xs text-muted">{food?.unit} {food?.name}</p></div>
-            <span className="pb-5 font-bold">=</span>
-            <div><input className="field" inputMode="decimal" value={varTo} placeholder="120" onChange={(e) => setVarTo(e.target.value)} aria-label={t('Quantità di {name}', { name: varFood.name })} /><p className="mt-1 text-xs text-muted">{varFood.unit} {varFood.name}</p></div>
+            <div><TextField inputMode="decimal" help={`${food?.unit} ${food?.name}`} value={varAmount} onChange={(e) => setVarAmount(e.target.value)} aria-label={t('Quantità di {name}', { name: food?.name ?? '' })} /></div>
+            <span className="pb-5 font-medium">=</span>
+            <div><TextField inputMode="decimal" help={`${varFood.unit} ${varFood.name}`} value={varTo} placeholder="120" onChange={(e) => setVarTo(e.target.value)} aria-label={t('Quantità di {name}', { name: varFood.name })} /></div>
           </div>
-          <button className="btn mt-2 w-full" disabled={!canAddVariant}
-            onClick={() => { commit((d) => setVariant(d, food!.id, varFood.id, a, b)); showToast(t('Variante salvata')); setVarName(''); setVarId(undefined); setVarTo('') }}><Plus size={16} />{t('Aggiungi variante')}</button>
+          <button className="btn btn-tonal state mt-2 w-full" disabled={!canAddVariant}
+            onClick={() => { commit((d) => setVariant(d, food!.id, varFood.id, a, b)); showToast(t('Variante salvata')); setVarName(''); setVarId(undefined); setVarTo('') }}><Add size={20} />{t('Aggiungi variante')}</button>
         </>
       )}
 
-      <label className="label">{t('Unisci un duplicato in «{name}»', { name: food?.name ?? '' })}</label>
-      <input className="field" value={mergeQ} placeholder={t('Cerca l\'alimento duplicato')} onChange={(e) => setMergeQ(e.target.value)} />
+      <TextField label={t('Unisci un duplicato in «{name}»', { name: food?.name ?? '' })} className="mt-4" value={mergeQ} placeholder={t('Cerca l\'alimento duplicato')} onChange={(e) => setMergeQ(e.target.value)} />
       {candidates.map((c) => (
-        <ConfirmButton key={c.id} className="mt-2 w-full" label={t('Unisci «{name}» qui', { name: c.name })} confirmLabel={t('Tocca ancora: «{name}» sparirà', { name: c.name })}
+        <ConfirmButton key={c.id} className="btn btn-tonal mt-2 w-full" label={t('Unisci «{name}» qui', { name: c.name })} title={t('Unire «{name}»?', { name: c.name })} text={t('«{name}» verrà unito e sparirà dal catalogo.', { name: c.name })}
           onConfirm={() => { commit((d) => mergeFoods(d, food!.id, c.id)); showToast(t('Alimenti uniti')); setMergeQ('') }} />
       ))}
-      {usage === 0 && <ConfirmButton className="mt-4 w-full" label={<><Trash2 size={16} />{t('Elimina dal catalogo')}</>} onConfirm={() => { commit((d) => deleteFood(d, food!.id)); onClose() }} />}
+      {usage === 0 && <ConfirmButton className="btn btn-text btn-danger mt-4" title={t('Eliminare l\'alimento?')} text={t('Verrà tolto dal catalogo della famiglia.')} label={<><Delete size={20} />{t('Elimina dal catalogo')}</>} onConfirm={() => { commit((d) => deleteFood(d, food!.id)); onClose() }} />}
     </Sheet>
   )
 }
@@ -242,8 +236,8 @@ function DataSection() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn" onClick={() => downloadJson('meal-duo-backup.json', db)}>{t('Backup JSON')}</button>
-        <button className="btn" onClick={() => file.current?.click()}>{t('Ripristina')}</button>
+        <button className="btn btn-tonal state" onClick={() => downloadJson('meal-duo-backup.json', db)}>{t('Backup JSON')}</button>
+        <button className="btn btn-tonal state" onClick={() => file.current?.click()}>{t('Ripristina')}</button>
       </div>
       <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label={t('Ripristina da backup')}
         onChange={async (e) => {
@@ -252,8 +246,8 @@ function DataSection() {
           try { importDatabase(parseDb(JSON.parse(await readFileText(f)))); showToast(t('Backup unito ai dati attuali')) } catch (err) { showToast((err as Error).message) }
           e.target.value = ''
         }} />
-      <p className="mt-2 px-1 text-xs text-muted">{t('Il ripristino unisce il backup ai dati attuali (vince la modifica più recente per ogni elemento).')}</p>
-      <ConfirmButton className="mt-4 w-full" label={<><Trash2 size={16} />{t('Ricomincia da zero')}</>} confirmLabel={t('Tocca ancora: cancella membri, piani e catalogo')} onConfirm={() => { startFresh(); showToast(t('Database svuotato')) }} />
+      <p className="mt-2 px-1 text-body-small text-on-surface-variant">{t('Il ripristino unisce il backup ai dati attuali (vince la modifica più recente per ogni elemento).')}</p>
+      <ConfirmButton className="btn btn-outlined btn-danger mt-4 w-full" title={t('Ricominciare da zero?')} text={t('Membri, piani e catalogo verranno cancellati.')} label={<><Delete size={20} />{t('Ricomincia da zero')}</>} onConfirm={() => { startFresh(); showToast(t('Database svuotato')) }} />
     </div>
   )
 }

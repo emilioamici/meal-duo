@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Plus, RotateCcw, ShoppingCart, SlidersHorizontal, X } from 'lucide-react'
-import { PageHeader, Segmented, Sheet, ConfirmButton, EmptyCard, Avatar, Accordion } from '../components/ui'
+import { Add, Check, RestartAlt, ShoppingCart, Tune } from '../components/icons'
+import { Accordion, Avatar, Chip, ConfirmButton, EmptyCard, LinearProgress, PageHeader, Segmented, Sheet, Stats, TextField } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
+import { SPATIAL } from '../lib/motion'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { DAY_INDEXES, type DayIndex, type ExtraItem, type ShoppingLine } from '../types'
@@ -36,24 +37,24 @@ export function ShoppingView() {
   const sections = (grouped ? groupByCategory(active) : [{ category: '', lines: active }]).filter((x) => x.lines.length > 0)
 
   const renderLine = (l: ShoppingLine) => (
-                  <motion.li key={l.key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
+                  <motion.li key={l.key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={SPATIAL}>
                     <ListRow label={t('Rimuovi {name}', { name: l.name })} onDelete={() => commit((d) => hideLine(d, l.key))}>
-                      <div className={`flex items-center gap-3 px-4 py-3 ${l.checked ? 'opacity-60' : ''}`}>
+                      <div className={`flex min-h-[72px] items-center gap-4 px-4 py-2 ${l.checked ? 'opacity-70' : ''}`}>
                         <CheckBubble checked={l.checked} label={t(l.checked ? '{name}: da comprare' : '{name}: preso', { name: l.name })} onClick={(e) => onToggleLine(e, l)} />
                         <span className="min-w-0 flex-1">
-                          <span className={`block truncate font-semibold ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
-                          <span className="block truncate text-xs text-muted">{[t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].filter(Boolean).join(' · ')}</span>
+                          <span className={`block truncate text-body-large ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
+                          <span className="block truncate text-body-small text-on-surface-variant">{[t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].filter(Boolean).join(' · ')}</span>
                           {l.perMember.length > 1 && (
                             <span className="mt-0.5 flex flex-wrap gap-1">
-                              {l.perMember.map((p) => <span key={p.memberId} className="inline-block rounded-full bg-line/70 px-2 py-0.5 text-[10px] font-medium text-muted">{memberMap.get(p.memberId)?.name ?? '?'} {formatCompact(p.quantity, l.unit)}</span>)}
+                              {l.perMember.map((p) => <span key={p.memberId} className="inline-block rounded-full bg-surface-container-highest px-2 py-0.5 text-label-small text-on-surface-variant">{memberMap.get(p.memberId)?.name ?? '?'} {formatCompact(p.quantity, l.unit)}</span>)}
                             </span>
                           )}
                         </span>
                         <span className="flex shrink-0 items-baseline gap-1">
-                          <input className="w-16 rounded-lg border-b border-dashed border-line bg-transparent px-1 text-right font-bold tabular-nums focus:border-brand focus:bg-bg focus:outline-none" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
+                          <input className="h-10 w-16 rounded-t-xs border-b border-on-surface-variant bg-surface-container-highest px-2 text-right text-title-medium tabular-nums focus:border-b-2 focus:border-primary focus:outline-none" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
                             onFocus={(e) => e.currentTarget.select()}
                             onChange={(e) => setDrafts((d) => ({ ...d, [l.key]: e.target.value }))} onBlur={() => onQtyBlur(l)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
-                          <span className="text-xs font-semibold text-muted">{l.unit}</span>
+                          <span className="text-label-medium text-on-surface-variant">{l.unit}</span>
                         </span>
                       </div>
                     </ListRow>
@@ -111,39 +112,40 @@ export function ShoppingView() {
 
       {mode === 'pantry' ? <PantryPanel fabOpen /> : <>
       <MascotPeek kind="zenitsu" side="left">
-        <div className="card grid grid-cols-3 divide-x divide-line/70 py-3 text-center">
-          <div><p className="text-[12px] font-medium text-muted">{t('Da comprare')}</p><p className="text-xl font-semibold tabular-nums">{remaining}{excludedCount > 0 && <span className="text-brand">*</span>}</p></div>
-          <div><p className="text-[12px] font-medium text-muted">{t('Presi')}</p><p className="text-xl font-semibold tabular-nums">{progress.done}</p></div>
-          <div><p className="text-[12px] font-medium text-muted">{t('Totale')}</p><p className="text-xl font-semibold tabular-nums">{progress.total}</p></div>
-        </div>
+        <Stats items={[
+          { label: t('Da comprare'), value: <>{remaining}{excludedCount > 0 && <span className="text-primary">*</span>}</> },
+          { label: t('Presi'), value: progress.done },
+          { label: t('Totale'), value: progress.total },
+        ]}>
+          {progress.total > 0 && <LinearProgress className="mt-3" value={progress.done} total={progress.total} label={t('Articoli presi')} />}
+        </Stats>
       </MascotPeek>
 
       {/* ---- Barra filtri: escludi membri / giorni ---- */}
       <div className="mt-3">
-      <Accordion id="shop-filters" mascot="zenitsu-cart" title={t('Filtri di calcolo')} icon={<SlidersHorizontal size={20} />} summary={filterSummary} defaultOpen>
+      <Accordion id="shop-filters" mascot="zenitsu-cart" title={t('Filtri di calcolo')} icon={<Tune />} summary={filterSummary} defaultOpen>
         <p className="label !mt-0">{t('Per chi')}</p>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {members.map((m) => {
             const on = !filters.excludedMemberIds.includes(m.id)
             return (
-              <button key={m.id} aria-pressed={on} onClick={() => toggleMember(m.id)} className={`chip !pl-1.5 ${on ? 'chip-active' : 'opacity-70'}`}>
-                <Avatar member={m} size={22} />{m.name}{!on && <X size={14} />}
-              </button>
+              <Chip key={m.id} onClick={() => toggleMember(m.id)} selected={on} leading={<Avatar member={m} size={24} />}>{m.name}
+              </Chip>
             )
           })}
         </div>
         <p className="label">{t('Giorni')}</p>
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid max-w-[560px] grid-cols-7 gap-1.5">
           {DAY_INDEXES.map((d) => {
             const on = !filters.excludedDays.includes(d)
-            return <button key={d} aria-pressed={on} onClick={() => toggleDay(d)} className={`chip justify-center !px-0 !text-xs ${on ? 'chip-active' : 'opacity-70'}`}>{dayShort(d)}</button>
+            return <button key={d} aria-pressed={on} onClick={() => toggleDay(d)} className="day state" data-on={on}>{dayShort(d)}</button>
           })}
         </div>
-        <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
-          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3, 4, 5, 6]) ? '!bg-brand/15 text-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3, 4, 5, 6])}>{t('Tutta la settimana')}</button>
-          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3, 4]) ? '!bg-brand/15 text-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3, 4])}>{t('Senza weekend')}</button>
-          <button className={`chip !text-xs ${sameDays([0, 1, 2, 3]) ? '!bg-brand/15 text-brand' : ''}`} onClick={() => setDays([0, 1, 2, 3])}>{t('Lun–Gio')}</button>
-          {excludedCount > 0 && <button className="chip !text-xs text-brand" onClick={() => setFilters({ excludedMemberIds: [], excludedDays: [] })}><RotateCcw size={13} />{t('Azzera filtri')}</button>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Chip selected={sameDays([0, 1, 2, 3, 4, 5, 6])} onClick={() => setDays([0, 1, 2, 3, 4, 5, 6])}>{t('Tutta la settimana')}</Chip>
+          <Chip selected={sameDays([0, 1, 2, 3, 4])} onClick={() => setDays([0, 1, 2, 3, 4])}>{t('Senza weekend')}</Chip>
+          <Chip selected={sameDays([0, 1, 2, 3])} onClick={() => setDays([0, 1, 2, 3])}>{t('Lun–Gio')}</Chip>
+          {excludedCount > 0 && <Chip onClick={() => setFilters({ excludedMemberIds: [], excludedDays: [] })}><RestartAlt size={18} />{t('Azzera filtri')}</Chip>}
         </div>
         <div className="mt-3">
           <Segmented value={grouped ? 'cat' : 'az'} onChange={(v) => setGrouped(v === 'cat')} options={[{ id: 'az', label: t('A–Z') }, { id: 'cat', label: t('Per categoria') }]} />
@@ -158,12 +160,12 @@ export function ShoppingView() {
             text={excludedCount > 0 ? t('I filtri attuali escludono tutti i piani: riattiva qualche membro o giorno.') : t('Aggiungi alimenti ai piani per generare la spesa.')} />
         )}
         {sections.map((s) => (
-          <section key={s.category || 'all'} className="card overflow-hidden">
-            <header className="flex justify-between border-b border-line/60 px-4 py-2.5 text-[13px] font-medium text-muted">
+          <section key={s.category || 'all'} className="card card-elevated overflow-hidden">
+            <header className="flex justify-between px-4 pb-1 pt-4 text-title-small text-on-surface-variant">
               <span>{s.category ? t(s.category) : t('Articoli')}</span>
               <span className="tabular-nums">{s.lines.filter((l) => !l.checked).length}/{s.lines.length}</span>
             </header>
-            <ul className="divide-y divide-line/50">
+            <ul className="pb-2">
               {/* una riga eliminata esce scorrendo di lato */}
               <AnimatePresence initial={false}>
                 {s.lines.map(renderLine)}
@@ -173,22 +175,22 @@ export function ShoppingView() {
         ))}
 
         {extras.length > 0 && (
-          <section className="card overflow-hidden">
-            <header className="flex justify-between border-b border-line/60 px-4 py-2.5 text-[13px] font-medium text-muted">
+          <section className="card card-elevated overflow-hidden">
+            <header className="flex justify-between px-4 pb-1 pt-4 text-title-small text-on-surface-variant">
               <span>{t('Extra')}</span>
               <span className="tabular-nums">{extras.filter((x) => !extraChecked(db, x)).length}/{extras.length}</span>
             </header>
-            <ul className="divide-y divide-line/50">
+            <ul className="pb-2">
               <AnimatePresence initial={false}>
                 {extras.map((x) => {
                   const done = extraChecked(db, x)
                   return (
-                    <motion.li key={x.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }}>
+                    <motion.li key={x.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={SPATIAL}>
                       <ListRow label={t('Rimuovi {name}', { name: x.name })} onDelete={() => commit((d) => removeExtra(d, x.id))}>
-                        <div className={`flex items-center gap-3 px-4 py-3 ${done ? 'opacity-60' : ''}`}>
+                        <div className={`flex min-h-[72px] items-center gap-4 px-4 py-2 ${done ? 'opacity-70' : ''}`}>
                           <CheckBubble checked={done} label={t(done ? '{name}: da comprare' : '{name}: preso', { name: x.name })} onClick={(e) => onToggleExtra(e, x)} />
-                          <span className={`min-w-0 flex-1 truncate font-semibold ${done ? 'line-through' : ''}`}>{x.name}</span>
-                          {x.quantity && <span className="shrink-0 text-sm font-semibold text-muted">{x.quantity}</span>}
+                          <span className={`min-w-0 flex-1 truncate text-body-large ${done ? 'line-through' : ''}`}>{x.name}</span>
+                          {x.quantity && <span className="shrink-0 text-title-small text-on-surface-variant">{x.quantity}</span>}
                         </div>
                       </ListRow>
                     </motion.li>
@@ -200,12 +202,12 @@ export function ShoppingView() {
         )}
 
         {done.length > 0 && (
-          <section className="card overflow-hidden" data-testid="settled-lines">
-            <header className="flex justify-between border-b border-line/60 px-4 py-2.5 text-[13px] font-medium text-muted">
+          <section className="card card-elevated overflow-hidden" data-testid="settled-lines">
+            <header className="flex justify-between px-4 pb-1 pt-4 text-title-small text-on-surface-variant">
               <span>{t('Già presi o in dispensa')}</span>
               <span className="tabular-nums">{done.length}</span>
             </header>
-            <ul className="divide-y divide-line/50">
+            <ul className="pb-2">
               <AnimatePresence initial={false}>
                 {done.map(renderLine)}
               </AnimatePresence>
@@ -214,13 +216,13 @@ export function ShoppingView() {
         )}
 
         {hiddenKeys.length > 0 && (
-          <button className="btn w-full" onClick={() => commit((d) => restoreLines(d, hiddenKeys))}>
-            <RotateCcw size={16} />{tp(hiddenKeys.length, '{n} articolo eliminato · Ripristina', '{n} articoli eliminati · Ripristina', { n: hiddenKeys.length })}
+          <button className="btn btn-tonal state w-full" onClick={() => commit((d) => restoreLines(d, hiddenKeys))}>
+            <RestartAlt size={20} />{tp(hiddenKeys.length, '{n} articolo eliminato · Ripristina', '{n} articoli eliminati · Ripristina', { n: hiddenKeys.length })}
           </button>
         )}
 
         {progress.total > 0 && (
-          <ConfirmButton className="w-full" label={<><RotateCcw size={16} />{t('Nuova spesa · resetta spunte')}</>} confirmLabel={t('Tocca ancora: azzera le spunte e gli extra presi')}
+          <ConfirmButton className="btn btn-outlined w-full" title={t('Iniziare una nuova spesa?')} text={t('Le spunte e gli extra già presi verranno azzerati.')} label={<><RestartAlt size={20} />{t('Nuova spesa · resetta spunte')}</>}
             onConfirm={() => commit(resetShopping)} />
         )}
       </div>
@@ -232,18 +234,13 @@ export function ShoppingView() {
   )
 }
 
-/** «Preso»: un tondo come la categoria nelle Transazioni di Money Duo; a riposo un carrello con un check in trasparenza, da preso il check pieno. */
+/** «Preso»: icon button con selezione; a riposo tonale con il carrello, da preso pieno con la spunta. */
 function CheckBubble({ checked, label, onClick }: { checked: boolean; label: string; onClick: (e: React.MouseEvent) => void }) {
   return (
-    <motion.button whileTap={{ scale: 0.85 }} onClick={onClick} role="checkbox" aria-checked={checked} aria-label={label}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${checked ? 'bg-brand text-onbrand' : 'bg-brand/15 text-brand'}`}>
-      {checked ? <Check size={20} strokeWidth={3} /> : (
-        <span className="relative block h-5 w-5 opacity-50" aria-hidden>
-          <ShoppingCart size={20} strokeWidth={2} />
-          <Check size={9} strokeWidth={4} className="absolute left-[8px] top-[3.5px]" />
-        </span>
-      )}
-    </motion.button>
+    <button type="button" onClick={onClick} role="checkbox" aria-checked={checked} aria-label={label}
+      className={`icon-btn state ${checked ? 'icon-btn-filled' : 'icon-btn-tonal'}`}>
+      {checked ? <Check /> : <ShoppingCart />}
+    </button>
   )
 }
 
@@ -258,12 +255,10 @@ function ExtraSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
   return (
     <Sheet open={open} onClose={onClose} title={t('Voce extra')}
-      footer={<button className="btn btn-primary w-full !py-3.5" disabled={!name.trim()} onClick={save}><Plus size={16} />{t('Aggiungi alla spesa')}</button>}>
-      <p className="text-sm text-muted">{t('Articoli non legati alla dieta (es. carta forno, detersivo).')}</p>
-      <label className="label">{t('Nome')}</label>
-      <input className="field" value={name} autoFocus placeholder={t('Carta forno')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
-      <label className="label">{t('Quantità (facoltativa)')}</label>
-      <input className="field" value={qty} placeholder={t('2 rotoli')} onChange={(e) => setQty(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+      footer={<button className="sheet-action state" disabled={!name.trim()} onClick={save}><Add size={20} />{t('Aggiungi alla spesa')}</button>}>
+      <p className="text-body-medium text-on-surface-variant">{t('Articoli non legati alla dieta (es. carta forno, detersivo).')}</p>
+      <TextField label={t('Nome')} className="mt-4" value={name} autoFocus placeholder={t('Carta forno')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+      <TextField label={t('Quantità (facoltativa)')} className="mt-4" value={qty} placeholder={t('2 rotoli')} onChange={(e) => setQty(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
     </Sheet>
   )
 }

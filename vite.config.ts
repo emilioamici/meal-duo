@@ -21,8 +21,8 @@ function resolveBase(): string {
 }
 
 const base = resolveBase()
-// Colore del tema chiaro (Mochi) = --bg, vedi DESIGN_SYSTEM.md §1.2
-const THEME_BG = '#f2f2f7'
+// Colore del tema chiaro (Mochi) = --md-sys-color-surface (src/styles/md-tokens.css)
+const THEME_BG = '#fff8f6'
 
 export default defineConfig({
   base,
@@ -52,7 +52,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         navigateFallback: `${base}index.html`,
         // Le API Google non vanno mai messe in cache dal service worker
         navigateFallbackDenylist: [/^\/api\//, /privacy\.html$/],

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Background, BottomNav, Celebration, SideNav, Toast } from './components/Chrome'
+import { BottomNav, Celebration, SideNav, SnackbarHost, Toast } from './components/Chrome'
 import { StoreProvider, useStore } from './state/store'
 import { UiProvider, useUi, type Tab } from './state/ui'
 import { TodayView } from './views/TodayView'
@@ -19,6 +19,7 @@ import { pendingInvite } from './sync/invite'
 import { isPristine } from './services/dbOps'
 import { markSeen, seenVersion } from './lib/whatsNew'
 import { useSuppReminderSync } from './sync/suppReminders'
+import { ACCELERATE, DECELERATE } from './lib/motion'
 import { buildShoppingList, shoppingProgress } from './services/shoppingListEngine'
 
 function AppShell() {
@@ -28,7 +29,9 @@ function AppShell() {
   const { filters } = useUi()
   const scroller = useRef<HTMLDivElement>(null)
   const [overlay, setOverlay] = useState<HTMLElement | null>(null)
-  const hosts = useMemo(() => ({ overlay }), [overlay])
+  const [appbar, setAppbar] = useState<HTMLElement | null>(null)
+  const [scrolled, setScrolled] = useState(false) // contenuto sotto la top app bar
+  const hosts = useMemo(() => ({ overlay, appbar }), [overlay, appbar])
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [tab])
 
   // da tastiera (PC): 1–4 cambiano schermata, se non si sta scrivendo e non c'è un foglio aperto
@@ -38,7 +41,7 @@ function AppShell() {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
       const el = e.target as HTMLElement | null
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
-      if (document.querySelector('[role="dialog"]')) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
       const i = ['1', '2', '3', '4'].indexOf(e.key)
       if (i >= 0) setTab(order[i])
     }
@@ -53,30 +56,29 @@ function AppShell() {
 
   return (
     <OverlayCtx.Provider value={hosts}>
-      <Background />
-      {/* telefono: una colonna con la barra in basso; da 768 px barra laterale e contenuto a tutta larghezza (colonne su schermi larghi) */}
-      <div className="mx-auto flex h-full max-w-md md:max-w-none">
+      {/* telefono: contenuto e navigation bar in basso; da 600 px navigation rail a sinistra e contenuto a tutta larghezza (colonne su schermi larghi) */}
+      <div className="flex h-full">
         <SideNav shopBadge={badge} />
-        <div className="relative h-full min-w-0 flex-1 overflow-hidden">
-          <div ref={scroller} className="h-full overflow-y-auto overscroll-contain px-4 pt-safe pb-32 md:px-8 md:pb-24 lg:px-10">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={tab} className="mx-auto w-full max-w-md pt-3 md:max-w-3xl md:pt-6 lg:max-w-6xl"
-                initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }} transition={{ duration: 0.18 }}>
-                {tab === 'today' && <TodayView />}
-                {tab === 'week' && <WeekView />}
-                {tab === 'shop' && <ShoppingView />}
-                {tab === 'settings' && <SettingsView />}
-              </motion.div>
-            </AnimatePresence>
+        <div className="flex h-full min-w-0 flex-1 flex-col">
+          <div ref={setAppbar} data-testid="app-bar" className={`pt-safe z-20 shrink-0 transition-colors duration-200 ${scrolled ? 'bg-surface-container' : 'bg-surface'}`} />
+          <div className="relative min-h-0 flex-1">
+            <div ref={scroller} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)} className="h-full overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-24 md:px-6">
+              {/* cambio di destinazione: dissolvenza «fade through» */}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={tab} className="mx-auto w-full max-w-[1200px] pt-2"
+                  initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1, transition: { duration: 0.21, ease: DECELERATE } }}
+                  exit={{ opacity: 0, transition: { duration: 0.09, ease: ACCELERATE } }}>
+                  {tab === 'today' && <TodayView />}
+                  {tab === 'week' && <WeekView />}
+                  {tab === 'shop' && <ShoppingView />}
+                  {tab === 'settings' && <SettingsView />}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+            <div id="shell-overlay" ref={setOverlay} className="pointer-events-none absolute inset-0 z-30" />
+            <SnackbarHost><NotificationToast /><Toast /></SnackbarHost>
           </div>
-          {/* effetto bordo di scorrimento: il contenuto si sfuma sotto la barra di stato e dietro la barra delle schede */}
-          <div aria-hidden className="scroll-edge-top" />
-          <div aria-hidden className="scroll-edge-bottom md:hidden" />
-          <div id="shell-overlay" ref={setOverlay} className="pointer-events-none absolute inset-0 z-30" />
           <BottomNav shopBadge={badge} />
-          <Toast />
-          <NotificationToast />
           <NotificationCenter />
           <ConnectSheet />
           <WhatsNew />
@@ -100,12 +102,12 @@ function Root() {
   // così chi crea la famiglia dopo non vede subito «Novità»
   useEffect(() => { if (seenVersion() === null && isPristine(db) && !sync.fileId) markSeen() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [local, setLocal] = useState(() => !pendingInvite() && (isLocalMode() || !isPristine(db))) // chi ha già dati propri non vede il Gate; un invito lo apre sempre
-  if (!sync.fileId && !local) return <><Background /><Gate onLocal={() => setLocal(true)} /></>
+  if (!sync.fileId && !local) return <Gate onLocal={() => setLocal(true)} />
   const locked = !!sync.fileId && sync.status === 'auth'
   return (
     <>
       <div className="h-full" aria-hidden={locked || undefined} {...(locked ? { inert: true } : {})}><AppShell /></div>
-      {locked && <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" data-testid="login-overlay"><Gate reconnect /></div>}
+      {locked && <div className="fixed inset-0 z-[100] overflow-y-auto bg-surface" data-testid="login-overlay"><Gate reconnect /></div>}
     </>
   )
 }

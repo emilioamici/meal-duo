@@ -1,80 +1,18 @@
+@import './styles/md-tokens.css';
+@import './styles/md-system.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ---------- Token: ogni token va dichiarato nei TRE blocchi (chiaro, scuro di sistema, scuro scelto) ----------
- * Colori dinamici come quelli di sistema Apple (HIG «Color»): sfondo raggruppato, superfici secondarie, etichette,
- * separatori e riempimenti; l'accento è l'arancio di Meal Duo, con varianti chiara/scura e a contrasto aumentato.
- * Liquid Glass (HIG «Materials»): il vetro non ha colore proprio, prende quello del contenuto che ha sotto. */
-:root {
-  --bg: 242 242 247;  --surface: 255 255 255;  --ink: 0 0 0;  --muted: 108 108 112;  --line: 198 198 200;
-  --fill: 120 120 128 / 0.12;  --fill-strong: 120 120 128 / 0.2;  --thumb: 255 255 255;
-  --brand: 197 83 0;   --onbrand: 255 255 255;  --badge: 255 56 60;
-  --inc: 0 137 50;    --exp: 233 21 45;          --trf: 0 122 255;
-  --glass: 255 255 255 / 0.08;  --glass-top: 255 255 255 / 0.22;  --glass-strong: 255 255 255 / 0.58;  --glass-blur: 2px;
-  --glass-rim: 255 255 255 / 0.95;  --glass-rim-soft: 255 255 255 / 0.45;  --glass-glow: 255 255 255 / 0.28;  --glass-shade: 60 30 10 / 0.16;  --glass-lens: 255 255 255 / 0.5;
-  --material: 255 255 255 / 0.58;  --material-rim: 255 255 255 / 0.7;
-  --wp-base: 250 238 228;  --wp-1: 255 166 92;  --wp-2: 255 112 128;  --wp-3: 110 170 255;  --wp-4: 255 214 120;  --wp-5: 186 140 255;
-  --scrim: 0 0 0 / 0.18;
-  color-scheme: light dark;
-}
-:root[data-theme='light'] { color-scheme: light; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: 0 0 0;  --surface: 28 28 30;  --ink: 255 255 255;  --muted: 152 152 159;  --line: 56 56 58;
-    --fill: 118 118 128 / 0.24;  --fill-strong: 118 118 128 / 0.36;  --thumb: 99 99 102;
-    --brand: 255 146 48;  --onbrand: 255 255 255;  --badge: 255 66 69;
-    --inc: 48 209 88;   --exp: 255 66 69;          --trf: 10 132 255;
-    --glass: 255 255 255 / 0.06;  --glass-top: 255 255 255 / 0.14;  --glass-strong: 30 30 34 / 0.6;  --glass-blur: 2px;
-    --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.14;  --glass-glow: 255 255 255 / 0.08;  --glass-shade: 0 0 0 / 0.55;  --glass-lens: 255 255 255 / 0.16;
-    --material: 28 28 32 / 0.55;  --material-rim: 255 255 255 / 0.1;
-    --wp-base: 8 8 14;  --wp-1: 255 128 30;  --wp-2: 170 40 110;  --wp-3: 30 90 200;  --wp-4: 200 130 30;  --wp-5: 100 50 200;
-    --scrim: 0 0 0 / 0.4;
-    color-scheme: dark;
-  }
-}
-:root[data-theme='dark'] {
-  --bg: 0 0 0;  --surface: 28 28 30;  --ink: 255 255 255;  --muted: 152 152 159;  --line: 56 56 58;
-  --fill: 118 118 128 / 0.24;  --fill-strong: 118 118 128 / 0.36;  --thumb: 99 99 102;
-  --brand: 255 146 48;  --onbrand: 255 255 255;  --badge: 255 66 69;
-  --inc: 48 209 88;   --exp: 255 66 69;          --trf: 10 132 255;
-  --glass: 255 255 255 / 0.06;  --glass-top: 255 255 255 / 0.14;  --glass-strong: 30 30 34 / 0.6;  --glass-blur: 2px;
-  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.14;  --glass-glow: 255 255 255 / 0.08;  --glass-shade: 0 0 0 / 0.55;  --glass-lens: 255 255 255 / 0.16;
-  --material: 28 28 32 / 0.55;  --material-rim: 255 255 255 / 0.1;
-  --wp-base: 8 8 14;  --wp-1: 255 128 30;  --wp-2: 170 40 110;  --wp-3: 30 90 200;  --wp-4: 200 130 30;  --wp-5: 100 50 200;
-  --scrim: 0 0 0 / 0.4;
-  color-scheme: dark;
-}
-
-/* Contrasto aumentato (HIG: ogni colore personalizzato ha la sua variante a contrasto aumentato, il vetro diventa più coprente) */
-@media (prefers-contrast: more) {
-  :root {
-    --muted: 72 72 76;  --line: 140 140 145;  --brand: 158 58 0;  --onbrand: 255 255 255;
-    --inc: 0 112 40;  --exp: 200 0 30;  --trf: 0 80 200;
-    --glass: 255 255 255 / 0.86;  --glass-top: 255 255 255 / 0.9;  --glass-strong: 255 255 255 / 0.95;  --material: 255 255 255 / 0.95;  --glass-rim: 0 0 0 / 0.35;  --glass-rim-soft: 0 0 0 / 0.25;
-  }
-}
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --muted: 190 190 196;  --line: 110 110 115;  --brand: 255 170 100;  --onbrand: 0 0 0;
-    --inc: 74 217 104;  --exp: 255 105 110;  --trf: 92 184 255;
-    --glass: 28 28 30 / 0.9;  --glass-top: 40 40 44 / 0.92;  --glass-strong: 28 28 30 / 0.96;  --material: 28 28 30 / 0.96;  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.3;
-  }
-}
-@media (prefers-contrast: more) {
-  :root[data-theme='dark'] {
-    --muted: 190 190 196;  --line: 110 110 115;  --brand: 255 170 100;  --onbrand: 0 0 0;
-    --inc: 74 217 104;  --exp: 255 105 110;  --trf: 92 184 255;
-    --glass: 28 28 30 / 0.9;  --glass-top: 40 40 44 / 0.92;  --glass-strong: 28 28 30 / 0.96;  --material: 28 28 30 / 0.96;  --glass-rim: 255 255 255 / 0.5;  --glass-rim-soft: 255 255 255 / 0.3;
-  }
-}
+/* Raggio e opacità del ripple: registrati, così si possono animare (src/lib/ripple.ts) */
+@property --ripple-r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ripple-o { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 /* ---------- Reset "da app" (§2.1) ---------- */
 html, body, #root { height: 100%; }
 html { overscroll-behavior: none; overflow-x: clip; }
 body {
-  @apply bg-bg text-ink font-sans antialiased;
-  font-size: 17px; letter-spacing: -0.01em;
+  @apply bg-surface text-body-large font-sans text-on-surface antialiased;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   overscroll-behavior: none;
@@ -84,123 +22,173 @@ body {
 input, textarea { -webkit-touch-callout: default; }
 @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
 button { @apply select-none; }
+b { font-weight: 600; }
 ::-webkit-scrollbar { display: none; }
 * { scrollbar-width: none; }
 /* con mouse (PC, tablet con tastiera) la barra di scorrimento serve: sottile e discreta */
 @media (hover: hover) and (pointer: fine) {
-  ::-webkit-scrollbar { display: block; width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: rgb(var(--muted) / 0.35); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
-  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--muted) / 0.55); background-clip: content-box; }
-  * { scrollbar-width: thin; scrollbar-color: rgb(var(--muted) / 0.4) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--md-sys-color-outline-variant) transparent; }
 }
 /* navigazione da tastiera: anello di focus visibile solo con la tastiera */
-:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
-input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
-@media (hover: hover) { .btn:hover, .chip:hover { filter: brightness(0.97); } .btn-primary:hover { filter: brightness(1.06); } }
+:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+.tf-input:focus-visible, [data-panel]:focus-visible { outline: none; }
 
-.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
 .pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
-/* ---------- Componenti ----------
- * Due livelli, come chiede Apple:
- *  · livello dei controlli e della navigazione (barra delle schede, barra laterale, pulsanti della barra in alto, FAB, fogli, avvisi)
- *    in Liquid Glass: `.glass` (variante «regular»), `.glass-strong` (più coprente, per i pannelli con molto testo), `.glass-tint` (vetro colorato
- *    per l'unica azione principale), `.btn-glass` per i pulsanti che galleggiano sopra il contenuto;
- *  · livello del contenuto (schede, righe, campi, pulsanti dentro le schede) con superfici e riempimenti standard, mai vetro. */
 @layer components {
-  /* Liquid Glass: quasi trasparente, sfocatura leggera, rifrazione ai bordi (filtro SVG #lg-refract, dove il browser lo supporta),
-   * luce speculare sul bordo, bagliore interno e ombra morbida. Il vetro non ha colore: prende quello dello sfondo. */
-  .glass, .glass-strong, .btn-glass {
-    background: linear-gradient(180deg, rgb(var(--glass-top)), rgb(var(--glass)) 55%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.9) brightness(1.08);
-    backdrop-filter: blur(var(--glass-blur)) saturate(1.9) brightness(1.08);
-    box-shadow: inset 0 1px 1px rgb(var(--glass-rim)), inset 0 -1px 1px rgb(var(--glass-rim-soft)), inset 0 0 14px rgb(var(--glass-glow)),
-                0 10px 30px -8px rgb(var(--glass-shade)), 0 2px 6px -1px rgb(var(--glass-shade));
+  /* ---------- State layer e ripple: velo del colore del contenuto sopra il contenitore (hover 8%, focus e pressione 10%, trascinamento 16%) ---------- */
+  .state { position: relative; }
+  .state::before, .state::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
+  .state::before { background: currentColor; transition: opacity var(--md-sys-motion-effects-fast); }
+  .state::after { background: radial-gradient(circle at var(--ripple-x, 50%) var(--ripple-y, 50%), currentColor calc(var(--ripple-r) * 0.7), transparent var(--ripple-r));
+    opacity: var(--ripple-o, 0); }
+  @media (hover: hover) { .state:hover::before { opacity: var(--md-sys-state-hover); } }
+  .state:focus-visible::before { opacity: var(--md-sys-state-focus); }
+  .state:active::before { opacity: var(--md-sys-state-pressed); }
+  .state[data-dragged]::before { opacity: var(--md-sys-state-dragged); }
+  .state:disabled::before, .state:disabled::after { display: none; }
+
+  /* ---------- Bottoni: 40 px (taglia S) e 56 px (taglia M); premuti cambiano forma, come in M3 Expressive ---------- */
+  .btn { @apply inline-flex min-h-[40px] shrink-0 select-none items-center justify-center gap-2 px-4 py-2 text-center text-label-large;
+    border-radius: 20px; transition: border-radius var(--md-sys-motion-spatial-fast), background-color var(--md-sys-motion-effects-default), color var(--md-sys-motion-effects-default); }
+  .btn:active { border-radius: var(--md-sys-shape-corner-small); }
+  .btn-lg { @apply min-h-[56px] px-6 py-4 text-title-medium; border-radius: 28px; }
+  .btn-lg:active { border-radius: var(--md-sys-shape-corner-medium); }
+  .btn-filled { @apply bg-primary text-on-primary; }
+  .btn-tonal { @apply bg-secondary-container text-on-secondary-container; }
+  .btn-elevated { @apply bg-surface-container-low text-primary shadow-1; }
+  .btn-outlined { @apply border border-outline-variant text-on-surface-variant; }
+  .btn-text { @apply px-3 text-primary; }
+  .btn-danger { @apply text-error; }
+  .btn-filled:disabled, .btn-tonal:disabled, .btn-elevated:disabled, .fab:disabled, .icon-btn-filled:disabled, .icon-btn-tonal:disabled {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); box-shadow: none; }
+  .btn:disabled, .icon-btn:disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); pointer-events: none; }
+  .btn-outlined:disabled { border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
+  /* azione principale di un foglio: grande e a tutta larghezza sul telefono, bottone normale a destra nei dialog */
+  .sheet-action { @apply btn btn-lg btn-filled w-full; }
+  @media (min-width: 600px) {
+    .sheet-action { @apply w-auto px-6 text-label-large; min-height: 40px; padding-block: 8px; border-radius: 20px; }
   }
-  /* Chromium (classe .lg-refract su <html>, messa da main.tsx): rifrazione vera dei bordi, come una lente. Gli altri browser tengono la sfocatura. */
-  .lg-refract .glass, .lg-refract .btn-glass { backdrop-filter: url(#lg-refract) blur(var(--glass-blur)) saturate(1.9) brightness(1.08); }
-  .glass-strong { background: linear-gradient(180deg, rgb(var(--glass-top)), rgb(var(--glass-strong)) 40%);
-    -webkit-backdrop-filter: blur(24px) saturate(1.9) brightness(1.04); backdrop-filter: blur(24px) saturate(1.9) brightness(1.04); }
-  .glass::before, .glass-strong::before, .btn-glass::before {
-    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1.5px;
-    background: linear-gradient(135deg, rgb(var(--glass-rim)) 0%, rgb(var(--glass-rim-soft)) 18%, transparent 40%, transparent 65%, rgb(var(--glass-rim-soft)) 85%, rgb(var(--glass-rim)) 100%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  /* lente della scheda selezionata nella barra (il «vetro dentro il vetro» del selettore di sistema) */
-  .glass-active { background: rgb(var(--glass-lens)); }
-  /* vetro colorato: solo per l'azione principale (HIG «Liquid Glass color»: il colore va sullo sfondo, non su simboli e testo) */
-  .glass-tint { background: linear-gradient(180deg, rgb(var(--brand) / 0.72), rgb(var(--brand) / 0.9)) !important; color: rgb(var(--onbrand)) !important; }
-  .glass-tint::before { background: linear-gradient(135deg, rgb(255 255 255 / 0.7), transparent 45%, transparent 62%, rgb(255 255 255 / 0.3)) !important; }
 
-  /* Pulsanti (capsula, come i controlli di iOS 26). Nel contenuto: riempimento grigio di sistema o pieno con l'accento. */
-  .btn { @apply relative inline-flex min-h-[44px] select-none items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold text-ink
-    transition-[transform,background-color,filter] duration-200 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
-    background: rgb(var(--fill)); }
-  .btn:active { background: rgb(var(--fill-strong)); }
-  .btn-primary { background: rgb(var(--brand)); color: rgb(var(--onbrand)); }
-  .btn-primary:active { background: rgb(var(--brand)); filter: brightness(0.92); }
-  .btn-danger { @apply text-exp; }
-  /* Pulsante di vetro (barra in alto, chiusura dei fogli, FAB): al tocco si gonfia come una goccia e si illumina */
-  .btn-glass { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s; }
-  .btn-glass:active { background: rgb(var(--glass)); transform: scale(1.08); }
-  .btn-glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
-    background: radial-gradient(circle at var(--lg-x, 50%) var(--lg-y, 50%), rgb(255 255 255 / 0.45), transparent 65%); }
-  .btn-glass:active::after { opacity: 1; }
+  /* ---------- Icon button: 40 px, area di tocco 48 ---------- */
+  .icon-btn { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center text-on-surface-variant; border-radius: 20px;
+    transition: border-radius var(--md-sys-motion-spatial-fast), background-color var(--md-sys-motion-effects-default), color var(--md-sys-motion-effects-default); }
+  .icon-btn:active { border-radius: var(--md-sys-shape-corner-small); }
+  .icon-btn-filled { @apply bg-primary text-on-primary; }
+  .icon-btn-tonal { @apply bg-secondary-container text-on-secondary-container; }
+  /* interruttore a icona: selezionato = pieno e quadrato */
+  .icon-btn[aria-checked='true'] { border-radius: var(--md-sys-shape-corner-medium); }
 
-  /* Sezioni raggruppate (liste «inset grouped» di iOS 26: angoli più ampi, niente bordi né ombre) */
-  /* Materiale standard nel contenuto (HIG: «thin material»): traslucido e sfocato, così si vede lo sfondo, ma più coprente del vetro */
-  .card { @apply rounded-[26px]; background: rgb(var(--material));
-    -webkit-backdrop-filter: blur(30px) saturate(1.7); backdrop-filter: blur(30px) saturate(1.7);
-    box-shadow: inset 0 0 0 0.5px rgb(var(--material-rim)), 0 1px 2px rgb(0 0 0 / 0.04); }
+  /* ---------- FAB ---------- */
+  .fab { @apply inline-flex h-14 min-w-[56px] items-center justify-center gap-2 rounded-lg bg-primary-container px-4 text-title-medium text-on-primary-container shadow-3;
+    transition: box-shadow var(--md-sys-motion-effects-default); }
 
-  .field { @apply w-full rounded-xl border-0 px-3.5 py-2.5 text-[17px] text-ink outline-none transition placeholder:text-muted/70 focus:ring-2 focus:ring-brand/40;
-    background: rgb(var(--fill)); min-height: 44px; }
+  /* ---------- Card: elevata (elenchi), piena (riepiloghi), con contorno (avvisi e scelte) ---------- */
+  .card { @apply rounded-md; }
+  .card-elevated { @apply bg-surface-container-low shadow-1; }
+  .card-filled { @apply bg-surface-container-highest; }
+  .card-outlined { @apply border border-outline-variant bg-surface; }
+
+  /* ---------- Chip: 32 px, angoli 8; `aria-pressed`/`aria-selected`/`aria-checked` = selezionato ---------- */
+  .chip { @apply inline-flex min-h-[32px] shrink-0 select-none items-center gap-2 whitespace-nowrap rounded-sm border border-outline-variant px-3 text-label-large text-on-surface-variant;
+    transition: background-color var(--md-sys-motion-effects-default), color var(--md-sys-motion-effects-default), border-color var(--md-sys-motion-effects-default); }
+  .chip[data-on='true'] { @apply border-transparent bg-secondary-container text-on-secondary-container; }
+  .chip:disabled { opacity: 0.38; }
+
+  /* ---------- Giorno della settimana: toggle button, tondo a riposo e quadrato da selezionato ---------- */
+  .day { @apply flex h-10 w-full items-center justify-center bg-surface-container-high text-label-large text-on-surface-variant; border-radius: 20px;
+    transition: border-radius var(--md-sys-motion-spatial-fast), background-color var(--md-sys-motion-effects-default), color var(--md-sys-motion-effects-default); }
+  .day[data-on='true'] { @apply bg-primary text-on-primary; border-radius: var(--md-sys-shape-corner-medium); }
+
+  /* ---------- Connected button group (al posto del segmented button) ---------- */
+  .group-btn { @apply flex min-h-[40px] min-w-0 flex-1 items-center justify-center gap-1 bg-surface-container-high px-3 py-2 text-label-large text-on-surface-variant;
+    border-radius: 8px; transition: border-radius var(--md-sys-motion-spatial-fast), background-color var(--md-sys-motion-effects-default), color var(--md-sys-motion-effects-default); }
+  .group-btn:first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
+  .group-btn:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
+  .group-btn:active { border-radius: 4px; }
+  .group-btn[data-on='true'] { @apply bg-secondary text-on-secondary; border-radius: 20px; }
+
+  /* ---------- Campo di testo «filled»: etichetta che sale, indicatore che si apre dal centro ---------- */
+  .tf { @apply relative flex min-h-[56px] items-stretch bg-surface-container-highest; border-radius: 4px 4px 0 0; }
+  .tf::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: var(--md-sys-color-on-surface); opacity: 0; transition: opacity var(--md-sys-motion-effects-fast);
+    }
+  @media (hover: hover) { .tf:hover::before { opacity: var(--md-sys-state-hover); } }
+  .tf:focus-within::before { opacity: 0; }
+  .tf-line { position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: var(--md-sys-color-on-surface-variant); pointer-events: none; }
+  .tf-line::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: var(--md-sys-color-primary); transform: scaleX(0); transition: transform 200ms var(--md-sys-motion-easing-standard); }
+  .tf:focus-within .tf-line::after { transform: scaleX(1); }
+  .tf-input { @apply relative block w-full min-w-0 appearance-none border-0 bg-transparent px-4 pb-2 pt-6 text-body-large text-on-surface outline-none; min-height: 56px; border-radius: inherit; caret-color: var(--md-sys-color-primary); }
+  .tf[data-nolabel] .tf-input { @apply py-4; }
+  .tf[data-leading] .tf-input { padding-inline-start: 52px; }
+  .tf-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 0; transition: opacity var(--md-sys-motion-effects-fast); }
+  .tf-input:focus::placeholder, .tf[data-nolabel] .tf-input::placeholder { opacity: 1; }
+  .tf-label { @apply pointer-events-none absolute left-4 top-4 truncate text-body-large text-on-surface-variant; max-width: calc(100% - 32px); transform-origin: 0 0;
+    transition: transform 200ms var(--md-sys-motion-easing-standard), color 200ms var(--md-sys-motion-easing-standard); }
+  .tf-input:focus ~ .tf-label, .tf-input:not(:placeholder-shown) ~ .tf-label, .tf[data-float] .tf-label { transform: translateY(-9px) scale(0.75); }
+  .tf-input:focus ~ .tf-label { color: var(--md-sys-color-primary); }
+  .tf[data-error] .tf-label { color: var(--md-sys-color-error); }
+  .tf[data-error] .tf-line, .tf[data-error] .tf-line::after { background: var(--md-sys-color-error); }
+  .tf:has(.tf-input:disabled) { background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent); }
+  .tf-input:disabled, .tf-input:disabled ~ .tf-label { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+  select.tf-input { @apply cursor-pointer truncate pr-12; }
+  select.tf-input option, select.tf-input optgroup { background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
   /* iOS Safari: il campo data vuoto sfora e collassa; lo si fissa a larghezza e altezza */
-  .field[type='date'] { @apply block min-w-0 max-w-full appearance-none text-left; width: 100%; min-height: 46px; box-sizing: border-box; }
-  .field[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
-  /* intestazioni di sezione: maiuscole solo all'iniziale, come nelle liste di iOS 26 */
-  .label { @apply mb-1.5 mt-5 block px-4 text-[13px] font-medium text-muted; }
+  .tf-input[type='date'], .tf-input[type='time'] { @apply max-w-full text-left; box-sizing: border-box; }
+  .tf-input::-webkit-date-and-time-value { text-align: left; min-height: 1.5em; }
+  /* ricerca: barra a capsula */
+  .tf-search { @apply rounded-full bg-surface-container-high; }
+  .tf-help { @apply px-4 pt-1 text-body-small text-on-surface-variant; }
 
-  .chip { @apply inline-flex min-h-[34px] shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[15px] font-medium text-ink transition active:scale-95;
-    background: rgb(var(--fill)); }
-  .chip-active { @apply font-semibold text-brand; background: rgb(var(--brand) / 0.16); }
+  /* ---------- Checkbox (18 px, angoli 2) e radio (20 px) ---------- */
+  .checkbox { @apply relative m-0 inline-grid h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none place-content-center border-2 border-on-surface-variant; border-radius: 2px;
+    transition: background-color var(--md-sys-motion-effects-fast), border-color var(--md-sys-motion-effects-fast); }
+  .checkbox::before { content: ''; position: absolute; inset: -13px; border-radius: 9999px; background: var(--md-sys-color-on-surface); opacity: 0; transition: opacity var(--md-sys-motion-effects-fast); }
+  @media (hover: hover) { .checkbox:hover::before { opacity: var(--md-sys-state-hover); } }
+  .checkbox:active::before { opacity: var(--md-sys-state-pressed); }
+  .checkbox::after { content: ''; width: 10px; height: 5px; margin-top: -3px; border: solid var(--md-sys-color-on-primary); border-width: 0 0 2px 2px; transform: rotate(-45deg) scale(0); transition: transform var(--md-sys-motion-spatial-fast); }
+  .checkbox:checked { background: var(--md-sys-color-primary); border-color: var(--md-sys-color-primary); }
+  .checkbox:checked::after { transform: rotate(-45deg) scale(1); }
+  .radio-dot { @apply inline-grid h-5 w-5 shrink-0 place-content-center rounded-full border-2 border-on-surface-variant; }
+  .radio-dot::after { content: ''; width: 10px; height: 10px; border-radius: 9999px; background: var(--md-sys-color-primary); transform: scale(0); transition: transform var(--md-sys-motion-spatial-fast); }
+  [aria-checked='true'] > .radio-dot { border-color: var(--md-sys-color-primary); }
+  [aria-checked='true'] > .radio-dot::after { transform: scale(1); }
 
-  .bg-fill { background: rgb(var(--fill)); }
+  /* ---------- Switch 52×32: pomello 16 → 24, 28 mentre si preme ---------- */
+  .switch { @apply relative inline-block h-8 w-[52px] shrink-0 rounded-full border-2 border-outline bg-surface-container-highest;
+    transition: background-color var(--md-sys-motion-effects-default), border-color var(--md-sys-motion-effects-default); }
+  .switch-thumb { @apply absolute left-0 top-0 grid h-7 w-7 place-content-center rounded-full text-transparent; transition: transform var(--md-sys-motion-spatial-fast); }
+  .switch-thumb::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--md-sys-color-outline); transform: scale(0.571); transition: transform var(--md-sys-motion-spatial-fast), background-color var(--md-sys-motion-effects-default); }
+  .switch-thumb::after { content: ''; position: absolute; inset: -6px; border-radius: 9999px; background: var(--md-sys-color-on-surface); opacity: 0; transition: opacity var(--md-sys-motion-effects-fast); }
+  @media (hover: hover) { .switch:hover .switch-thumb::after { opacity: var(--md-sys-state-hover); } }
+  .switch:active .switch-thumb::after { opacity: var(--md-sys-state-pressed); }
+  .switch:active .switch-thumb::before { transform: scale(1); }
+  .switch[aria-checked='true'] { @apply border-primary bg-primary; }
+  .switch[aria-checked='true'] .switch-thumb { transform: translateX(20px); color: var(--md-sys-color-primary); }
+  .switch[aria-checked='true'] .switch-thumb::before { transform: scale(0.857); background: var(--md-sys-color-on-primary); }
+  .switch[aria-checked='true']:active .switch-thumb::before { transform: scale(1); }
+
+  /* ---------- Avvisi nel contenuto ---------- */
+  .box { @apply rounded-md border border-outline-variant p-4; }
+  .note { @apply rounded-md bg-surface-container-highest p-3 text-body-small text-on-surface-variant; }
+  .note-info { @apply rounded-md bg-tertiary-container p-3 text-body-medium text-on-tertiary-container; }
+  .note-error { @apply rounded-md bg-error-container p-3 text-body-medium text-on-error-container; }
+  .note-success { @apply rounded-md bg-success-container p-3 text-body-medium text-on-success-container; }
+
+  /* titolo di un gruppo di controlli dentro schede e fogli */
+  .label { @apply mb-2 mt-5 block text-title-small text-on-surface-variant; }
+
+  /* ---------- Indicatori di avanzamento ---------- */
+  .spinner { animation: md-rotate 1.6s linear infinite; }
+  .spinner circle { stroke-dasharray: 100; animation: md-dash 1.6s var(--md-sys-motion-easing-standard) infinite; }
+  .spin { animation: md-rotate 1.2s linear infinite; }
 }
+@keyframes md-rotate { to { transform: rotate(360deg); } }
+@keyframes md-dash { 0%, 100% { stroke-dashoffset: 90; } 50% { stroke-dashoffset: 25; } }
 
-/* ---------- Effetto bordo di scorrimento (HIG «scroll edge effect»): il contenuto che passa sotto barre e pulsanti si sfuma ---------- */
-.scroll-edge-top, .scroll-edge-bottom { pointer-events: none; position: absolute; inset-inline: 0; z-index: 20;
-  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.scroll-edge-bottom { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.scroll-edge-top { top: 0; height: calc(env(safe-area-inset-top) + 20px);
-  background: linear-gradient(rgb(var(--wp-base) / 0.6), rgb(var(--wp-base) / 0));
-  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
-.scroll-edge-bottom { bottom: 0; height: calc(env(safe-area-inset-bottom) + 104px);
-  background: linear-gradient(rgb(var(--wp-base) / 0), rgb(var(--wp-base) / 0.35));
-  -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
-
-/* ---------- Accessibilità: senza backdrop-filter, «Riduci trasparenza», «Riduci movimento» ---------- */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .glass-strong, .btn-glass, .card { background: rgb(var(--surface)); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .lg-refract .glass, .lg-refract .btn-glass { backdrop-filter: none; }
-  .wallpaper { background: rgb(var(--bg)); }
-  .glass, .glass-strong, .btn-glass, .card { background: rgb(var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .glass-tint { background: rgb(var(--brand)) !important; }
-  .scroll-edge-top, .scroll-edge-bottom { -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
+/* ---------- «Riduci movimento»: restano solo i cambi di colore ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .btn-glass, .btn-glass:active { transition: none; transform: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  /* il caricamento deve comunque vedersi: gira piano invece di pulsare */
+  .spinner, .spin { animation: md-rotate 4s linear infinite !important; }
 }
-
-/* ---------- Sfondo: «carta da parati» calda e colorata (come lo sfondo di iOS): è quello che il vetro rifrange e lascia intravedere ---------- */
-.wallpaper { background:
-  radial-gradient(60% 45% at 12% 8%, rgb(var(--wp-1) / 0.85), transparent 70%),
-  radial-gradient(55% 40% at 95% 22%, rgb(var(--wp-2) / 0.6), transparent 70%),
-  radial-gradient(60% 45% at 85% 78%, rgb(var(--wp-3) / 0.55), transparent 70%),
-  radial-gradient(55% 40% at 8% 70%, rgb(var(--wp-4) / 0.7), transparent 70%),
-  radial-gradient(50% 35% at 50% 50%, rgb(var(--wp-5) / 0.3), transparent 70%),
-  rgb(var(--wp-base)); }
-@media (prefers-contrast: more) { .wallpaper { background: rgb(var(--bg)); } }

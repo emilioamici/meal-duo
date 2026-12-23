@@ -1,7 +1,7 @@
 export type Theme = 'auto' | 'light' | 'dark'
 /** Nomi mostrati (passano da t()): Mochi = tema chiaro, Zenitsu = tema scuro. */
 export const THEME_NAME: Record<Theme, string> = { auto: 'Automatico', light: 'Mochi (Chiaro)', dark: 'Zenitsu (Scuro)' }
-export const THEME_COLOR = { light: '#f2f2f7', dark: '#000000' } // = --bg dei due temi
+export const THEME_COLOR = { light: '#fff8f6', dark: '#131313' } // = --md-sys-color-surface dei due temi (lo controlla src/styles/tokens.test.ts)
 const KEY = 'mealduo:theme'
 
 export function applyTheme(t: Theme): void {
