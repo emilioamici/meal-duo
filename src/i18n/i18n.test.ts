@@ -75,12 +75,12 @@ describe('traduzioni in inglese', () => {
 describe('t()', () => {
   it('in italiano restituisce il testo e riempie i segnaposto', () => {
     applyLang('it')
-    expect(t('Piano di {name}', { name: 'Sara' })).toBe('Piano di Sara')
+    expect(t('Colore di {name}', { name: 'Sara' })).toBe('Colore di Sara')
   })
   it('in inglese traduce, riempie i segnaposto e ripiega sull\'italiano se manca', () => {
     applyLang('en')
     expect(lang()).toBe('en')
-    expect(t('Piano di {name}', { name: 'Sara' })).toBe("Sara's plan")
+    expect(t('Colore di {name}', { name: 'Sara' })).toBe("Sara's colour")
     expect(t('Testo non presente nel dizionario')).toBe('Testo non presente nel dizionario')
   })
   it('plurali e nomi dei giorni seguono la lingua', () => {

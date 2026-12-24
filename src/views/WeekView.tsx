@@ -31,10 +31,10 @@ export function WeekView() {
 
   return (
     <>
-      <PageHeader title={t('Settimana')} subtitle={t('Piano di {name}', { name: member.name })} right={<HeaderActions />} />
+      <PageHeader title={t('Settimana')} right={<HeaderActions />} />
+      <WeekNav />
       <MemberPills members={members} value={member.id} onChange={setMemberId} />
       <div className="mt-3"><Segmented value={view} onChange={setView} options={[{ id: 'plan', label: t('Piano') }, { id: 'history', label: t('Storico') }]} /></div>
-      <WeekNav />
 
       {view === 'history' ? (
         <>

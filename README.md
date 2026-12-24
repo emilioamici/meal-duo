@@ -141,7 +141,7 @@ L'app non ha un backend: ogni utente accede con il proprio account Google e l'ap
 
 ### Impostazioni
 
-La quarta scheda della barra si chiama **Impostazioni** e ha la stessa struttura di Clean Duo (sezioni a scomparsa, con riepilogo da chiusa): **Aspetto** (sotto i due gattini: tema Mochi/Zenitsu/automatico con descrizione, e lingua), **Famiglia** (nome), **Membri della famiglia** (inviti), **Sincronizzazione e account**, **Notifiche**, **Catalogo alimenti** (con unione dei duplicati: la sezione «Possibili duplicati» si può comprimere e, per le coppie che in realtà sono alimenti diversi, «Sono diversi: tieni entrambi» le toglie dai suggerimenti per tutta la famiglia; è salvato nel campo `distinct` dell'alimento), **Piano alimentare (JSON)** e **Dati** (backup, ripristino, ricomincia da zero).
+Le **Impostazioni** si aprono sul telefono dall'ingranaggio in alto a destra (la freccia in alto a sinistra torna alla schermata di prima) e da 600 px dal menu laterale. Hanno la stessa struttura di Clean Duo (sezioni a scomparsa, con riepilogo da chiusa): **Aspetto** (sotto i due gattini: tema Mochi/Zenitsu/automatico con descrizione, e lingua), **Famiglia** (nome), **Membri della famiglia** (inviti), **Sincronizzazione e account**, **Notifiche**, **Catalogo alimenti** (con unione dei duplicati: la sezione «Possibili duplicati» si può comprimere e, per le coppie che in realtà sono alimenti diversi, «Sono diversi: tieni entrambi» le toglie dai suggerimenti per tutta la famiglia; è salvato nel campo `distinct` dell'alimento), **Piano alimentare (JSON)** e **Dati** (backup, ripristino, ricomincia da zero).
 
 ### Chi crea la famiglia (proprietario)
 1. **Accedi con Google** → l'app cerca un database `meal-duo-db.json` che l'account può vedere.
@@ -195,8 +195,8 @@ Il layout si adatta alla larghezza (le classi di finestra di Material 3: `md` = 
 
 | Schermo | Navigazione | Contenuto |
 |---|---|---|
-| **Compatta** (< 600 px) | barra in basso | una colonna; i fogli salgono dal basso |
-| **Media** (600–839 px) | rail stretto con icone ed etichette | pasti, spesa e dispensa su 2 colonne; i fogli sono finestre centrate |
+| **Compatta** (< 600 px) | barra in basso con Oggi, Settimana e Spesa; Impostazioni dall'ingranaggio in alto | una colonna; i fogli salgono dal basso |
+| **Media** (600–839 px) | rail stretto con icone ed etichette e il pulsante per aggiungere in cima | pasti, spesa e dispensa su 2 colonne; i fogli sono finestre centrate |
 | **Espansa** (≥ 840 px) | rail che si espande e si riduce (la scelta resta salvata) | fino a 3 colonne per i pasti (`xl`), 2 per spesa e settimana, impostazioni su 2 colonne; le notifiche si aprono di lato |
 
 Da **tastiera** i tasti **1–4** cambiano schermata (non mentre si scrive in un campo o con un foglio aperto), `Tab` scorre i comandi con un anello di focus visibile, `Esc` chiude i fogli. Con il **mouse** (anche su tablet con trackpad) il cestino delle righe della spesa compare al passaggio e con il focus: non serve trascinare. La barra di scorrimento torna visibile quando c'è un mouse. Gli screenshot si generano con `npm run e2e` (controlla anche l'assenza di scorrimento orizzontale a 390, 820, 1024 e 1440 px).
@@ -401,7 +401,10 @@ L'interfaccia segue [Material 3](https://m3.material.io) nella versione Expressi
 - **Controlli** in `src/components/ui.tsx`: `TextField`, `SelectField`, `Chip`, `Segmented` (contorno unico, scelta in tinta), `Toggle`, `CheckRow`, `Accordion`, `Stats`, `LinearProgress`, `Spinner`.
 - **Schede.** `.card` con `card-filled` (in tinta piatta, senza ombra) o `card-outlined`; dentro una scheda si usa `.box`, mai un'altra scheda piena.
 - **Finestre.** `Sheet` (dal basso sul telefono, al centro da 600 px, di lato con `side`); per eliminare `ConfirmButton`, che apre un dialog con titolo e conseguenza. Gli avvisi sono snackbar in basso.
-- **Navigazione.** Barra in basso, rail da 600 px, rail espandibile da 840 px. Sul telefono la barra si nasconde scorrendo in giù (`data-nav-hidden`) e FAB e snackbar scendono con lei. Con il menu aperto il FAB sta in cima al menu.
+- **Navigazione.** Barra in basso, rail da 600 px, rail espandibile da 840 px. Sul telefono la barra si nasconde scorrendo in giù (`data-nav-hidden`) e FAB e snackbar scendono con lei. Da 600 px il FAB sta in cima al menu laterale.
+- **Barra in alto** (`PageHeader` + `HeaderActions`), uguale in tutte le app Duo: a sinistra **i due gattini seduti** (`pair`), segno distintivo, più grandi delle icone e senza sfondo, in ogni schermata; a destra solo icone senza sfondo: sincronizzazione (`SyncButton`), campanella e, sul telefono, l'ingranaggio per ultimo. Sotto c'è il titolo grande; in Oggi è la settimana, con le frecce a destra (`WeekTitle`).
+- **Persone.** `MemberPills` è un selettore a segmenti a tutta larghezza (una sola scelta); per sceglierne più d'una si usano `Chip` con `MemberDot`.
+- **Moduli.** `Sheet` con `action`: ✕ a sinistra, titolo, «Salva» o «Aggiungi» a destra. `footer` solo per i fogli che non sono moduli o con un'azione dal testo lungo.
 - **Movimento.** Molle per ciò che si sposta e dissolvenze per colore e opacità, da `src/lib/motion.ts` e `md-system.css`; tutto si spegne con «Riduci movimento».
 - **Icone.** Material Symbols Rounded: si aggiunge il nome in `scripts/generate_symbols.mjs` e si lancia `npm run symbols`.
 
@@ -412,5 +415,5 @@ L'interfaccia segue [Material 3](https://m3.material.io) nella versione Expressi
 - L'accesso persistente richiede il Worker e un account Cloudflare protetto: custodisce un token di rinnovo con accesso a Drive (vedi `worker/README.md`).
 - Il push ad app chiusa non è stato provato su dispositivi reali (iOS/Android): è coperto da test su cifratura, VAPID e service worker.
 - Le mascotte derivano da quelle di Clean Duo e MoneyDuo (senza la fessura da salvadanaio); le varianti che mangiano sono disegnate a codice, non illustrate a mano; l'icona PWA è definitiva.
-- I token GIS durano ~1 ora: se scade e il rinnovo silenzioso è bloccato dal browser, la pillola mostra «Accedi» e basta un tocco.
+- I token GIS durano ~1 ora: se scade e il rinnovo silenzioso è bloccato dal browser, il simbolo in alto diventa un punto esclamativo rosso e basta un tocco.
 - `headRevisionId`/`version` rilevano le modifiche altrui ma non c'è locking: vedi la nota sulla finestra di race in §5.

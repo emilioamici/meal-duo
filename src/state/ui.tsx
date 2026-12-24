@@ -10,6 +10,11 @@ export interface CelebrationEvent { key: number; x: number; y: number; label: st
 interface Ui {
   tab: Tab
   setTab: (t: Tab) => void
+  /** la schermata da cui si sono aperte le Impostazioni: ci torna il tasto «Indietro» del telefono */
+  settingsFrom: Exclude<Tab, 'settings'>
+  /** richiesta di aprire i dettagli della sincronizzazione nelle Impostazioni (dal simbolo in alto, offline o in errore) */
+  syncDetails: boolean
+  setSyncDetails: (s: boolean) => void
   memberId: string | undefined
   setMemberId: (id: string) => void
   day: DayIndex
@@ -51,7 +56,10 @@ function usePersisted<T>(key: string, initial: T): [T, (v: T) => void] {
 }
 
 export function UiProvider({ children }: { children: ReactNode }) {
-  const [tab, setTab] = useState<Tab>('today')
+  const [tab, setTabState] = useState<Tab>('today')
+  const [settingsFrom, setSettingsFrom] = useState<Exclude<Tab, 'settings'>>('today')
+  const [syncDetails, setSyncDetails] = useState(false)
+  const setTab = useCallback((next: Tab) => { setTabState(next); if (next !== 'settings') setSettingsFrom(next) }, [])
   const [memberId, setMemberId] = usePersisted<string | undefined>('mealduo:member', undefined)
   const [weekStart, setWeekStart] = useState<string>(currentWeekStart())
   const [day, setDay] = useState<DayIndex>(todayIndex())          // focus automatico sul giorno corrente
@@ -83,7 +91,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [celebration])
 
-  const value = useMemo<Ui>(() => ({ tab, setTab, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, addFood, setAddFood, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
-    [tab, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, addFood, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
+  const value = useMemo<Ui>(() => ({ tab, setTab, settingsFrom, syncDetails, setSyncDetails, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, addFood, setAddFood, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
+    [tab, setTab, settingsFrom, syncDetails, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, addFood, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

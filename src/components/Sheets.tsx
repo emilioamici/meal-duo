@@ -59,7 +59,7 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
 
   return (
     <Sheet open={open} onClose={onClose} title={item ? t('Modifica alimento') : t('Aggiungi alimento')}
-      footer={<button className="sheet-action state" disabled={!valid} onClick={save}>{item ? t('Salva') : t('Aggiungi')}</button>}>
+      action={{ label: item ? t('Salva') : t('Aggiungi'), disabled: !valid, onClick: save }}>
       <FoodInput value={name} catalog={liveFoods(db)} autoFocus={!item}
         onChange={(t) => { setName(t); setFoodId(undefined) }}
         onPick={(f) => { setName(f.name); setFoodId(f.id); setUnit(f.unit) }} />
@@ -122,7 +122,7 @@ export function MealSheet({ open, onClose, memberId, day, meal }: {
   }
   return (
     <Sheet open={open} onClose={onClose} title={meal ? t('Modifica pasto') : t('Nuovo pasto')}
-      footer={<button className="sheet-action state" disabled={!name.trim()} onClick={save}>{meal ? t('Salva') : t('Aggiungi pasto')}</button>}>
+      action={{ label: meal ? t('Salva') : t('Aggiungi'), name: meal ? undefined : t('Aggiungi pasto'), disabled: !name.trim(), onClick: save }}>
       <TextField label={t('Nome')} className="mt-2" value={name} autoFocus placeholder={t('es. Spuntino serale')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
       {!meal && (
         <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">

@@ -34,7 +34,7 @@ export function SettingsView() {
   useLang()
   const [, refresh] = useState(0) // il riepilogo di Aspetto legge tema e lingua dal dispositivo: si ridisegna a ogni cambio
   const { db, members, sync, prefs } = useStore()
-  const { setMemberId, setWhatsNew } = useUi()
+  const { setMemberId, setWhatsNew, setTab, settingsFrom, syncDetails, setSyncDetails } = useUi()
   const member = useActiveMember()
   const foods = liveFoods(db)
   const lp = getLangPref()
@@ -42,7 +42,7 @@ export function SettingsView() {
   const syncSummary = `${t(SYNC_LABEL[sync.status])}${sync.email ? ` · ${sync.email}` : ''}`
   return (
     <>
-      <PageHeader title={t('Impostazioni')} subtitle={t('Famiglia, sincronizzazione e dati')} right={<HeaderActions />} />
+      <PageHeader title={t('Impostazioni')} onBack={() => setTab(settingsFrom)} right={<HeaderActions />} />
       <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
         <div className="lg:col-span-2">
         <MascotPeek kind="pair">
@@ -56,7 +56,7 @@ export function SettingsView() {
           <FamilyCard />
         </Accordion>
 
-        <Accordion id="sync" mascot="pair-cloud" title={t('Sincronizzazione e account')} icon={<Cloud />} summary={syncSummary}>
+        <Accordion id="sync" mascot="pair-cloud" title={t('Sincronizzazione e account')} icon={<Cloud />} summary={syncSummary} reveal={syncDetails} onReveal={() => setSyncDetails(false)}>
           <SyncCard />
         </Accordion>
 
@@ -183,7 +183,7 @@ function FoodSheet({ food, onClose }: { food?: FoodCatalogItem; onClose: () => v
   }
   return (
     <Sheet open={!!food} onClose={onClose} title={t('Alimento')}
-      footer={<button className="sheet-action state" disabled={!name.trim()} onClick={save}>{t('Salva')}</button>}>
+      action={{ label: t('Salva'), disabled: !name.trim(), onClick: save }}>
       <TextField label={t('Nome canonico')} className="mt-2" value={name} onChange={(e) => setName(e.target.value)} />
       <div className="grid grid-cols-2 gap-3">
         <div><TextField label={t('Unità predefinita')} className="mt-4" list="catunits" value={unit} onChange={(e) => setUnit(e.target.value)} /><datalist id="catunits">{COMMON_UNITS.map((u) => <option key={u} value={u} />)}</datalist></div>

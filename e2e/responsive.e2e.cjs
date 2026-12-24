@@ -43,6 +43,14 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
       ok(xs.length >= 2, `${name} · Oggi: i pasti stanno su più colonne (${xs.length})`)
     }
     if (!wide) {
+      ok(await page.getByTestId('nav-bar').getByRole('button').count() === 3, `${name}: barra in basso con tre schede, senza Impostazioni`)
+      await page.getByRole('button', { name: 'Settimana', exact: true }).click(); await page.waitForTimeout(450)
+      await page.getByTestId('settings-btn').click(); await page.waitForTimeout(450)
+      ok(await page.getByRole('heading', { name: 'Impostazioni' }).count() === 1, `${name}: l'ingranaggio in alto apre le Impostazioni`)
+      await page.getByRole('button', { name: 'Indietro', exact: true }).click(); await page.waitForTimeout(450)
+      ok(await page.getByRole('heading', { name: 'Settimana', exact: true }).count() === 1, `${name}: «Indietro» torna alla schermata di prima`)
+      const tabs = await page.getByRole('tablist', { name: 'Membro della famiglia' }).boundingBox()
+      ok(!!tabs && tabs.width > w - 40, `${name}: il selettore delle persone è a tutta larghezza`)
       await page.getByRole('button', { name: 'Spesa', exact: true }).first().click(); await page.waitForTimeout(450)
       const top = () => page.locator('[data-testid="nav-bar"]').evaluate((e) => Math.round(e.getBoundingClientRect().top))
       const scroll = (dy) => page.locator('[data-testid="scroller"]').evaluate((e, y) => e.scrollBy(0, y), dy).then(() => page.waitForTimeout(600))

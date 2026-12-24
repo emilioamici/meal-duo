@@ -197,7 +197,7 @@ export function SupplementSheet({ open, onClose, memberId, supplement }: { open:
 
   return (
     <Sheet open={open} onClose={onClose} title={s ? s.name : t('Nuovo integratore')}
-      footer={<button className="sheet-action state" disabled={!valid} onClick={save}>{s ? t('Salva') : t('Aggiungi integratore')}</button>}>
+      action={{ label: s ? t('Salva') : t('Aggiungi'), name: s ? undefined : t('Aggiungi integratore'), disabled: !valid, onClick: save }}>
       {s && (
         <section className="box mb-4 text-body-medium" data-testid="supplement-history">
           <div className="grid grid-cols-3 divide-x divide-outline-variant text-center">

@@ -1,12 +1,12 @@
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { Add, AddHome, CalendarMonth, Cloud, CloudAlert, CloudOff, Menu, MenuOpen, Notifications, Restaurant, Settings, ShoppingBasket, Star, Sync, type IconProps } from './icons'
+import { Add, CalendarMonth, Check, Cloud, CloudOff, ErrorIcon, Menu, MenuOpen, Notifications, Restaurant, Settings, ShoppingBasket, Star, Sync, type IconProps } from './icons'
 import { useStore } from '../state/store'
 import { engine, type SyncStatus } from '../sync/engine'
 import { useUi, type Tab } from '../state/ui'
 import { useOverlay } from '../state/overlay'
-import { EXPANDED, LARGE, useMedia } from '../state/media'
+import { EXPANDED, LARGE, MEDIUM, useMedia } from '../state/media'
 import { DECELERATE, SPATIAL_FAST } from '../lib/motion'
 import { MascotImg } from './Mascots'
 import { t } from '../i18n'
@@ -17,6 +17,8 @@ const TABS: { id: Tab; label: string; icon: ComponentType<IconProps> }[] = [
   { id: 'shop', label: 'Spesa', icon: ShoppingBasket },
   { id: 'settings', label: 'Impostazioni', icon: Settings },
 ]
+/** Sul telefono le Impostazioni non sono una scheda in basso: si aprono dall'ingranaggio in alto a destra (come in Money Duo). */
+const BOTTOM_TABS = TABS.filter((x) => x.id !== 'settings')
 
 /** Badge M3: 16 px, colore di errore. */
 function Badge({ n, max = 99, className = '' }: { n: number; max?: number; className?: string }) {
@@ -41,7 +43,7 @@ export function BottomNav({ shopBadge }: { shopBadge: number }) {
   return (
     <nav data-testid="nav-bar" className="nav-bar pb-safe absolute inset-x-0 bottom-0 z-40 bg-surface-container md:hidden" aria-label={t('Navigazione principale')}>
       <div className="flex h-20 items-stretch">
-        {TABS.map(({ id, label, icon }) => {
+        {BOTTOM_TABS.map(({ id, label, icon }) => {
           const active = tab === id
           return (
             <button key={id} onClick={() => setTab(id)} aria-label={t(label)} aria-current={active ? 'page' : undefined}
@@ -70,21 +72,21 @@ function useRail(): { wide: boolean; canToggle: boolean; toggle: () => void } {
 export function SideNav({ shopBadge, fabHost }: { shopBadge: number; fabHost: (el: HTMLElement | null) => void }) {
   const { tab, setTab, setAddFood } = useUi()
   const { wide, canToggle, toggle } = useRail()
+  const visible = useMedia(MEDIUM)
   return (
-    <aside className={`pt-safe hidden shrink-0 flex-col overflow-hidden bg-surface-container md:flex ${wide ? 'w-60' : 'w-24'}`}
+    <aside data-wide={wide || undefined} className={`pt-safe hidden shrink-0 flex-col overflow-hidden bg-surface-container md:flex ${wide ? 'w-60' : 'w-24'}`}
       style={{ transition: 'width 400ms var(--md-sys-motion-easing-emphasized)' }}>
-      <div className={`flex items-center gap-2 pt-4 ${wide ? 'pb-4' : 'pb-6'} ${wide ? 'px-5' : 'flex-col px-3'}`}>
+      <div className={`flex items-center gap-2 pb-4 pt-4 ${wide ? 'px-5' : 'justify-center'}`}>
         {canToggle && (
           <button type="button" className="icon-btn state" onClick={toggle} aria-expanded={wide} aria-label={wide ? t('Riduci il menu') : t('Espandi il menu')}>{wide ? <MenuOpen /> : <Menu />}</button>
         )}
-        <MascotImg kind="mochi" className="h-10 w-auto shrink-0" />
-        {wide && <span className="truncate text-title-large">Meal Duo</span>}
+        {wide && <span className="truncate text-title-large">Meal <span className="text-primary">Duo</span></span>}
       </div>
-      {/* menu aperto: l'azione principale sta qui in cima (il FAB della schermata, o «Aggiungi alimento» dove non c'è) */}
-      {wide && (
-        <div ref={fabHost} className="mb-4 flex h-14 shrink-0 px-3">
+      {/* l'azione principale sta qui in cima, come in Money Duo: con il testo a menu aperto, solo l'icona a menu stretto (il FAB della schermata, o «Aggiungi alimento» dove non c'è) */}
+      {visible && (
+        <div ref={fabHost} className={`mb-4 flex h-14 shrink-0 px-3 ${wide ? '' : 'justify-center'}`}>
           {(tab === 'week' || tab === 'settings') && (
-            <button type="button" className="fab state !shadow-1" onClick={() => { setAddFood(true); setTab('today') }}><Add />{t('Aggiungi alimento')}</button>
+            <button type="button" className="fab state !shadow-1" aria-label={t('Aggiungi alimento')} onClick={() => { setAddFood(true); setTab('today') }}><Add /><span className="fab-label">{t('Aggiungi alimento')}</span></button>
           )}
         </div>
       )}
@@ -113,46 +115,57 @@ export function SideNav({ shopBadge, fabHost }: { shopBadge: number; fabHost: (e
   )
 }
 
-/* ---------- FAB: l'azione principale della schermata, portal su #shell-overlay; da 840 px è esteso, con il testo,
- * e con il menu aperto sta in cima al menu ---------- */
+/* ---------- FAB: l'azione principale della schermata, sul telefono in basso a destra (portal su #shell-overlay),
+ * da 600 px in cima al menu laterale, con il testo quando il menu è aperto ---------- */
 export function Fab({ onClick, label, icon }: { onClick: () => void; label: string; icon?: ReactNode }) {
   const { overlay, side } = useOverlay()
   const host = side ?? overlay
   if (!host) return null
   return createPortal(
     <motion.button type="button" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} whileTap={{ scale: 0.96 }} transition={SPATIAL_FAST} onClick={onClick} aria-label={label}
-      className={side ? 'fab state !shadow-1' : 'fab fab-float state pointer-events-auto !absolute right-4 md:right-6'}>
-      {icon ?? <Add />}<span className="hidden lg:inline">{label}</span>
+      className={side ? 'fab state !shadow-1' : 'fab fab-float state pointer-events-auto !absolute right-4'}>
+      {icon ?? <Add />}{side && <span className="fab-label">{label}</span>}
     </motion.button>,
     host,
   )
 }
 
-/* ---------- Pillola di stato sync + campanella (header) ---------- */
-const SYNC_UI: Record<SyncStatus, { label: string; cls: string; icon: ComponentType<IconProps> }> = {
-  off: { label: 'Locale', cls: 'text-on-surface-variant', icon: AddHome },
-  pending: { label: 'Da inviare', cls: 'text-primary', icon: Sync },
-  syncing: { label: 'Sync…', cls: 'text-primary', icon: Sync },
-  synced: { label: 'Sincronizzato', cls: 'text-success', icon: Cloud },
-  offline: { label: 'Offline', cls: 'text-on-surface-variant', icon: CloudOff },
-  error: { label: 'Errore', cls: 'text-error', icon: CloudAlert },
-  auth: { label: 'Accedi', cls: 'text-primary', icon: CloudAlert },
-}
+/* ---------- Azioni in alto a destra: sincronizzazione, campanella, impostazioni ---------- */
+const SYNC_LABEL: Record<SyncStatus, string> = { off: 'Locale', pending: 'Da inviare', syncing: 'Sync…', synced: 'Sincronizzato', offline: 'Offline', error: 'Errore', auth: 'Accedi' }
 
-export function SyncPill() {
+/**
+ * Solo il simbolo, come in Money Duo: nuvola con la spunta verde = sincronizzato; frecce che girano = in corso; punto esclamativo rosso = offline,
+ * errore o accesso scaduto; puntino = modifiche ancora da inviare; nuvola barrata = dati solo su questo dispositivo.
+ * Al tocco sincronizza (almeno 600 ms di frecce, per far vedere che è partito), oppure collega Drive, rifà l'accesso o apre i dettagli.
+ */
+export function SyncButton() {
   const { sync } = useStore()
-  const { setConnectOpen, showToast } = useUi()
-  const s = SYNC_UI[sync.status]
-  const Icon = s.icon
-  const onClick = () => {
-    if (!sync.fileId) return setConnectOpen(true)
-    if (sync.status === 'auth') return void engine.signIn().catch((e: Error) => showToast(e.message))
-    void engine.syncNow()
+  const { setConnectOpen, showToast, setTab, setSyncDetails } = useUi()
+  const [busy, setBusy] = useState(false)
+  const s = sync.fileId ? sync.status : 'off'
+  const label = t(SYNC_LABEL[s])
+  const spinning = s !== 'off' && (busy || s === 'syncing')
+  const alert = s === 'offline' || s === 'error' || s === 'auth'
+  const tap = async () => {
+    if (s === 'off') return setConnectOpen(true)
+    if (s === 'auth') return void engine.signIn().catch((e: Error) => showToast(e.message))
+    if (alert) { setSyncDetails(true); return setTab('settings') }
+    if (busy) return
+    setBusy(true)
+    await Promise.all([engine.syncNow().catch(() => undefined), new Promise((r) => setTimeout(r, 600))])
+    setBusy(false)
   }
   return (
-    <button type="button" onClick={onClick} className={`btn btn-text state ${s.cls}`} aria-label={t(sync.fileId ? 'Sincronizzazione: {s}. Tocca per sincronizzare' : 'Sincronizzazione: {s}. Tocca per collegare Google Drive', { s: t(s.label) })}>
-      <Icon size={20} className={sync.status === 'syncing' ? 'spin' : ''} />
-      <span>{t(s.label)}</span>
+    <button type="button" onClick={() => void tap()} className="icon-btn state" title={label} data-testid="sync-btn" data-status={s}
+      aria-label={s === 'off' ? t('Sincronizzazione: {s}. Tocca per collegare Google Drive', { s: label })
+        : alert && s !== 'auth' ? t('Sincronizzazione: {s}. Tocca per vedere i dettagli', { s: label })
+        : s === 'auth' ? t('Sincronizzazione: {s}. Tocca per accedere di nuovo', { s: label })
+        : t('Sincronizzazione: {s}. Tocca per sincronizzare', { s: label })}>
+      {spinning ? <Sync className="spin text-primary" />
+        : s === 'off' ? <CloudOff />
+        : alert ? <ErrorIcon className="text-error" />
+        : <><Cloud /><Check size={16} className="sync-check absolute bottom-1 right-0.5 text-success" /></>}
+      {!spinning && s !== 'off' && (sync.dirty || s === 'pending') && <span aria-hidden className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />}
     </button>
   )
 }
@@ -167,9 +180,15 @@ export function NotificationBell() {
   )
 }
 
-/** Azioni a destra dell'header di ogni schermata. */
+/** Azioni a destra dell'header di ogni schermata; l'ingranaggio solo sul telefono, perché da 600 px le Impostazioni sono nel menu laterale. */
 export function HeaderActions() {
-  return <><SyncPill /><NotificationBell /></>
+  const { tab, setTab } = useUi()
+  return (
+    <>
+      <SyncButton /><NotificationBell />
+      {tab !== 'settings' && <button type="button" className="icon-btn state md:hidden" aria-label={t('Impostazioni')} title={t('Impostazioni')} data-testid="settings-btn" onClick={() => setTab('settings')}><Settings /></button>}
+    </>
+  )
 }
 
 /* ---------- Snackbar: avviso breve in basso, sopra la barra e il FAB; a sinistra su schermi grandi ---------- */

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, UploadFile } from './icons'
-import { Avatar, Chip, Sheet, TextArea } from './ui'
+import { Sheet, TextArea } from './ui'
+import { MemberPills } from './MemberPills'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { planSettings } from '../services/planning'
@@ -37,11 +38,7 @@ export function ImportSheet({ open, onClose, initialMemberId }: { open: boolean;
     <Sheet open={open} onClose={close} title={t('Importa piano JSON')}
       footer={<button className="sheet-action state" disabled={!parsed?.ok} onClick={doImport}>{parsed?.plan && !parsed.plan.hasDays ? t('Importa varianti') : t('Importa piano di {name}', { name: target?.name ?? '' })}</button>}>
       <label className="label !mt-2">{t('Importa per')}</label>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        {members.map((m) => (
-          <Chip key={m.id} selected={target?.id === m.id} leading={<Avatar member={m} size={24} />} onClick={() => setMemberId(m.id)}>{m.name}</Chip>
-        ))}
-      </div>
+      <MemberPills members={members} value={target?.id ?? ''} onChange={setMemberId} />
 
       <div className="box mt-3">
         <p className="text-title-small">{t('Non sai da dove partire?')}</p>

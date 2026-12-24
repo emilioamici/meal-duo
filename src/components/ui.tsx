@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useDragControls } from 'framer-motion'
-import { Check, Close, ErrorIcon, ExpandMore, Search } from './icons'
+import { ArrowBack, Check, Close, ErrorIcon, ExpandMore, Search } from './icons'
 import type { Member } from '../types'
 import { t } from '../i18n'
 import { ACCELERATE, DECELERATE, EMPHASIZED, SPATIAL } from '../lib/motion'
@@ -26,6 +26,9 @@ export function Avatar({ member, size = 28 }: { member?: Pick<Member, 'name' | '
   )
 }
 
+/** Pallino con il colore del membro, nei chip in cui si scelgono più persone. */
+export const MemberDot = ({ member }: { member: Pick<Member, 'color'> }) => <span aria-hidden className="mx-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: member.color }} />
+
 /* ---------- Indicatori di avanzamento: lineare (con spazio e punto finale) e circolare ---------- */
 export function LinearProgress({ value, total, label, className = '' }: { value: number; total: number; label: string; className?: string }) {
   const pct = total > 0 ? Math.min(100, (value / total) * 100) : 0
@@ -48,7 +51,7 @@ export function Spinner({ size = 24, className = '' }: { size?: number; classNam
 /* ---------- Connected button group (M3 Expressive, al posto del segmented button): la scelta attiva diventa una capsula piena ---------- */
 export function Segmented<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
   return (
-    <div className="flex w-full max-w-[560px]" role="group" aria-label={label}>
+    <div className="flex w-full" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.id} type="button" onClick={() => onChange(o.id)} aria-pressed={value === o.id} data-on={value === o.id} className="group-btn state">
           {value === o.id && <Check size={18} />}<span className="truncate">{o.label}</span>
@@ -68,19 +71,23 @@ export function Chip({ selected, leading, trailing, className = '', children, ..
   )
 }
 
-/* ---------- Top app bar piccola: titolo e sottotitolo, azioni a destra; quando il contenuto scorre sotto diventa surface-container ---------- */
-export function PageHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+/* ---------- Top app bar, come in Money Duo: i due gattini a sinistra (segno distintivo delle app Duo, in ogni schermata) e le azioni a destra;
+ * sotto, nel contenuto, il titolo grande della schermata (`title`) o quello che lo sostituisce (`children`) ---------- */
+export function PageHeader({ title, onBack, right, children }: { title?: string; onBack?: () => void; right?: ReactNode; children?: ReactNode }) {
   const host = useOverlay().appbar
-  if (!host) return null
-  return createPortal(
-    <header className="flex min-h-[64px] items-center gap-2 px-4 py-2 md:px-6">
-      <div className="min-w-0 flex-1">
-        <h1 className="font-rounded truncate text-title-large">{title}</h1>
-        {subtitle && <p className="truncate text-label-medium text-on-surface-variant first-letter:uppercase">{subtitle}</p>}
-      </div>
-      <div className="flex shrink-0 items-center gap-1">{right}</div>
-    </header>,
-    host,
+  return (
+    <>
+      {host && createPortal(
+        <header className="flex min-h-[64px] items-center gap-1 px-4 py-2 md:px-6">
+          {onBack && <button type="button" className="icon-btn state -ml-2 md:hidden" aria-label={t('Indietro')} onClick={onBack}><ArrowBack /></button>}
+          <MascotImg kind="pair" className="h-12 w-auto shrink-0" />
+          <div className="ml-auto flex shrink-0 items-center gap-1">{right}</div>
+        </header>,
+        host,
+      )}
+      {title && <h1 className="mb-3 flex min-h-[48px] items-center text-headline-medium font-semibold">{title}</h1>}
+      {children}
+    </>
   )
 }
 
@@ -157,19 +164,26 @@ export function ErrorNote({ children, className = '' }: { children: ReactNode; c
 }
 
 /* ---------- Scheda che si espande (stato ricordato in localStorage) ---------- */
-export function Accordion({ id, title, icon, summary, defaultOpen = false, mascot, children }: { id: string; title: string; icon: ReactNode; summary?: string; defaultOpen?: boolean; mascot?: Mascot; children: ReactNode }) {
+export function Accordion({ id, title, icon, summary, defaultOpen = false, mascot, reveal = false, onReveal, children }: { id: string; title: string; icon: ReactNode; summary?: string; defaultOpen?: boolean; mascot?: Mascot; /** richiesta di aprirla e portarla in vista (da un'altra schermata) */ reveal?: boolean; onReveal?: () => void; children: ReactNode }) {
+  const root = useRef<HTMLElement>(null)
   const key = `mealduo:acc:${id}`
   const [open, setOpen] = useState<boolean>(() => {
     try { const v = localStorage.getItem(key); return v === null ? defaultOpen : v === '1' } catch { return defaultOpen }
   })
   const toggle = () => { setOpen(!open); try { localStorage.setItem(key, open ? '0' : '1') } catch { /* ignore */ } }
+  useEffect(() => {
+    if (!reveal) return
+    setOpen(true)
+    const id = setTimeout(() => { root.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); onReveal?.() }, 350) // dopo l'apertura
+    return () => clearTimeout(id)
+  }, [reveal]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <section className="card card-filled overflow-hidden" data-open={open || undefined}>
+    <section ref={root} className="card card-filled overflow-hidden" data-open={open || undefined}>
       <button type="button" onClick={toggle} aria-expanded={open} className="state flex min-h-[72px] w-full items-center gap-4 px-4 py-2 text-left">
-        <span className="text-on-surface-variant">{icon}</span>
+        <span className="text-primary">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-body-large">{title}</span>
-          {summary && !open && <span className="block truncate text-body-medium text-on-surface-variant">{summary}</span>}
+          <span className="block text-title-medium">{title}</span>
+          {summary && !open && <span className="block truncate text-body-small text-on-surface-variant">{summary}</span>}
         </span>
         {mascot && <MascotImg kind={mascot} className="h-10 w-auto shrink-0" />}
         <ExpandMore className={`text-on-surface-variant transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
@@ -177,7 +191,7 @@ export function Accordion({ id, title, icon, summary, defaultOpen = false, masco
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EMPHASIZED }}>
-            <div className="px-4 pb-4 pt-2">{children}</div>
+            <div className="border-t border-outline-variant p-4">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -247,13 +261,17 @@ const Scrim = ({ onClick }: { onClick: () => void }) => (
   <motion.div className="absolute inset-0 bg-scrim" initial={{ opacity: 0 }} animate={{ opacity: 0.32 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClick} />
 )
 
+/** `label` è il testo del pulsante, `name` il nome completo per chi usa un lettore di schermo (deve contenere `label`). */
+export interface SheetAction { label: string; name?: string; onClick: () => void; disabled?: boolean }
+
 /**
  * Pannello di lavoro, in un portal su `document.body` (nessun antenato con transform/overflow):
  *  · telefono → bottom sheet, che si chiude anche trascinandolo in basso e con la tastiera aperta si alza e si accorcia;
  *  · da 600 px → dialog centrato con le azioni a destra; con `side`, da 840 px → side sheet sul bordo destro.
- * L'azione principale va in `footer` con la classe `sheet-action` (resta sempre visibile, fuori dall'area che scorre).
+ * Nei moduli l'azione principale è `action`: come in Money Duo sta in alto a destra, con la ✕ a sinistra. Negli altri fogli va in `footer`
+ * con la classe `sheet-action`. In entrambi i casi resta sempre visibile, fuori dall'area che scorre.
  */
-export function Sheet({ open, onClose, title, children, footer, side = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; side?: boolean }) {
+export function Sheet({ open, onClose, title, children, footer, action, side = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; action?: SheetAction; side?: boolean }) {
   const controls = useDragControls()
   const kb = useKeyboard(open)
   const panel = useModal(open, onClose)
@@ -288,10 +306,16 @@ export function Sheet({ open, onClose, title, children, footer, side = false }: 
                 <div className="h-1 w-8 rounded-full bg-on-surface-variant" />
               </div>
             )}
-            <div className={`flex shrink-0 items-center gap-2 pb-2 pl-6 pr-3 ${kind === 'bottom' ? '' : 'pt-4'}`}>
+            {action ? (
+              <div className={`flex shrink-0 items-center gap-1 pb-3 pl-3 pr-4 ${kind === 'bottom' ? '' : 'pt-4'}`}>
+                <button type="button" onClick={onClose} className="icon-btn state" aria-label={t('Chiudi')}><Close /></button>
+                <h2 className="line-clamp-2 min-w-0 flex-1 px-1 text-title-large">{title}</h2>
+                <button type="button" className="btn btn-filled state" disabled={action.disabled} aria-label={action.name} onClick={action.onClick}><Check size={18} />{action.label}</button>
+              </div>
+            ) : <div className={`flex shrink-0 items-center gap-2 pb-2 pl-6 pr-3 ${kind === 'bottom' ? '' : 'pt-4'}`}>
               <h2 className={`min-w-0 flex-1 truncate ${kind === 'dialog' ? 'text-headline-small' : 'text-title-large'}`}>{title}</h2>
               <button type="button" onClick={onClose} className="icon-btn state" aria-label={t('Chiudi')}><Close /></button>
-            </div>
+            </div>}
             <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 ${footer ? 'pb-4' : 'pb-[calc(env(safe-area-inset-bottom)+24px)]'}`}>{children}</div>
             {footer && <div className={`flex shrink-0 justify-end gap-2 px-6 pt-2 ${kind === 'bottom' && !kb.inset ? 'pb-[calc(env(safe-area-inset-bottom)+16px)]' : 'pb-6'}`}>{footer}</div>}
           </motion.div>
