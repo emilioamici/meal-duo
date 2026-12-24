@@ -35,9 +35,9 @@ function roles(dark, contrast) {
     // stessi toni di M3, ma su palette neutra: superfici, testo, contorni e contenitori secondari e terziari
     const tone = (k) => Hct.fromInt(argbFromHex(r[k])).tone
     for (const k of Object.keys(r)) if (/surface|outline|^(on-)?secondary|^tertiary-container/.test(k)) r[k] = hex(GRAY, tone(k))
-    // contenitore primario arancio pieno al posto del marrone (tono 30)
-    if (!more) { r['primary-container'] = SEED.toLowerCase(); r['on-primary-container'] = '#ffffff' }
   }
+  // contenitore primario (FAB, badge) nell'arancio pieno del marchio in entrambi i temi, come in Money Duo
+  if (!more) { r['primary-container'] = SEED.toLowerCase(); r['on-primary-container'] = '#ffffff' }
   const g = (l, d) => hex(GREEN, dark ? d : l)
   r.success = more ? g(25, 90) : g(40, 80); r['on-success'] = more ? g(100, 0) : g(100, 20)
   r['success-container'] = more ? g(30, 80) : g(90, 30); r['on-success-container'] = more ? g(100, 0) : g(10, 90)

@@ -33,6 +33,9 @@ b { font-weight: 600; }
 :focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 .tf-input:focus-visible, [data-panel]:focus-visible { outline: none; }
 
+/* titoli e numeri in evidenza: grassetto con le estremità arrotondate */
+.font-rounded { font-weight: 700; font-variation-settings: 'ROND' 100; }
+
 .pt-safe { padding-top: env(safe-area-inset-top); }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
@@ -60,8 +63,8 @@ b { font-weight: 600; }
   .btn-elevated { @apply bg-surface-container-low text-primary shadow-1; }
   .btn-outlined { @apply border border-outline-variant text-on-surface-variant; }
   .btn-text { @apply px-3 text-primary; }
-  .btn-danger { @apply text-error; }
-  .btn-filled:disabled, .btn-tonal:disabled, .btn-elevated:disabled, .fab:disabled, .icon-btn-filled:disabled, .icon-btn-tonal:disabled {
+  .btn-danger { @apply bg-error-container text-on-error-container; }
+  .btn-filled:disabled, .btn-tonal:disabled, .btn-elevated:disabled, .btn-danger:disabled, .fab:disabled, .icon-btn-filled:disabled, .icon-btn-tonal:disabled {
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); box-shadow: none; }
   .btn:disabled, .icon-btn:disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); pointer-events: none; }
   .btn-outlined:disabled { border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
@@ -84,10 +87,20 @@ b { font-weight: 600; }
   .fab { @apply inline-flex h-14 min-w-[56px] items-center justify-center gap-2 rounded-lg bg-primary-container px-4 text-title-medium text-on-primary-container shadow-3;
     transition: box-shadow var(--md-sys-motion-effects-default); }
 
-  /* ---------- Card: elevata (elenchi), piena (riepiloghi), con contorno (avvisi e scelte) ---------- */
+  /* ---------- Telefono: scorrendo in giù la barra in basso esce, e FAB e snackbar scendono con lei ---------- */
+  .nav-bar, .fab-float, .snackbar-host { transition: transform 400ms var(--md-sys-motion-easing-emphasized), translate 400ms var(--md-sys-motion-easing-emphasized); }
+  .fab-float { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .snackbar-host { bottom: calc(168px + env(safe-area-inset-bottom)); }
+  [data-nav-hidden] .nav-bar:not(:has(:focus-visible)) { transform: translateY(100%); }
+  [data-nav-hidden] :is(.fab-float, .snackbar-host) { translate: 0 80px; }
+  @media (min-width: 600px) {
+    .fab-float, .snackbar-host { bottom: 24px; }
+    [data-nav-hidden] :is(.fab-float, .snackbar-host) { translate: none; }
+  }
+
+  /* ---------- Card: piena in tinta piatta, senza ombra (la norma), o con contorno (avvisi e scelte) ---------- */
   .card { @apply rounded-md; }
-  .card-elevated { @apply bg-surface-container-low shadow-1; }
-  .card-filled { @apply bg-surface-container-highest; }
+  .card-filled { @apply bg-surface-container; }
   .card-outlined { @apply border border-outline-variant bg-surface; }
 
   /* ---------- Chip: 32 px, angoli 8; `aria-pressed`/`aria-selected`/`aria-checked` = selezionato ---------- */
@@ -101,35 +114,34 @@ b { font-weight: 600; }
     transition: border-radius var(--md-sys-motion-spatial-fast), background-color var(--md-sys-motion-effects-default), color var(--md-sys-motion-effects-default); }
   .day[data-on='true'] { @apply bg-primary text-on-primary; border-radius: var(--md-sys-shape-corner-medium); }
 
-  /* ---------- Connected button group (al posto del segmented button) ---------- */
-  .group-btn { @apply flex min-h-[40px] min-w-0 flex-1 items-center justify-center gap-1 bg-surface-container-high px-3 py-2 text-label-large text-on-surface-variant;
-    border-radius: 8px; transition: border-radius var(--md-sys-motion-spatial-fast), background-color var(--md-sys-motion-effects-default), color var(--md-sys-motion-effects-default); }
+  /* ---------- Segmented button: contorno unico, scelta in tinta con la spunta (come in Money Duo) ---------- */
+  .group-btn { @apply flex min-h-[40px] min-w-0 flex-1 items-center justify-center gap-2 border border-outline px-3 py-2 text-label-large text-on-surface;
+    transition: background-color var(--md-sys-motion-effects-default), color var(--md-sys-motion-effects-default); }
+  .group-btn + .group-btn { margin-inline-start: -1px; }
   .group-btn:first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
   .group-btn:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
-  .group-btn:active { border-radius: 4px; }
-  .group-btn[data-on='true'] { @apply bg-secondary text-on-secondary; border-radius: 20px; }
+  .group-btn[data-on='true'] { @apply bg-secondary-container text-on-secondary-container; }
+  .group-btn:focus-visible { z-index: 1; }
 
-  /* ---------- Campo di testo «filled»: etichetta che sale, indicatore che si apre dal centro ---------- */
-  .tf { @apply relative flex min-h-[56px] items-stretch bg-surface-container-highest; border-radius: 4px 4px 0 0; }
-  .tf::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: var(--md-sys-color-on-surface); opacity: 0; transition: opacity var(--md-sys-motion-effects-fast);
-    }
-  @media (hover: hover) { .tf:hover::before { opacity: var(--md-sys-state-hover); } }
-  .tf:focus-within::before { opacity: 0; }
-  .tf-line { position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: var(--md-sys-color-on-surface-variant); pointer-events: none; }
-  .tf-line::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: var(--md-sys-color-primary); transform: scaleX(0); transition: transform 200ms var(--md-sys-motion-easing-standard); }
-  .tf:focus-within .tf-line::after { transform: scaleX(1); }
-  .tf-input { @apply relative block w-full min-w-0 appearance-none border-0 bg-transparent px-4 pb-2 pt-6 text-body-large text-on-surface outline-none; min-height: 56px; border-radius: inherit; caret-color: var(--md-sys-color-primary); }
-  .tf[data-nolabel] .tf-input { @apply py-4; }
+  /* ---------- Campo di testo «outlined»: l'etichetta sale sul bordo, che si apre per farle posto (legend di un fieldset) ---------- */
+  .tf { @apply relative flex min-h-[56px] items-stretch rounded-xs; }
+  .tf-outline { @apply pointer-events-none absolute m-0 min-w-0 rounded-xs border border-outline text-left; inset: -5px 0 0; padding: 0 11px; transition: border-color var(--md-sys-motion-effects-fast); }
+  .tf-outline legend { display: block; height: 11px; max-width: 0.01px; padding: 0; overflow: hidden; visibility: hidden; white-space: nowrap; font-size: 0.75rem; letter-spacing: 0.375px; transition: max-width 100ms var(--md-sys-motion-easing-standard); }
+  .tf-outline legend::before { content: attr(data-label); padding-inline: 4px; }
+  .tf-input:focus ~ .tf-outline legend, .tf-input:not(:placeholder-shown) ~ .tf-outline legend, .tf[data-float] .tf-outline legend { max-width: 100%; }
+  @media (hover: hover) { .tf:hover .tf-outline { @apply border-on-surface; } }
+  .tf:focus-within .tf-outline { @apply border-2 border-primary; padding: 0 10px; }
+  .tf-input { @apply relative block w-full min-w-0 appearance-none border-0 bg-transparent px-4 py-4 text-body-large text-on-surface outline-none; min-height: 56px; border-radius: inherit; caret-color: var(--md-sys-color-primary); }
   .tf[data-leading] .tf-input { padding-inline-start: 52px; }
   .tf-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 0; transition: opacity var(--md-sys-motion-effects-fast); }
   .tf-input:focus::placeholder, .tf[data-nolabel] .tf-input::placeholder { opacity: 1; }
   .tf-label { @apply pointer-events-none absolute left-4 top-4 truncate text-body-large text-on-surface-variant; max-width: calc(100% - 32px); transform-origin: 0 0;
     transition: transform 200ms var(--md-sys-motion-easing-standard), color 200ms var(--md-sys-motion-easing-standard); }
-  .tf-input:focus ~ .tf-label, .tf-input:not(:placeholder-shown) ~ .tf-label, .tf[data-float] .tf-label { transform: translateY(-9px) scale(0.75); }
+  .tf-input:focus ~ .tf-label, .tf-input:not(:placeholder-shown) ~ .tf-label, .tf[data-float] .tf-label { transform: translateY(-25px) scale(0.75); }
   .tf-input:focus ~ .tf-label { color: var(--md-sys-color-primary); }
   .tf[data-error] .tf-label { color: var(--md-sys-color-error); }
-  .tf[data-error] .tf-line, .tf[data-error] .tf-line::after { background: var(--md-sys-color-error); }
-  .tf:has(.tf-input:disabled) { background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent); }
+  .tf[data-error] .tf-outline { @apply border-error; }
+  .tf-input:disabled ~ .tf-outline { border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
   .tf-input:disabled, .tf-input:disabled ~ .tf-label { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
   select.tf-input { @apply cursor-pointer truncate pr-12; }
   select.tf-input option, select.tf-input optgroup { background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }

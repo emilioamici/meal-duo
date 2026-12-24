@@ -100,7 +100,7 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
         {meals.length === 0 && <p className="text-body-medium text-on-surface-variant">{t('Nessun pasto: aggiungine uno dalla schermata Oggi.')}</p>}
       </div>
       {item && (
-        <ConfirmButton className="btn btn-text btn-danger mt-4" title={t('Eliminare l\'alimento?')} text={t('Verrà tolto da questo pasto.')} label={<><Delete size={20} />{t('Elimina alimento')}</>}
+        <ConfirmButton className="btn btn-danger mt-4" title={t('Eliminare l\'alimento?')} text={t('Verrà tolto da questo pasto.')} label={<><Delete size={20} />{t('Elimina alimento')}</>}
           onConfirm={() => { commit((d) => removeItem(d, memberId, day, item.id, weekStart)); onClose() }} />
       )}
     </Sheet>
@@ -130,7 +130,7 @@ export function MealSheet({ open, onClose, memberId, day, meal }: {
         </div>
       )}
       {meal && (
-        <ConfirmButton className="btn btn-text btn-danger mt-4" title={t('Eliminare il pasto?')} text={t('Verranno eliminati anche i suoi alimenti.')} label={<><Delete size={20} />{t('Elimina pasto')}</>}
+        <ConfirmButton className="btn btn-danger mt-4" title={t('Eliminare il pasto?')} text={t('Verranno eliminati anche i suoi alimenti.')} label={<><Delete size={20} />{t('Elimina pasto')}</>}
           onConfirm={() => { commit((d) => removeMeal(d, memberId, day, meal.id, weekStart)); onClose() }} />
       )}
     </Sheet>

@@ -32,7 +32,7 @@ export function RecurrenceCard({ memberId, memberName }: { memberId: string; mem
   const s = planSettings(db, memberId)
   const [ending, setEnding] = useState(!!s.endDate)
   return (
-    <div className="card card-elevated mt-3 space-y-3 p-4" data-testid="recurrence-card">
+    <div className="card card-filled mt-3 space-y-3 p-4" data-testid="recurrence-card">
       <div>
         <p className="text-title-medium">{t('Come vale il piano di {name}', { name: memberName })}</p>
         <p className="mt-0.5 text-body-medium text-on-surface-variant">{s.mode === 'recurring'

@@ -391,17 +391,17 @@ I testi sono in italiano nel codice: `t('Testo italiano {nome}', { nome })` rest
 
 ## 11. Material 3
 
-L'interfaccia segue [Material 3](https://m3.material.io) nella versione Expressive. Regole da rispettare quando si aggiunge interfaccia:
+L'interfaccia segue [Material 3](https://m3.material.io) nella versione Expressive, con l'aspetto di [Money Duo](https://github.com/emilioamici/money-duo), riferimento di tutte le app Duo. Regole da rispettare quando si aggiunge interfaccia:
 
 - **Colori solo dai ruoli.** `npm run theme` genera `src/styles/md-tokens.css` (`--md-sys-color-*`) dal colore di partenza `#C55300`, per chiaro, scuro e contrasto aumentato. Tailwind conosce solo quei ruoli (`bg-surface-container`, `text-on-surface-variant`…): ogni sfondo va con il suo `on-*`. Per cambiare colore si modifica `SEED` nello script. L'unica eccezione sono i colori dei membri, che sono dati.
-- **Tema scuro nero neutro.** Superfici, testi e contenitori secondari sono grigi puri (r = g = b); l'arancio resta su azione principale, selezione e FAB. `src/styles/tokens.test.ts` controlla questo e i contrasti WCAG AA.
+- **Tema scuro nero neutro.** Superfici, testi e contenitori secondari sono grigi puri (r = g = b); l'arancio resta su azione principale, giorni scelti e FAB, mai marrone. `src/styles/tokens.test.ts` controlla questo e i contrasti WCAG AA.
 - **Testo.** Google Sans Flex, inclusa nell'app, con i 15 stili `text-display-large` … `text-label-small`. Solo maiuscola iniziale, mai tutto maiuscolo.
 - **Forme.** Angoli `rounded-xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 28, `full`.
-- **Pulsanti.** `.btn` + `btn-filled` (una sola azione principale), `btn-tonal`, `btn-outlined`, `btn-text`, `btn-elevated`; `btn-danger` per ciò che elimina; `.icon-btn`; `Fab`. Sempre insieme a `.state`, che aggiunge hover 8%, focus e pressione 10% e l'onda del tocco.
-- **Controlli** in `src/components/ui.tsx`: `TextField`, `SelectField`, `Chip`, `Segmented` (gruppo di pulsanti connessi), `Toggle`, `CheckRow`, `Accordion`, `Stats`, `LinearProgress`, `Spinner`.
-- **Schede.** `.card` con `card-elevated`, `card-filled` o `card-outlined`; dentro una scheda si usa `.box`, mai un'altra scheda rialzata.
+- **Pulsanti.** `.btn` + `btn-filled` (una sola azione principale), `btn-tonal`, `btn-outlined`, `btn-text`, `btn-elevated`; `btn-danger` (sfondo rosso) per ciò che elimina; `.icon-btn`; `Fab`. Sempre insieme a `.state`, che aggiunge hover 8%, focus e pressione 10% e l'onda del tocco.
+- **Controlli** in `src/components/ui.tsx`: `TextField`, `SelectField`, `Chip`, `Segmented` (contorno unico, scelta in tinta), `Toggle`, `CheckRow`, `Accordion`, `Stats`, `LinearProgress`, `Spinner`.
+- **Schede.** `.card` con `card-filled` (in tinta piatta, senza ombra) o `card-outlined`; dentro una scheda si usa `.box`, mai un'altra scheda piena.
 - **Finestre.** `Sheet` (dal basso sul telefono, al centro da 600 px, di lato con `side`); per eliminare `ConfirmButton`, che apre un dialog con titolo e conseguenza. Gli avvisi sono snackbar in basso.
-- **Navigazione.** Barra in basso, rail da 600 px, rail espandibile da 840 px. Drawer e segmented button classici non si usano: le linee guida Expressive li sconsigliano.
+- **Navigazione.** Barra in basso, rail da 600 px, rail espandibile da 840 px. Sul telefono la barra si nasconde scorrendo in giù (`data-nav-hidden`) e FAB e snackbar scendono con lei. Con il menu aperto il FAB sta in cima al menu.
 - **Movimento.** Molle per ciò che si sposta e dissolvenze per colore e opacità, da `src/lib/motion.ts` e `md-system.css`; tutto si spegne con «Riduci movimento».
 - **Icone.** Material Symbols Rounded: si aggiunge il nome in `scripts/generate_symbols.mjs` e si lancia `npm run symbols`.
 
