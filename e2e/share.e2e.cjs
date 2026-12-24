@@ -96,7 +96,11 @@ async function device(browser, sid, hash = '') {
   await page.goto('http://localhost:4174/' + hash); await page.waitForTimeout(1800)
   return { ctx, page, errs }
 }
-const nav = (page, name) => page.getByRole('button', { name, exact: true }).click()
+// la barra in basso si nasconde scorrendo in giù: come farebbe una persona, si risale prima di toccarla
+const nav = async (page, name) => {
+  await page.getByTestId('scroller').evaluate((e) => e.scrollTo(0, 0)); await page.waitForTimeout(450)
+  await page.getByRole('button', { name, exact: true }).click()
+}
 const syncOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mealduo:sync') || '{}'))
 const dbHas = (text) => !!D.file && D.file.content.includes(text)
 async function addExtra(page, name) {
