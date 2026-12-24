@@ -13,7 +13,7 @@ export function MemberSheet({ open, member, onClose }: { open: boolean; member?:
   useEffect(() => { if (open && member) setColor(member.color) }, [open, member?.id, member?.color]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Sheet open={open} onClose={onClose} title={t('Colore di {name}', { name: member?.name ?? '' })}
-      footer={<button className="sheet-action state" onClick={() => { if (member) commit((d) => updateMember(d, member.id, { color })); onClose() }}>{t('Salva')}</button>}>
+      action={{ label: t('Salva'), onClick: () => { if (member) commit((d) => updateMember(d, member.id, { color })); onClose() } }}>
       <div className="flex flex-wrap gap-3 px-1 pt-2">
         {MEMBER_COLORS.map((c) => (
           <button key={c} type="button" aria-label={t('Colore {c}', { c })} aria-pressed={color === c} onClick={() => setColor(c)}

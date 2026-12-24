@@ -9,15 +9,34 @@ import { plannedWeeks, planSettings, weekState } from '../services/planning'
 import { currentWeekStart, longDate, shiftWeek, todayIso, weekLabel } from '../lib/weeks'
 import { t } from '../i18n'
 
+/** Titolo grande della schermata Oggi, come il mese nelle Transazioni di Money Duo: la settimana guardata e, a destra, ‹ ›. */
+export function WeekTitle() {
+  const { weekStart, setWeekStart } = useUi()
+  const here = weekStart === currentWeekStart()
+  return (
+    <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="min-w-0">
+        <h1 className="truncate text-headline-medium font-medium tabular-nums">{weekLabel(weekStart)}</h1>
+        {here ? <p className="text-body-small text-on-surface-variant">{t('Questa settimana')}</p>
+          : <button type="button" className="state -mx-2 -my-1.5 min-h-[32px] rounded-sm px-2 text-label-medium text-primary" onClick={() => setWeekStart(currentWeekStart())}>{t('Torna a questa settimana')}</button>}
+      </div>
+      <div className="flex shrink-0 gap-1">
+        <button className="icon-btn state" aria-label={t('Settimana precedente')} onClick={() => setWeekStart(shiftWeek(weekStart, -1))}><ChevronLeft /></button>
+        <button className="icon-btn state" aria-label={t('Settimana successiva')} onClick={() => setWeekStart(shiftWeek(weekStart, 1))}><ChevronRight /></button>
+      </div>
+    </div>
+  )
+}
+
 /** ‹ 23–29 nov › : la settimana guardata (condivisa da Oggi, Settimana, fogli e import). */
 export function WeekNav() {
   const { weekStart, setWeekStart } = useUi()
   const here = weekStart === currentWeekStart()
   return (
-    <div className="mx-auto mt-2 flex max-w-[480px] items-center justify-between gap-2">
+    <div className="mb-3 flex items-center justify-between gap-2">
       <button className="icon-btn state" aria-label={t('Settimana precedente')} onClick={() => setWeekStart(shiftWeek(weekStart, -1))}><ChevronLeft /></button>
       <button className="state flex min-w-0 flex-col items-center rounded-sm px-4 py-1" onClick={() => setWeekStart(currentWeekStart())} disabled={here} aria-label={here ? t('Questa settimana') : t('Torna a questa settimana')}>
-        <span className="text-title-medium tabular-nums">{weekLabel(weekStart)}</span>
+        <span className="text-title-large tabular-nums">{weekLabel(weekStart)}</span>
         <span className={`text-body-small ${here ? 'text-on-surface-variant' : 'font-medium text-primary'}`}>{here ? t('Questa settimana') : t('Torna a questa settimana')}</span>
       </button>
       <button className="icon-btn state" aria-label={t('Settimana successiva')} onClick={() => setWeekStart(shiftWeek(weekStart, 1))}><ChevronRight /></button>

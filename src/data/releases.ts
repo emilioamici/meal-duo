@@ -16,6 +16,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.0.3',
+    date: '2026-12-24',
+    title: { it: 'Barra in alto e selettori come in Money Duo', en: 'Top bar and selectors like Money Duo' },
+    items: [
+      { it: 'Mochi e Zenitsu stanno sempre in alto a sinistra, in ogni schermata', en: 'Mochi and Zenitsu are always at the top left, on every screen' },
+      { it: 'Le Impostazioni si aprono dall\'ingranaggio in alto a destra: sul telefono la barra in basso ha solo Oggi, Settimana e Spesa', en: 'Settings open from the gear at the top right: on phones the bottom bar only has Today, Week and Shopping' },
+      { it: 'La sincronizzazione è un simbolo: nuvola con la spunta verde se è tutto salvato, frecce che girano mentre lavora, punto esclamativo rosso se qualcosa non va', en: 'Sync is now an icon: a cloud with a green check when everything is saved, spinning arrows while it works, a red exclamation mark when something is wrong' },
+      { it: 'Le persone si scelgono con un selettore unico a tutta larghezza e la settimana è il titolo grande di Oggi, con le frecce accanto', en: 'Pick a person with one full-width selector; the week is now the large title on Today, with arrows beside it' },
+      { it: 'Nei moduli «Salva» e «Aggiungi» sono in alto a destra; su tablet il pulsante per aggiungere sta in cima al menu', en: 'In forms, Save and Add are at the top right; on tablets the add button is at the top of the menu' },
+    ],
+  },
+  {
     version: '2.0.2',
     date: '2026-12-24',
     title: { it: 'Pagina di presentazione e condizioni d\'uso', en: 'About page and terms of use' },

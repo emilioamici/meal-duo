@@ -87,6 +87,10 @@ b { font-weight: 600; }
   .fab { @apply inline-flex h-14 min-w-[56px] items-center justify-center gap-2 rounded-lg bg-primary-container px-4 text-title-medium text-on-primary-container shadow-3;
     transition: box-shadow var(--md-sys-motion-effects-default); }
 
+  aside:not([data-wide]) .fab-label { display: none; }
+  /* la spunta sulla nuvola del simbolo di sincronizzazione, più spessa perché è piccola */
+  .sync-check path { stroke: currentColor; stroke-width: 90; }
+
   /* ---------- Telefono: scorrendo in giù la barra in basso esce, e FAB e snackbar scendono con lei ---------- */
   .nav-bar, .fab-float, .snackbar-host { transition: transform 400ms var(--md-sys-motion-easing-emphasized), translate 400ms var(--md-sys-motion-easing-emphasized); }
   .fab-float { bottom: calc(96px + env(safe-area-inset-bottom)); }

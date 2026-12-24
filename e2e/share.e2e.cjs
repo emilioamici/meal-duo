@@ -99,6 +99,7 @@ async function device(browser, sid, hash = '') {
 // la barra in basso si nasconde scorrendo in giù: come farebbe una persona, si risale prima di toccarla
 const nav = async (page, name) => {
   await page.getByTestId('scroller').evaluate((e) => e.scrollTo(0, 0)); await page.waitForTimeout(450)
+  if (await page.getByRole('heading', { name, exact: true }).count()) return // già lì: nelle Impostazioni l'ingranaggio non c'è
   await page.getByRole('button', { name, exact: true }).click()
 }
 const syncOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mealduo:sync') || '{}'))
@@ -117,6 +118,7 @@ async function addExtra(page, name) {
   await A.page.getByRole('button', { name: 'Crea famiglia', exact: true }).click(); await A.page.waitForTimeout(2200)
   ok(dbHas('meal-duo-db') && D.log.includes('create by anna@x.it'), 'Anna: famiglia creata nel suo Drive')
   ok(D.log.includes('register by anna@x.it'), 'Anna: la famiglia è affidata al ponte (accesso persistente)')
+  ok(await A.page.getByTestId('sync-btn').getAttribute('data-status') === 'synced', 'Anna: il simbolo in alto dice «sincronizzato»')
   await nav(A.page, 'Impostazioni'); await A.page.waitForTimeout(400)
   await A.page.getByText('Famiglia', { exact: true }).first().click(); await A.page.waitForTimeout(400)
   ok(await A.page.getByRole('textbox', { name: 'ID famiglia' }).inputValue() === FILE_ID, 'Anna: il codice è l\'ID del file, copiabile')

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Add, Check, RestartAlt, ShoppingCart, Tune } from '../components/icons'
-import { Accordion, Avatar, Chip, ConfirmButton, EmptyCard, LinearProgress, PageHeader, Segmented, Sheet, Stats, TextField } from '../components/ui'
+import { Check, RestartAlt, ShoppingCart, Tune } from '../components/icons'
+import { Accordion, Chip, ConfirmButton, EmptyCard, LinearProgress, MemberDot, PageHeader, Segmented, Sheet, Stats, TextField } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
 import { SPATIAL } from '../lib/motion'
@@ -104,7 +104,7 @@ export function ShoppingView() {
 
   return (
     <>
-      <PageHeader title={t('Spesa')} subtitle={progress.total === 0 ? t('Nessun articolo') : remaining === 0 ? t('Tutto nel carrello!') : t('{n} da comprare', { n: remaining })} right={<HeaderActions />} />
+      <PageHeader title={t('Spesa')} right={<HeaderActions />} />
 
       <Segmented value={mode} onChange={(v) => setMode(v as 'list' | 'pantry')} options={[{ id: 'list', label: t('Lista') }, { id: 'pantry', label: t('Dispensa') }]} />
 
@@ -129,8 +129,7 @@ export function ShoppingView() {
           {members.map((m) => {
             const on = !filters.excludedMemberIds.includes(m.id)
             return (
-              <Chip key={m.id} onClick={() => toggleMember(m.id)} selected={on} leading={<Avatar member={m} size={24} />}>{m.name}
-              </Chip>
+              <Chip key={m.id} onClick={() => toggleMember(m.id)} selected={on} leading={on ? undefined : <MemberDot member={m} />}>{m.name}</Chip>
             )
           })}
         </div>
@@ -255,7 +254,7 @@ function ExtraSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
   return (
     <Sheet open={open} onClose={onClose} title={t('Voce extra')}
-      footer={<button className="sheet-action state" disabled={!name.trim()} onClick={save}><Add size={20} />{t('Aggiungi alla spesa')}</button>}>
+      action={{ label: t('Aggiungi'), name: t('Aggiungi alla spesa'), disabled: !name.trim(), onClick: save }}>
       <p className="text-body-medium text-on-surface-variant">{t('Articoli non legati alla dieta (es. carta forno, detersivo).')}</p>
       <TextField label={t('Nome')} className="mt-4" value={name} autoFocus placeholder={t('Carta forno')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
       <TextField label={t('Quantità (facoltativa)')} className="mt-4" value={qty} placeholder={t('2 rotoli')} onChange={(e) => setQty(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />

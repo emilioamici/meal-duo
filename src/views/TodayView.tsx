@@ -16,9 +16,9 @@ import { DAY_INDEXES, type MealItem } from '../types'
 import { foodById, removeItem, setMealDone } from '../services/dbOps'
 import { mealKey } from '../services/pantry'
 import { afterEnd, dayPlan, weekState } from '../services/planning'
-import { EndedNotice, WeekNav, WeekSetup } from '../components/PlanWeek'
+import { EndedNotice, WeekTitle, WeekSetup } from '../components/PlanWeek'
 import { SupplementsToday } from '../components/Supplements'
-import { currentWeekStart, dateOfDay, longDate, todayIso } from '../lib/weeks'
+import { currentWeekStart, dateOfDay, parseIso, todayIso } from '../lib/weeks'
 import { dayTotals } from '../services/shoppingListEngine'
 import { formatQuantity } from '../lib/units'
 import { todayIndex } from '../lib/ids'
@@ -51,7 +51,6 @@ export function TodayView() {
     if (state === 'ok') setItemSheet({ mealId: firstMeal })
   }, [addFood, setAddFood, state, firstMeal])
 
-  const date = new Date()
   const isDone = (mealId: string) => !!db.pantry.meals[mealKey(member.id, dateIso, mealId)]?.done
   const doneCount = meals.filter((m) => isDone(m.id)).length
   const toggleMeal = (e: React.MouseEvent, mealId: string, name: string) => {
@@ -62,16 +61,13 @@ export function TodayView() {
     showToast(missing > 0 ? tp(missing, '«{name}» completato · {n} alimento non era in dispensa', '«{name}» completato · {n} alimenti non erano in dispensa', { name, n: missing }) : t('«{name}» completato: dispensa aggiornata', { name }))
     if (doneCount + 1 === meals.length) celebrate(e.clientX, e.clientY, t('Giornata completata!'))
   }
-  const subtitle = day === today
-    ? date.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })
-    : thisWeek ? t('{day} · piano di {name}', { day: dayLong(day), name: member.name }) : `${longDate(dateIso)} · ${member.name}`
+  const dateLabel = parseIso(dateIso).toLocaleDateString(locale(), { ...(day === today ? { weekday: 'long' } : {}), day: 'numeric', month: 'long' })
 
   return (
     <>
-      <PageHeader title={day === today ? t('Oggi') : dayLong(day)} subtitle={subtitle} right={<HeaderActions />} />
+      <PageHeader right={<HeaderActions />}><WeekTitle /></PageHeader>
 
       <MemberPills members={members} value={member.id} onChange={setMemberId} />
-      <WeekNav />
 
       <div className="mx-auto mt-3 grid max-w-[640px] grid-cols-7 gap-1 pt-3 md:gap-2" role="tablist" aria-label={t('Giorno della settimana')}>
         {DAY_INDEXES.map((d) => (
@@ -85,6 +81,8 @@ export function TodayView() {
           </div>
         ))}
       </div>
+
+      <h2 className="mt-4 px-1 text-title-medium">{day === today ? t('Oggi') : dayLong(day)} <span className="text-body-medium text-on-surface-variant">{dateLabel}</span></h2>
 
       {state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
       {state === 'ended' && <EndedNotice memberId={member.id} />}

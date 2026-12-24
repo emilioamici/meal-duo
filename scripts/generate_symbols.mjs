@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 const ICONS = {
   Alarm: 'alarm', Warning: 'warning', Nutrition: 'nutrition', Notifications: 'notifications', CalendarMonth: 'calendar_month', Check: 'check',
-  ExpandMore: 'keyboard_arrow_down', ChevronLeft: 'chevron_left', ChevronRight: 'chevron_right', Cloud: 'cloud', CloudAlert: 'cloud_alert', CloudOff: 'cloud_off',
+  ArrowBack: 'arrow_back', ExpandMore: 'keyboard_arrow_down', ChevronLeft: 'chevron_left', ChevronRight: 'chevron_right', Cloud: 'cloud', CloudAlert: 'cloud_alert', CloudOff: 'cloud_off',
   Cookie: 'cookie', ContentCopy: 'content_copy', BakeryDining: 'bakery_dining', Crown: 'crown', Database: 'database', Download: 'download', DataObject: 'data_object',
   TableView: 'table_view', UploadFile: 'upload_file', Folder: 'folder', FolderOpen: 'folder_open', AddHome: 'add_home', Link: 'link', Logout: 'logout', Mail: 'mail',
   Remove: 'remove', Palette: 'palette', Pill: 'pill', Add: 'add', Sync: 'sync', RestartAlt: 'restart_alt', Leaf: 'nest_eco_leaf', Search: 'search', Send: 'send',

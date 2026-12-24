@@ -69,7 +69,7 @@ function EditSheet({ entry, onClose }: { entry: PantryEntry | null; onClose: () 
   const step = entry?.unit === 'pz' ? 1 : entry?.unit === 'g' || entry?.unit === 'ml' ? 100 : 1
   return (
     <Sheet open={!!entry} onClose={onClose} title={entry?.name ?? ''}
-      footer={<button className="sheet-action state" disabled={!valid} onClick={() => save(n)}>{t('Salva')}</button>}>
+      action={{ label: t('Salva'), disabled: !valid, onClick: () => save(n) }}>
       <p className="text-body-medium text-on-surface-variant">{t('Correggi la quantità presente in casa (in {unit}).', { unit: entry?.unit ?? '' })}</p>
       <div className="mt-4 flex items-center gap-2">
         <button className="icon-btn icon-btn-tonal state" aria-label={t('Meno')} onClick={() => setQty(String(Math.max(0, round2((valid ? n : 0) - step))))}><Remove size={20} /></button>
@@ -104,7 +104,7 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
   return (
     <Sheet open={open} onClose={onClose} title={t('Aggiungi alla dispensa')}
-      footer={<button className="sheet-action state" disabled={!valid} onClick={save}><Add size={20} />{t('Aggiungi')}</button>}>
+      action={{ label: t('Aggiungi'), disabled: !valid, onClick: save }}>
       <FoodInput value={name} catalog={liveFoods(db)} autoFocus onChange={(x) => { setName(x); setFoodId(undefined) }} onPick={(f) => { setName(f.name); setFoodId(f.id); setUnit(f.unit) }} />
       <div className="grid grid-cols-2 gap-3">
         <div><TextField label={t('Quantità')} className="mt-4" inputMode="decimal" value={qty} placeholder="500" onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} /></div>
