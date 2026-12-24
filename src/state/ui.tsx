@@ -21,6 +21,9 @@ interface Ui {
   setFilters: (f: ShoppingFilters) => void
   grouped: boolean
   setGrouped: (g: boolean) => void
+  /** richiesta «Aggiungi alimento» dal menu del PC: la soddisfa la schermata Oggi, che apre il foglio */
+  addFood: boolean
+  setAddFood: (a: boolean) => void
   toast: string | null
   showToast: (msg: string) => void
   celebration: CelebrationEvent | null
@@ -54,6 +57,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [day, setDay] = useState<DayIndex>(todayIndex())          // focus automatico sul giorno corrente
   const [filters, setFilters] = usePersisted<ShoppingFilters>('mealduo:filters', { excludedMemberIds: [], excludedDays: [] })
   const [grouped, setGrouped] = usePersisted<boolean>('mealduo:grouped', false)
+  const [addFood, setAddFood] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [whatsNew, setWhatsNew] = useState<'new' | 'all' | null>(null)
   const [celebration, setCelebration] = useState<CelebrationEvent | null>(null)
@@ -79,7 +83,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [celebration])
 
-  const value = useMemo<Ui>(() => ({ tab, setTab, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
-    [tab, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
+  const value = useMemo<Ui>(() => ({ tab, setTab, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, addFood, setAddFood, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
+    [tab, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, addFood, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

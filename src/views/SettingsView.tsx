@@ -223,7 +223,7 @@ function FoodSheet({ food, onClose }: { food?: FoodCatalogItem; onClose: () => v
         <ConfirmButton key={c.id} className="btn btn-tonal mt-2 w-full" label={t('Unisci «{name}» qui', { name: c.name })} title={t('Unire «{name}»?', { name: c.name })} text={t('«{name}» verrà unito e sparirà dal catalogo.', { name: c.name })}
           onConfirm={() => { commit((d) => mergeFoods(d, food!.id, c.id)); showToast(t('Alimenti uniti')); setMergeQ('') }} />
       ))}
-      {usage === 0 && <ConfirmButton className="btn btn-text btn-danger mt-4" title={t('Eliminare l\'alimento?')} text={t('Verrà tolto dal catalogo della famiglia.')} label={<><Delete size={20} />{t('Elimina dal catalogo')}</>} onConfirm={() => { commit((d) => deleteFood(d, food!.id)); onClose() }} />}
+      {usage === 0 && <ConfirmButton className="btn btn-danger mt-4" title={t('Eliminare l\'alimento?')} text={t('Verrà tolto dal catalogo della famiglia.')} label={<><Delete size={20} />{t('Elimina dal catalogo')}</>} onConfirm={() => { commit((d) => deleteFood(d, food!.id)); onClose() }} />}
     </Sheet>
   )
 }
@@ -247,7 +247,7 @@ function DataSection() {
           e.target.value = ''
         }} />
       <p className="mt-2 px-1 text-body-small text-on-surface-variant">{t('Il ripristino unisce il backup ai dati attuali (vince la modifica più recente per ogni elemento).')}</p>
-      <ConfirmButton className="btn btn-outlined btn-danger mt-4 w-full" title={t('Ricominciare da zero?')} text={t('Membri, piani e catalogo verranno cancellati.')} label={<><Delete size={20} />{t('Ricomincia da zero')}</>} onConfirm={() => { startFresh(); showToast(t('Database svuotato')) }} />
+      <ConfirmButton className="btn btn-danger mt-4 w-full" title={t('Ricominciare da zero?')} text={t('Membri, piani e catalogo verranno cancellati.')} label={<><Delete size={20} />{t('Ricomincia da zero')}</>} onConfirm={() => { startFresh(); showToast(t('Database svuotato')) }} />
     </div>
   )
 }

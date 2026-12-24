@@ -16,6 +16,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.0.1',
+    date: '2026-12-24',
+    title: { it: 'Stesso stile di Money Duo', en: 'Same style as Money Duo' },
+    items: [
+      { it: 'Selettori, campi di testo, schede e pulsanti ora hanno lo stesso aspetto di Money Duo; il tasto + è arancio pieno anche nel tema chiaro.', en: 'Selectors, text fields, cards and buttons now look the same as in Money Duo; the + button is solid orange in the light theme too.' },
+      { it: 'Sul telefono la barra in basso si nasconde mentre scorri in giù e torna quando risali, così vedi più contenuto.', en: 'On phones the bottom bar hides while you scroll down and comes back when you scroll up, so you see more content.' },
+      { it: 'Sul computer il pulsante per aggiungere sta in cima al menu, anche in Settimana e Impostazioni.', en: 'On computers the add button sits at the top of the menu, in Week and Settings too.' },
+      { it: 'I pulsanti che eliminano qualcosa si riconoscono dallo sfondo rosso.', en: 'Buttons that delete something stand out with a red background.' },
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-23',
     title: { it: 'Un nuovo aspetto: Material 3', en: 'A new look: Material 3' },

@@ -26,11 +26,11 @@ function Badge({ n, max = 99, className = '' }: { n: number; max?: number; class
 /** Icona con l'indicatore attivo: una capsula che si apre dal centro. */
 function NavIcon({ icon: Icon, active, badge = 0 }: { icon: ComponentType<IconProps>; active: boolean; badge?: number }) {
   return (
-    <span className={`relative flex h-8 w-14 items-center justify-center ${active ? 'text-on-secondary-container' : ''}`}>
+    <span className={`relative flex h-8 w-16 items-center justify-center ${active ? 'text-on-secondary-container' : ''}`}>
       {active && <motion.span className="absolute inset-0 rounded-full bg-secondary-container" initial={{ scaleX: 0.4, opacity: 0 }} animate={{ scaleX: 1, opacity: 1 }} transition={SPATIAL_FAST} />}
       <span className="state absolute inset-0 rounded-full group-hover:before:opacity-[0.08]" />
       <Icon filled={active} className="relative" />
-      {badge > 0 && <Badge n={badge} className="absolute left-[32px] top-0.5" />}
+      {badge > 0 && <Badge n={badge} className="absolute left-[36px] top-0.5" />}
     </span>
   )
 }
@@ -39,15 +39,15 @@ function NavIcon({ icon: Icon, active, badge = 0 }: { icon: ComponentType<IconPr
 export function BottomNav({ shopBadge }: { shopBadge: number }) {
   const { tab, setTab } = useUi()
   return (
-    <nav data-testid="nav-bar" className="pb-safe shrink-0 bg-surface-container md:hidden" aria-label={t('Navigazione principale')}>
-      <div className="flex h-16 items-stretch">
+    <nav data-testid="nav-bar" className="nav-bar pb-safe absolute inset-x-0 bottom-0 z-40 bg-surface-container md:hidden" aria-label={t('Navigazione principale')}>
+      <div className="flex h-20 items-stretch">
         {TABS.map(({ id, label, icon }) => {
           const active = tab === id
           return (
             <button key={id} onClick={() => setTab(id)} aria-label={t(label)} aria-current={active ? 'page' : undefined}
-              className={`group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 ${active ? 'text-secondary' : 'text-on-surface-variant'}`}>
+              className={`group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 ${active ? 'text-on-surface' : 'text-on-surface-variant'}`}>
               <NavIcon icon={icon} active={active} badge={id === 'shop' ? shopBadge : 0} />
-              <span className="text-label-medium">{t(label)}</span>
+              <span className={`text-label-medium ${active ? '!font-bold' : ''}`}>{t(label)}</span>
             </button>
           )
         })}
@@ -67,19 +67,27 @@ function useRail(): { wide: boolean; canToggle: boolean; toggle: () => void } {
   return { wide, canToggle, toggle }
 }
 
-export function SideNav({ shopBadge }: { shopBadge: number }) {
-  const { tab, setTab } = useUi()
+export function SideNav({ shopBadge, fabHost }: { shopBadge: number; fabHost: (el: HTMLElement | null) => void }) {
+  const { tab, setTab, setAddFood } = useUi()
   const { wide, canToggle, toggle } = useRail()
   return (
     <aside className={`pt-safe hidden shrink-0 flex-col overflow-hidden bg-surface-container md:flex ${wide ? 'w-60' : 'w-24'}`}
       style={{ transition: 'width 400ms var(--md-sys-motion-easing-emphasized)' }}>
-      <div className={`flex items-center gap-2 pb-6 pt-4 ${wide ? 'px-5' : 'flex-col px-3'}`}>
+      <div className={`flex items-center gap-2 pt-4 ${wide ? 'pb-4' : 'pb-6'} ${wide ? 'px-5' : 'flex-col px-3'}`}>
         {canToggle && (
           <button type="button" className="icon-btn state" onClick={toggle} aria-expanded={wide} aria-label={wide ? t('Riduci il menu') : t('Espandi il menu')}>{wide ? <MenuOpen /> : <Menu />}</button>
         )}
         <MascotImg kind="mochi" className="h-10 w-auto shrink-0" />
         {wide && <span className="truncate text-title-large">Meal Duo</span>}
       </div>
+      {/* menu aperto: l'azione principale sta qui in cima (il FAB della schermata, o «Aggiungi alimento» dove non c'è) */}
+      {wide && (
+        <div ref={fabHost} className="mb-4 flex h-14 shrink-0 px-3">
+          {(tab === 'week' || tab === 'settings') && (
+            <button type="button" className="fab state !shadow-1" onClick={() => { setAddFood(true); setTab('today') }}><Add />{t('Aggiungi alimento')}</button>
+          )}
+        </div>
+      )}
       <nav className={`flex flex-1 flex-col ${wide ? 'gap-1 px-3' : 'gap-3'}`} aria-label={t('Navigazione principale')}>
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id
@@ -94,9 +102,9 @@ export function SideNav({ shopBadge }: { shopBadge: number }) {
             </button>
           ) : (
             <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined} aria-label={t(label)} title={t(label)}
-              className={`group flex min-h-[56px] flex-col items-center justify-center gap-1 ${active ? 'text-secondary' : 'text-on-surface-variant'}`}>
+              className={`group flex min-h-[56px] flex-col items-center justify-center gap-1 ${active ? 'text-on-surface' : 'text-on-surface-variant'}`}>
               <NavIcon icon={Icon} active={active} badge={badge} />
-              <span className="text-label-medium">{t(label)}</span>
+              <span className={`text-label-medium ${active ? '!font-bold' : ''}`}>{t(label)}</span>
             </button>
           )
         })}
@@ -105,13 +113,15 @@ export function SideNav({ shopBadge }: { shopBadge: number }) {
   )
 }
 
-/* ---------- FAB: l'azione principale della schermata, portal su #shell-overlay; da 840 px è esteso, con il testo ---------- */
+/* ---------- FAB: l'azione principale della schermata, portal su #shell-overlay; da 840 px è esteso, con il testo,
+ * e con il menu aperto sta in cima al menu ---------- */
 export function Fab({ onClick, label, icon }: { onClick: () => void; label: string; icon?: ReactNode }) {
-  const host = useOverlay().overlay
+  const { overlay, side } = useOverlay()
+  const host = side ?? overlay
   if (!host) return null
   return createPortal(
     <motion.button type="button" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} whileTap={{ scale: 0.96 }} transition={SPATIAL_FAST} onClick={onClick} aria-label={label}
-      className="fab state pointer-events-auto !absolute bottom-4 right-4 md:bottom-6 md:right-6">
+      className={side ? 'fab state !shadow-1' : 'fab fab-float state pointer-events-auto !absolute right-4 md:right-6'}>
       {icon ?? <Add />}<span className="hidden lg:inline">{label}</span>
     </motion.button>,
     host,
@@ -164,7 +174,7 @@ export function HeaderActions() {
 
 /* ---------- Snackbar: avviso breve in basso, sopra la barra e il FAB; a sinistra su schermi grandi ---------- */
 export function SnackbarHost({ children }: { children: ReactNode }) {
-  return <div className="pointer-events-none absolute inset-x-4 bottom-[88px] z-[70] flex flex-col items-center gap-2 md:bottom-6 md:left-6 md:right-auto md:w-[min(420px,calc(100%-120px))] md:items-start">{children}</div>
+  return <div className="pointer-events-none snackbar-host absolute inset-x-4 z-[70] flex flex-col items-center gap-2 md:left-6 md:right-auto md:w-[min(420px,calc(100%-120px))] md:items-start">{children}</div>
 }
 
 export const SNACKBAR = 'pointer-events-auto flex min-h-[48px] w-full items-center rounded-xs bg-inverse-surface text-body-medium text-inverse-on-surface shadow-3'

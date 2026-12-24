@@ -28,7 +28,7 @@ export function HistoryPanel({ memberId, weekStart }: { memberId: string; weekSt
     <div className="mt-3 space-y-3" data-testid="history-list">
       <p className="px-1 text-body-medium text-on-surface-variant">{tp(meals.length, '{n} pasto mangiato', '{n} pasti mangiati', { n: meals.length })}</p>
       {days.map((date) => (
-        <section key={date} className="card card-elevated p-4">
+        <section key={date} className="card card-filled p-4">
           <h2 className="px-1 text-title-small">{dayLong(meals.find((m) => m.date === date)!.day)} <span className="font-normal text-on-surface-variant">· {longDate(date)}</span></h2>
           <ul className="mt-1 divide-y divide-outline-variant">
             {meals.filter((m) => m.date === date).map((m, i) => (
@@ -62,7 +62,7 @@ export function ReportCard({ memberId }: { memberId: string }) {
     showToast(r.rows === 0 ? t('Report scaricato: nessun pasto nel periodo') : tp(r.rows, 'Report scaricato · {n} riga', 'Report scaricato · {n} righe', { n: r.rows }))
   }
   return (
-    <div className="card card-elevated mt-3 space-y-3 p-4" data-testid="report-card">
+    <div className="card card-filled mt-3 space-y-3 p-4" data-testid="report-card">
       <div className="flex items-center gap-2"><TableView size={20} className="text-primary" /><p className="font-medium">{t('Report in Excel')}</p></div>
       <p className="text-body-medium text-on-surface-variant">{t('Scarica quello che hai mangiato in un periodo, con i totali per alimento.')}</p>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">

@@ -51,7 +51,7 @@ export function ShoppingView() {
                           )}
                         </span>
                         <span className="flex shrink-0 items-baseline gap-1">
-                          <input className="h-10 w-16 rounded-t-xs border-b border-on-surface-variant bg-surface-container-highest px-2 text-right text-title-medium tabular-nums focus:border-b-2 focus:border-primary focus:outline-none" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
+                          <input className="h-10 w-16 rounded-xs border border-outline bg-transparent px-2 text-right text-title-medium tabular-nums focus:border-primary focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none" inputMode="decimal" value={shownQty(l)} aria-label={t('Quantità di {name}', { name: l.name })}
                             onFocus={(e) => e.currentTarget.select()}
                             onChange={(e) => setDrafts((d) => ({ ...d, [l.key]: e.target.value }))} onBlur={() => onQtyBlur(l)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
                           <span className="text-label-medium text-on-surface-variant">{l.unit}</span>
@@ -160,7 +160,7 @@ export function ShoppingView() {
             text={excludedCount > 0 ? t('I filtri attuali escludono tutti i piani: riattiva qualche membro o giorno.') : t('Aggiungi alimenti ai piani per generare la spesa.')} />
         )}
         {sections.map((s) => (
-          <section key={s.category || 'all'} className="card card-elevated overflow-hidden">
+          <section key={s.category || 'all'} className="card card-filled overflow-hidden">
             <header className="flex justify-between px-4 pb-1 pt-4 text-title-small text-on-surface-variant">
               <span>{s.category ? t(s.category) : t('Articoli')}</span>
               <span className="tabular-nums">{s.lines.filter((l) => !l.checked).length}/{s.lines.length}</span>
@@ -175,7 +175,7 @@ export function ShoppingView() {
         ))}
 
         {extras.length > 0 && (
-          <section className="card card-elevated overflow-hidden">
+          <section className="card card-filled overflow-hidden">
             <header className="flex justify-between px-4 pb-1 pt-4 text-title-small text-on-surface-variant">
               <span>{t('Extra')}</span>
               <span className="tabular-nums">{extras.filter((x) => !extraChecked(db, x)).length}/{extras.length}</span>
@@ -202,7 +202,7 @@ export function ShoppingView() {
         )}
 
         {done.length > 0 && (
-          <section className="card card-elevated overflow-hidden" data-testid="settled-lines">
+          <section className="card card-filled overflow-hidden" data-testid="settled-lines">
             <header className="flex justify-between px-4 pb-1 pt-4 text-title-small text-on-surface-variant">
               <span>{t('Già presi o in dispensa')}</span>
               <span className="tabular-nums">{done.length}</span>

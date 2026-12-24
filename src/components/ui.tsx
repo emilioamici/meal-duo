@@ -32,7 +32,7 @@ export function LinearProgress({ value, total, label, className = '' }: { value:
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={total} className={`flex h-1 items-stretch ${pct > 0 && pct < 100 ? 'gap-1' : ''} ${className}`}>
       <motion.span className="rounded-full bg-primary" initial={false} animate={{ width: `${pct}%` }} transition={SPATIAL} />
-      <span className="relative min-w-0 flex-1 rounded-full bg-secondary-container">{pct < 100 && <span className="absolute right-0 top-0 h-1 w-1 rounded-full bg-primary" />}</span>
+      <span className="relative min-w-0 flex-1 rounded-full bg-outline-variant">{pct < 100 && <span className="absolute right-0 top-0 h-1 w-1 rounded-full bg-primary" />}</span>
     </div>
   )
 }
@@ -48,7 +48,7 @@ export function Spinner({ size = 24, className = '' }: { size?: number; classNam
 /* ---------- Connected button group (M3 Expressive, al posto del segmented button): la scelta attiva diventa una capsula piena ---------- */
 export function Segmented<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
   return (
-    <div className="flex w-full max-w-[560px] gap-0.5" role="group" aria-label={label}>
+    <div className="flex w-full max-w-[560px]" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.id} type="button" onClick={() => onChange(o.id)} aria-pressed={value === o.id} data-on={value === o.id} className="group-btn state">
           {value === o.id && <Check size={18} />}<span className="truncate">{o.label}</span>
@@ -75,7 +75,7 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
   return createPortal(
     <header className="flex min-h-[64px] items-center gap-2 px-4 py-2 md:px-6">
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-title-large">{title}</h1>
+        <h1 className="font-rounded truncate text-title-large">{title}</h1>
         {subtitle && <p className="truncate text-label-medium text-on-surface-variant first-letter:uppercase">{subtitle}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-1">{right}</div>
@@ -93,18 +93,18 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   )
 }
 
-/* ---------- Campi di testo «filled»: etichetta che sale, testo di aiuto o errore sotto ---------- */
-interface FieldBase { label?: ReactNode; help?: ReactNode; error?: ReactNode; leading?: ReactNode; trailing?: ReactNode; className?: string; search?: boolean }
+/* ---------- Campi di testo «outlined»: etichetta che sale sul bordo, testo di aiuto o errore sotto ---------- */
+interface FieldBase { label?: string; help?: ReactNode; error?: ReactNode; leading?: ReactNode; trailing?: ReactNode; className?: string; search?: boolean }
 
 function Field({ id, label, help, error, leading, trailing, className = '', search, float, children }: FieldBase & { id: string; float?: boolean; children: ReactNode }) {
   return (
-    <div className={`min-w-0 ${className}`}>
+    <div className={`min-w-0 ${label ? 'pt-1.5' : ''} ${className}`}>
       <div className={`tf ${search ? 'tf-search' : ''}`} data-nolabel={label ? undefined : ''} data-leading={leading ? '' : undefined} data-float={float ? '' : undefined} data-error={error ? '' : undefined}>
         {leading && <span className="pointer-events-none absolute left-4 top-4 text-on-surface-variant">{leading}</span>}
         {children}
         {label && <label htmlFor={id} className="tf-label">{label}</label>}
         {trailing && <span className="relative flex shrink-0 items-center pr-1">{trailing}</span>}
-        {!search && <span className="tf-line" />}
+        {!search && <fieldset aria-hidden className="tf-outline">{label && <legend data-label={label} />}</fieldset>}
       </div>
       {(error || help) && <p id={`${id}-help`} className={`tf-help ${error ? '!text-error' : ''}`}>{error || help}</p>}
     </div>
@@ -164,7 +164,7 @@ export function Accordion({ id, title, icon, summary, defaultOpen = false, masco
   })
   const toggle = () => { setOpen(!open); try { localStorage.setItem(key, open ? '0' : '1') } catch { /* ignore */ } }
   return (
-    <section className="card card-elevated overflow-hidden" data-open={open || undefined}>
+    <section className="card card-filled overflow-hidden" data-open={open || undefined}>
       <button type="button" onClick={toggle} aria-expanded={open} className="state flex min-h-[72px] w-full items-center gap-4 px-4 py-2 text-left">
         <span className="text-on-surface-variant">{icon}</span>
         <span className="min-w-0 flex-1">
@@ -320,7 +320,7 @@ export function ConfirmDialog({ open, onClose, title, text, onConfirm }: { open:
             {text && <p id={`${id}-t`} className="mt-4 text-body-medium text-on-surface-variant">{text}</p>}
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" className="btn btn-text state" onClick={onClose}>{t('Annulla')}</button>
-              <button type="button" className="btn btn-text btn-danger state" onClick={() => { onClose(); onConfirm() }}>{t('Conferma')}</button>
+              <button type="button" className="btn btn-danger state" onClick={() => { onClose(); onConfirm() }}>{t('Conferma')}</button>
             </div>
           </motion.div>
         </div>
@@ -331,7 +331,7 @@ export function ConfirmDialog({ open, onClose, title, text, onConfirm }: { open:
 }
 
 /** Pulsante di un'azione da confermare: apre il dialog e agisce solo dopo «Conferma». */
-export function ConfirmButton({ label, title, text, onConfirm, className = 'btn btn-outlined btn-danger', ...rest }: { label: ReactNode; title: string; text?: ReactNode; onConfirm: () => void; className?: string; disabled?: boolean; 'aria-label'?: string }) {
+export function ConfirmButton({ label, title, text, onConfirm, className = 'btn btn-danger', ...rest }: { label: ReactNode; title: string; text?: ReactNode; onConfirm: () => void; className?: string; disabled?: boolean; 'aria-label'?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -354,9 +354,9 @@ export function EmptyCard({ mascot, title, text }: { mascot: ReactNode; title: s
 /** Riepilogo a tre numeri in cima a Oggi e Spesa. */
 export function Stats({ items, children }: { items: { label: string; value: ReactNode }[]; children?: ReactNode }) {
   return (
-    <div className="card card-outlined px-4 py-3">
+    <div className="card card-filled p-4">
       <div className="grid grid-cols-3 text-center">
-        {items.map((x) => <div key={x.label}><p className="text-label-medium text-on-surface-variant">{x.label}</p><p className="text-headline-small tabular-nums">{x.value}</p></div>)}
+        {items.map((x) => <div key={x.label}><p className="text-label-medium text-on-surface-variant">{x.label}</p><p className="font-rounded text-headline-small tabular-nums">{x.value}</p></div>)}
       </div>
       {children}
     </div>

@@ -51,7 +51,7 @@ export function SupplementsToday({ memberId, date }: { memberId: string; date: s
     showToast(d.taken ? t('«{name}» segnato come non preso', { name: d.supplement.name }) : t('«{name}» preso', { name: d.supplement.name }))
   }
   return (
-    <section className="card card-elevated overflow-hidden md:col-span-2 xl:col-span-3" data-testid="supplements-today" id="integratori">
+    <section className="card card-filled overflow-hidden md:col-span-2 xl:col-span-3" data-testid="supplements-today" id="integratori">
       <header className="flex min-h-[56px] items-center gap-3 px-4 pt-2 text-label-large text-on-surface-variant">
         <Pill size={20} className="shrink-0 text-primary" />
         <span className="text-title-medium text-on-surface">{t('Integratori')}</span>
@@ -288,7 +288,7 @@ export function SupplementSheet({ open, onClose, memberId, supplement }: { open:
             </div>
           )}
           {msg && <p role="status" className={`mt-2 text-body-medium ${msg.bad ? 'font-medium text-error' : 'text-on-surface-variant'}`}>{msg.text}</p>}
-          <ConfirmButton className="btn btn-text btn-danger mt-4" title={t('Eliminare l\'integratore?')} text={t('Verrà tolto dall\'elenco insieme ai suoi promemoria.')} label={<><Delete size={20} />{t('Elimina integratore')}</>}
+          <ConfirmButton className="btn btn-danger mt-4" title={t('Eliminare l\'integratore?')} text={t('Verrà tolto dall\'elenco insieme ai suoi promemoria.')} label={<><Delete size={20} />{t('Elimina integratore')}</>}
             onConfirm={() => { commit((d) => deleteSupplement(d, s.id)); onClose() }} />
         </>
       )}
