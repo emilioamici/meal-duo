@@ -55,7 +55,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         navigateFallback: `${base}index.html`,
         // Le API Google non vanno mai messe in cache dal service worker
-        navigateFallbackDenylist: [/^\/api\//, /privacy\.html$/],
+        navigateFallbackDenylist: [/^\/api\//, /(privacy|info|termini)\.html$/],
         cleanupOutdatedCaches: true,
         // gestori delle notifiche push (public/push-sw.js), caricati dal service worker generato
         importScripts: ['push-sw.js'],

@@ -321,6 +321,18 @@ Il workflow `.github/workflows/deploy.yml` esegue **test → build → deploy** 
 
 **Base path dinamico:** `vite.config.ts` ricava `base` così: `VITE_BASE` (se impostata, es. `/` per un dominio custom) → altrimenti, in GitHub Actions, `/<nome-repo>/` da `GITHUB_REPOSITORY` → altrimenti `/`. Anche `start_url` e `scope` del manifest seguono il `base`.
 
+### Dominio personalizzato (meal-duo.duoapps.it)
+
+Stesso schema di FM Coach: duoapps.it è registrato su Register.it e ha il DNS su Cloudflare. L'ordine conta: finché il passo 3 non è fatto l'app resta su `github.io`.
+
+1. **DNS su Cloudflare**: `CNAME` `meal-duo` → `<utente>.github.io`, **solo DNS** (nuvola grigia), altrimenti GitHub non emette il certificato.
+2. **Autorizza il nuovo indirizzo prima di spostare l'app**, senza togliere i vecchi: origine `https://meal-duo.duoapps.it` e redirect `https://meal-duo-api.duoapps.it/auth/callback` nel client OAuth; sito `https://meal-duo.duoapps.it/*` nella chiave API; `https://meal-duo.duoapps.it` in `ALLOWED_ORIGINS` del Worker (anche nel tuo `wrangler.toml`, o si perde al prossimo `wrangler deploy`).
+3. **GitHub**, tutto insieme: variabile di repository `VITE_BASE` = `/`; *Settings → Pages → Custom domain* `meal-duo.duoapps.it`; rilancia il deploy; poi *Enforce HTTPS*. Con il deploy da Actions il file `CNAME` non serve.
+4. **Worker**: *Settings → Domains & Routes → Custom domain* `meal-duo-api.duoapps.it`, poi `VITE_PUSH_URL` = `https://meal-duo-api.duoapps.it` e nuovo deploy. Con `workers.dev` Google mostra quell'indirizzo al posto del nome dell'app.
+5. **Google Auth Platform → Branding**: nome `Meal Duo`, home `https://meal-duo.duoapps.it/info.html` (la pagina iniziale è una schermata di accesso e Google la rifiuta), privacy `…/privacy.html`, condizioni `…/termini.html`, dominio autorizzato `duoapps.it` (verificato in Search Console), nessun logo. Poi *Verifica del branding* e, una volta accettato, *Pubblica branding*.
+
+Cambiando indirizzo il browser riparte da zero: accesso, preferenze, icona sulla Home e dati solo locali non passano dal vecchio al nuovo.
+
 **Installazione:** su iOS → Safari → Condividi → *Aggiungi a Home*; su Android → menu → *Installa app*.
 
 ---

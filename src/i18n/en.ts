@@ -139,6 +139,7 @@ export const EN: Record<string, string> = {
   "Impossibile caricare il selettore di Google (sei offline?).": "Couldn't load the Google picker (are you offline?).",
   "Impostazioni": "Settings",
   "Informativa sulla privacy": "Privacy policy",
+  "Condizioni d’uso": "Terms of use",
   "Contatti e segnalazioni": "Contact and reports",
   "Invia invito": "Send invitation",
   "Invia una notifica di prova": "Send a test notification",
