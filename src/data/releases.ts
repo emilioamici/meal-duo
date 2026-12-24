@@ -16,7 +16,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '2.0.1',
+    version: '2.0.2',
     date: '2026-12-24',
     title: { it: 'Pagina di presentazione e condizioni d\'uso', en: 'About page and terms of use' },
     items: [
