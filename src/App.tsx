@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type UIEvent } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { BottomNav, Celebration, SideNav, SnackbarHost, Toast } from './components/Chrome'
 import { StoreProvider, useStore } from './state/store'
@@ -31,8 +31,20 @@ function AppShell() {
   const [overlay, setOverlay] = useState<HTMLElement | null>(null)
   const [appbar, setAppbar] = useState<HTMLElement | null>(null)
   const [scrolled, setScrolled] = useState(false) // contenuto sotto la top app bar
-  const hosts = useMemo(() => ({ overlay, appbar }), [overlay, appbar])
-  useEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [tab])
+  const [side, setSide] = useState<HTMLElement | null>(null)
+  const [navHidden, setNavHidden] = useState(false) // telefono: scorrendo in giù la barra in basso si nasconde, risalendo torna
+  const lastY = useRef(0)
+  const hosts = useMemo(() => ({ overlay, appbar, side }), [overlay, appbar, side])
+  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); lastY.current = 0; setNavHidden(false) }, [tab])
+  const onScroll = (e: UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget
+    setScrolled(el.scrollTop > 4)
+    const y = Math.min(Math.max(el.scrollTop, 0), el.scrollHeight - el.clientHeight) // senza il rimbalzo di iOS
+    if (y <= 4) setNavHidden(false)
+    else if (Math.abs(y - lastY.current) < 8) return // sotto gli 8 px è solo un tremolio del dito
+    else setNavHidden(y > lastY.current)
+    lastY.current = y
+  }
 
   // da tastiera (PC): 1–4 cambiano schermata, se non si sta scrivendo e non c'è un foglio aperto
   useEffect(() => {
@@ -57,12 +69,12 @@ function AppShell() {
   return (
     <OverlayCtx.Provider value={hosts}>
       {/* telefono: contenuto e navigation bar in basso; da 600 px navigation rail a sinistra e contenuto a tutta larghezza (colonne su schermi larghi) */}
-      <div className="flex h-full">
-        <SideNav shopBadge={badge} />
-        <div className="flex h-full min-w-0 flex-1 flex-col">
+      <div className="flex h-full" data-nav-hidden={navHidden || undefined}>
+        <SideNav shopBadge={badge} fabHost={setSide} />
+        <div className="relative flex h-full min-w-0 overflow-clip flex-1 flex-col">
           <div ref={setAppbar} data-testid="app-bar" className={`pt-safe z-20 shrink-0 transition-colors duration-200 ${scrolled ? 'bg-surface-container' : 'bg-surface'}`} />
           <div className="relative min-h-0 flex-1">
-            <div ref={scroller} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)} className="h-full overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-24 md:px-6">
+            <div ref={scroller} data-testid="scroller" onScroll={onScroll} className="h-full overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-[calc(168px+env(safe-area-inset-bottom))] md:px-6 md:pb-24">
               {/* cambio di destinazione: dissolvenza «fade through» */}
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={tab} className="mx-auto w-full max-w-[1200px] pt-2"

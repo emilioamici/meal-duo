@@ -42,6 +42,15 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
       const xs = await page.locator('section.card').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))])
       ok(xs.length >= 2, `${name} · Oggi: i pasti stanno su più colonne (${xs.length})`)
     }
+    if (!wide) {
+      await page.getByRole('button', { name: 'Spesa', exact: true }).first().click(); await page.waitForTimeout(450)
+      const top = () => page.locator('[data-testid="nav-bar"]').evaluate((e) => Math.round(e.getBoundingClientRect().top))
+      const scroll = (dy) => page.locator('[data-testid="scroller"]').evaluate((e, y) => e.scrollBy(0, y), dy).then(() => page.waitForTimeout(600))
+      const shown = await top()
+      await scroll(500); ok(shown < h && await top() >= h, `${name}: scorrendo in giù la barra in basso si nasconde`)
+      ok(await page.evaluate(() => { document.querySelector('[data-testid="scroller"]').lastElementChild.scrollIntoView({ block: 'end' }); return document.scrollingElement.scrollTop }) === 0, `${name}: con la barra nascosta la pagina resta ferma`)
+      await scroll(-200); ok(await top() === shown, `${name}: risalendo la barra torna`)
+    }
     ok(errs.length === 0, `${name}: nessun errore di pagina`)
     await ctx.close()
   }
@@ -72,6 +81,8 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
   await page.keyboard.press('Escape'); await page.waitForTimeout(900)
   await page.keyboard.press('2'); await page.waitForTimeout(450)
   ok(await page.getByRole('heading', { name: 'Settimana' }).count() === 1, 'tastiera: chiuso il foglio i tasti tornano a funzionare')
+  await page.getByRole('button', { name: 'Aggiungi alimento', exact: true }).first().click(); await page.waitForTimeout(900)
+  ok(await page.getByRole('dialog', { name: 'Aggiungi alimento' }).count() === 1, 'PC: il pulsante in cima al menu aggiunge un alimento anche da Settimana')
   await ctx.close()
 
   await browser.close()

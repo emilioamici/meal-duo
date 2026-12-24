@@ -28,7 +28,7 @@ export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
         <ul className="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0 lg:grid-cols-3">
           {list.map((e) => (
             <li key={`${e.foodId}|${e.unit}`}>
-              <button className="card card-elevated state flex min-h-[72px] w-full items-center justify-between gap-3 px-4 py-2 text-left" onClick={() => setEdit(e)} aria-label={t('Modifica {name} in dispensa', { name: e.name })}>
+              <button className="card card-filled state flex min-h-[72px] w-full items-center justify-between gap-3 px-4 py-2 text-left" onClick={() => setEdit(e)} aria-label={t('Modifica {name} in dispensa', { name: e.name })}>
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{e.name}</span>
                   <span className="block text-body-small text-on-surface-variant">{t(e.category)}</span>
@@ -76,7 +76,7 @@ function EditSheet({ entry, onClose }: { entry: PantryEntry | null; onClose: () 
         <TextField label={t('Quantità')} className="flex-1" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} />
         <button className="icon-btn icon-btn-tonal state" aria-label={t('Più')} onClick={() => setQty(String(round2((valid ? n : 0) + step)))}><Add size={20} /></button>
       </div>
-      <ConfirmButton className="btn btn-outlined btn-danger mt-4 w-full" title={t('Svuotare la giacenza?')} text={t('La quantità in dispensa verrà azzerata.')} label={<><Delete size={20} />{t('Svuota')}</>} onConfirm={() => save(0)} />
+      <ConfirmButton className="btn btn-danger mt-4 w-full" title={t('Svuotare la giacenza?')} text={t('La quantità in dispensa verrà azzerata.')} label={<><Delete size={20} />{t('Svuota')}</>} onConfirm={() => save(0)} />
     </Sheet>
   )
 }

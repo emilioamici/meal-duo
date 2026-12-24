@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Add, Check } from '../components/icons'
 import { PageHeader, EmptyCard, LinearProgress, Stats } from '../components/ui'
@@ -29,7 +29,7 @@ const EMPTY_DAY: Mascot[] = ['zenitsu-pizza', 'mochi-chef', 'zenitsu-fish', 'moc
 
 export function TodayView() {
   const { db, members, commit } = useStore()
-  const { day, setDay, setMemberId, showToast, celebrate, weekStart } = useUi()
+  const { day, setDay, setMemberId, showToast, celebrate, weekStart, addFood, setAddFood } = useUi()
   const member = useActiveMember()
   const plan = dayPlan(db, member.id, weekStart, day)
   const state = weekState(db, member.id, weekStart) === 'ok' && afterEnd(db, member.id, weekStart, day) ? 'ended' : weekState(db, member.id, weekStart)
@@ -42,6 +42,14 @@ export function TodayView() {
 
   const [itemSheet, setItemSheet] = useState<{ mealId?: string; item?: MealItem } | null>(null)
   const [mealSheet, setMealSheet] = useState<{ meal?: { id: string; name: string } } | null>(null)
+
+  // «Aggiungi alimento» dal menu del PC, premuto da un'altra schermata
+  const firstMeal = meals[0]?.id
+  useEffect(() => {
+    if (!addFood) return
+    setAddFood(false)
+    if (state === 'ok') setItemSheet({ mealId: firstMeal })
+  }, [addFood, setAddFood, state, firstMeal])
 
   const date = new Date()
   const isDone = (mealId: string) => !!db.pantry.meals[mealKey(member.id, dateIso, mealId)]?.done
@@ -98,7 +106,7 @@ export function TodayView() {
       {state === 'ok' && <div className="mt-3 space-y-3 flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0 xl:grid-cols-3">
         <AnimatePresence initial={false}>
           {meals.map((meal, i) => (
-            <motion.section key={meal.id} layout className="card card-elevated overflow-hidden"
+            <motion.section key={meal.id} layout className="card card-filled overflow-hidden"
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.04 } }}
               exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={SPATIAL}>
               <header className="flex items-center gap-1 pr-3 pt-1 text-body-medium text-on-surface-variant">

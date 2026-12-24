@@ -50,7 +50,7 @@ export function WeekView() {
 
       {state === 'ok' && <div className="mt-3">
         <MascotPeek kind="zenitsu" side="left">
-          <div className="card card-elevated overflow-hidden py-2 lg:grid lg:grid-cols-2">
+          <div className="card card-filled overflow-hidden py-2 lg:grid lg:grid-cols-2">
             {DAY_INDEXES.map((d, i) => {
               const day = dayPlan(db, member.id, weekStart, d)
               const ended = afterEnd(db, member.id, weekStart, d)
