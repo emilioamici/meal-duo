@@ -19,7 +19,7 @@ export function Gate({ reconnect = false, onLocal }: { reconnect?: boolean; onLo
         <div className="card card-elevated p-6">
           <ConnectFlow active reconnect={reconnect} allowLocal={!reconnect} onClose={onLocal ?? (() => undefined)} />
         </div>
-        <p className="mt-6 text-center text-body-small text-on-surface-variant">{t('I dati restano nel Drive del proprietario e in questo browser. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')}{' '}<a className="font-medium text-primary underline" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a> · <a className="font-medium text-primary underline" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">{t('Contatti e segnalazioni')}</a></p>
+        <p className="mt-6 text-center text-body-small text-on-surface-variant">{t('I dati restano nel Drive del proprietario e in questo browser. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')}{' '}<a className="font-medium text-primary underline" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a> · <a className="font-medium text-primary underline" href={import.meta.env.BASE_URL + 'termini.html'}>{t('Condizioni d’uso')}</a> · <a className="font-medium text-primary underline" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">{t('Contatti e segnalazioni')}</a></p>
       </div>
     </>
   )

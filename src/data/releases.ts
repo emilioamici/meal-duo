@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.0.1',
+    date: '2026-12-24',
+    title: { it: 'Pagina di presentazione e condizioni d\'uso', en: 'About page and terms of use' },
+    items: [
+      { it: 'Ci sono una pagina pubblica che spiega cos\'è Meal Duo e le condizioni d\'uso, in italiano e in inglese: le trovi accanto all\'informativa sulla privacy.', en: 'There is now a public page explaining what Meal Duo is, and the terms of use, in Italian and English: you will find them next to the privacy policy.' },
+      { it: 'Presto Meal Duo si sposterà su meal-duo.duoapps.it. Quel giorno dovrai accedere di nuovo con Google, riattivare le notifiche e aggiungere di nuovo l\'icona alla schermata Home; i dati della famiglia su Drive restano gli stessi. Se usi l\'app senza account, esporta prima i piani.', en: 'Meal Duo will soon move to meal-duo.duoapps.it. On that day you will need to sign in with Google again, turn notifications back on and add the icon to your home screen again; your family\'s data on Drive stays the same. If you use the app without an account, export your plans first.' },
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-23',
     title: { it: 'Un nuovo aspetto: Material 3', en: 'A new look: Material 3' },
