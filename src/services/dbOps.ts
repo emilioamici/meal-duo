@@ -373,6 +373,46 @@ export function clearDay(db: AppDatabase, memberId: string, day: DayIndex, weekS
   return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, items: [] })) }), weekStart)
 }
 
+/** Svuota tutti gli alimenti dai pasti della settimana di `memberId` (e, con `includeFuture`, anche da tutte le settimane successive). */
+export function clearWeekPlan(db: AppDatabase, memberId: string, weekStart: string = currentWeekStart(), includeFuture = false): AppDatabase {
+  const at = nowIso()
+  const by = getActor()
+  const clearDays = (p: WeeklyPlan): WeeklyPlan => ({
+    ...p,
+    days: p.days.map((d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, items: [] })), updatedAt: at, by })),
+    updatedAt: at,
+    by,
+  })
+  let next = db
+  if (planSettings(db, memberId).mode === 'weekly') {
+    const key = weekPlanKey(memberId, weekStart)
+    const cur = db.weekPlans?.[key]
+    if (cur && !cur.deleted) {
+      next = touch({ ...next, weekPlans: { ...(next.weekPlans ?? {}), [key]: clearDays(cur) } }, at)
+    }
+  } else {
+    const cur = db.plans[memberId]
+    if (cur && !cur.deleted) {
+      next = touch({ ...next, plans: { ...next.plans, [memberId]: clearDays(cur) } }, at)
+    }
+  }
+  if (includeFuture) {
+    const prefix = `${memberId}|`
+    let weekPlansChanged = false
+    const weekPlans = { ...(next.weekPlans ?? {}) }
+    for (const [k, p] of Object.entries(weekPlans)) {
+      if (!k.startsWith(prefix) || p.deleted) continue
+      const wDate = k.slice(prefix.length)
+      if (wDate >= weekStart) {
+        weekPlans[k] = clearDays(p)
+        weekPlansChanged = true
+      }
+    }
+    if (weekPlansChanged) next = touch({ ...next, weekPlans }, at)
+  }
+  return next
+}
+
 /** Sostituisce l'intero piano che vale per quella settimana (usato dall'import JSON). */
 export function replacePlan(db: AppDatabase, memberId: string, days: DayPlan[], weekStart?: string): AppDatabase {
   return writePlan(db, memberId, weekStart ?? currentWeekStart(), (_p, at) => {

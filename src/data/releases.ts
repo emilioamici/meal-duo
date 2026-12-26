@@ -24,7 +24,8 @@ export const RELEASES: Release[] = [
       { it: 'In Oggi, con più persone in famiglia, «Cuciniamo insieme» somma le dosi degli stessi pasti per cucinare in una volta sola', en: 'In Today, with multiple family members, “Cook together” combines quantities for shared meals so you can cook in one go' },
       { it: 'In Spesa arrivano la Modalità supermercato (schermo sempre acceso), l\'ordine personalizzabile delle corsie, il filtro «Al netto della dispensa» e la lista veloce per incollare più voci extra insieme', en: 'In Shopping you now get Supermarket mode (screen awake), custom aisle order, the “Net of pantry” filter and a quick list to paste multiple extra items at once' },
       { it: 'In Dispensa puoi impostare una soglia minima per ogni alimento e vedere subito cosa sta finendo, con un tocco per aggiungerlo alla spesa', en: 'In Pantry you can set a low-stock threshold for any food and see what is running low, with one tap to add it to shopping' },
-      { it: 'Dal pulsante + in Oggi ora puoi aggiungere subito anche un nuovo integratore', en: 'From the + button in Today you can now add a new supplement right away too' },
+      { it: 'Dal pulsante + in Oggi ora puoi aggiungere subito anche un nuovo integratore, e scegliere un\'icona (capsula, compressa, misurino, gocce, liquido) mostrata a sinistra', en: 'From the + button in Today you can now add a new supplement right away too, and pick an icon (capsule, tablet, scoop, drops, liquid) shown on the left' },
+      { it: 'In Settimana → Piano, Import/Export JSON e «Svuota piano» (anche per tutte le settimane successive) stanno nella barra in alto accanto alle Impostazioni', en: 'In Week → Plan, JSON Import/Export and “Clear plan” (also for all following weeks) sit in the top bar next to Settings' },
     ],
   },
   {

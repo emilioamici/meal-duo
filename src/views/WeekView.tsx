@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronRight, ContentCopy, TableView } from '../components/icons'
-import { PageHeader, Segmented } from '../components/ui'
+import { ChevronRight, ContentCopy, DataObject, DeleteSweep, TableView } from '../components/icons'
+import { PageHeader, Segmented, Sheet, Toggle } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
 import { MemberPills } from '../components/MemberPills'
@@ -9,7 +9,8 @@ import { CopyDaySheet } from '../components/Sheets'
 import { PlanJsonCard } from '../components/PlanJsonCard'
 import { HistoryPanel, ReportCard } from '../components/History'
 import { RecurrenceCard, WeekNav, WeekSetup, EndedNotice } from '../components/PlanWeek'
-import { afterEnd, dayPlan, weekState } from '../services/planning'
+import { afterEnd, dayPlan, planSettings, weekState } from '../services/planning'
+import { clearWeekPlan } from '../services/dbOps'
 import { currentWeekStart } from '../lib/weeks'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
@@ -21,17 +22,38 @@ import { todayIndex } from '../lib/ids'
 import { t, dayLong, dayShort } from '../i18n'
 
 export function WeekView() {
-  const { db, members } = useStore()
-  const { setDay, setTab, setMemberId, weekStart } = useUi()
+  const { db, members, commit } = useStore()
+  const { setDay, setTab, setMemberId, weekStart, showToast } = useUi()
   const member = useActiveMember()
   const state = weekState(db, member.id, weekStart)
   const today = weekStart === currentWeekStart() ? todayIndex() : -1
   const [view, setView] = useState<'plan' | 'history'>('plan')
   const [copyFrom, setCopyFrom] = useState<DayIndex | null>(null)
+  const [jsonOpen, setJsonOpen] = useState(false)
+  const [clearOpen, setClearOpen] = useState(false)
+  const [clearFuture, setClearFuture] = useState(false)
+  const recurring = planSettings(db, member.id).mode === 'recurring'
+
+  const doClear = () => {
+    commit((d) => clearWeekPlan(d, member.id, weekStart, clearFuture))
+    showToast(clearFuture ? t('Piano della settimana e delle successive svuotato') : t('Piano della settimana svuotato'))
+    setClearOpen(false)
+    setClearFuture(false)
+  }
 
   return (
     <>
-      <PageHeader title={t('Settimana')} right={<HeaderActions />} />
+      <PageHeader title={t('Settimana')} right={
+        <>
+          {view === 'plan' && (
+            <>
+              <button type="button" className="icon-btn state" aria-label={t('Piano in JSON')} title={t('Piano in JSON')} onClick={() => setJsonOpen(true)}><DataObject /></button>
+              <button type="button" className="icon-btn state" aria-label={t('Svuota piano')} title={t('Svuota piano')} onClick={() => { setClearFuture(false); setClearOpen(true) }}><DeleteSweep /></button>
+            </>
+          )}
+          <HeaderActions />
+        </>
+      } />
       <WeekNav />
       <MemberPills members={members} value={member.id} onChange={setMemberId} />
       <div className="mt-3"><Segmented value={view} onChange={setView} options={[{ id: 'plan', label: t('Piano') }, { id: 'history', label: t('Storico') }]} /></div>
@@ -77,12 +99,30 @@ export function WeekView() {
           </div>
         </MascotPeek>
       </div>}
-
-      <PlanJsonCard />
       </>
       )}
 
       {copyFrom !== null && <CopyDaySheet open onClose={() => setCopyFrom(null)} memberId={member.id} from={copyFrom} />}
+
+      <Sheet open={jsonOpen} onClose={() => setJsonOpen(false)} title={t('Piano in JSON')}>
+        <PlanJsonCard bare />
+      </Sheet>
+
+      <Sheet open={clearOpen} onClose={() => setClearOpen(false)} title={t('Svuotare il piano?')}
+        footer={<button type="button" className="btn btn-danger state w-full" onClick={doClear}>{t('Svuota piano')}</button>}>
+        <p className="text-body-medium text-on-surface-variant">
+          {recurring
+            ? t('Verranno rimossi tutti gli alimenti dai pasti del piano ricorrente di {name}.', { name: member.name })
+            : t('Verranno rimossi tutti gli alimenti dai pasti di questa settimana per {name}.', { name: member.name })}
+        </p>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <span>
+            <span className="block font-medium">{t('Svuota anche tutte le settimane successive')}</span>
+            <span className="block text-body-small text-on-surface-variant">{t('Pulisce eventuali piani già impostati per le settimane future.')}</span>
+          </span>
+          <Toggle checked={clearFuture} onChange={setClearFuture} label={t('Svuota anche tutte le settimane successive')} />
+        </div>
+      </Sheet>
     </>
   )
 }
