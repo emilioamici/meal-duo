@@ -82,14 +82,40 @@ export function buildShoppingList(db: AppDatabase, filters: ShoppingFilters = NO
   return lines.filter((l) => includeHidden || !l.hidden).sort((x, y) => x.name.localeCompare(y.name, 'it') || x.unit.localeCompare(y.unit))
 }
 
-export function groupByCategory(lines: ShoppingLine[]): { category: string; lines: ShoppingLine[] }[] {
+export function groupByCategory(lines: ShoppingLine[], categoryOrder?: string[]): { category: string; lines: ShoppingLine[] }[] {
   const order: string[] = []
   const map = new Map<string, ShoppingLine[]>()
   for (const l of lines) {
     if (!map.has(l.category)) { map.set(l.category, []); order.push(l.category) }
     map.get(l.category)!.push(l)
   }
+  if (categoryOrder && categoryOrder.length > 0) {
+    const rank = new Map(categoryOrder.map((c, i) => [c, i]))
+    order.sort((a, b) => (rank.get(a) ?? 999) - (rank.get(b) ?? 999))
+  }
   return order.map((category) => ({ category, lines: map.get(category)! }))
+}
+
+/** Trasforma un testo multilinea (es. incollato da WhatsApp/Note) in voci extra `{ name, quantity? }`. */
+export function parseExtraLines(text: string): { name: string; quantity?: string }[] {
+  const out: { name: string; quantity?: string }[] = []
+  for (const raw of text.split(/\r?\n/)) {
+    const cleaned = raw.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/, '').trim()
+    if (!cleaned) continue
+    // supporta «Nome · qta», «Nome — qta», «Nome - qta», «Nome x2»
+    const sep = /^(.*?)\s*(?:·|—| - )\s*(.+)$/.exec(cleaned)
+    if (sep && sep[1].trim()) {
+      out.push({ name: sep[1].trim(), quantity: sep[2].trim() || undefined })
+      continue
+    }
+    const mult = /^(.*?)\s+[x×](\d+(?:[.,]\d+)?(?:\s*\w+)?)$/i.exec(cleaned)
+    if (mult && mult[1].trim()) {
+      out.push({ name: mult[1].trim(), quantity: `x${mult[2].trim()}` })
+      continue
+    }
+    out.push({ name: cleaned })
+  }
+  return out
 }
 
 export function liveExtras(db: AppDatabase): ExtraItem[] {

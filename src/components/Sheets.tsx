@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Delete } from './icons'
+import { BookmarkAdd, ContentCopy, Delete } from './icons'
 import type { DayIndex, MealItem } from '../types'
 import { DAY_INDEXES } from '../types'
 import { Chip, ConfirmButton, Sheet, TextField } from './ui'
 import { FoodInput } from './FoodInput'
+import { MemberPills } from './MemberPills'
 import { useStore } from '../state/store'
 import { variantQuantities } from '../services/variants'
 import { dayPlan } from '../services/planning'
-import { addMeal, copyDay, ensureFood, foodById, liveFoods, removeItem, removeMeal, renameMeal, upsertItem } from '../services/dbOps'
+import {
+  addMeal, addMealFromTemplate, applyMealTemplate, copyDay, copyMeal, deleteMealTemplate, ensureFood, foodById,
+  liveFoods, liveMealTemplates, removeItem, removeMeal, renameMeal, saveMealTemplate, upsertItem,
+} from '../services/dbOps'
 import { COMMON_UNITS, cleanUnit, formatQuantity, round2 } from '../lib/units'
 import { normalizeName } from '../lib/foodMatch'
 import { uid } from '../lib/ids'
@@ -107,56 +111,180 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
   )
 }
 
-/* ---------------- Nuovo pasto / rinomina / elimina ---------------- */
+/* ---------------- Nuovo pasto / rinomina / elimina / template ---------------- */
 export function MealSheet({ open, onClose, memberId, day, meal }: {
   open: boolean; onClose: () => void; memberId: string; day: DayIndex; meal?: { id: string; name: string }
 }) {
-  const { commit } = useStore()
-  const { weekStart } = useUi()
+  const { db, commit } = useStore()
+  const { weekStart, showToast } = useUi()
   const [name, setName] = useState('')
-  useEffect(() => { if (open) setName(meal?.name ?? '') }, [open, meal?.id, meal?.name])
+  const [scale, setScale] = useState(1)
+  const [copyOpen, setCopyOpen] = useState(false)
+  useEffect(() => {
+    if (open) {
+      setName(meal?.name ?? '')
+      setScale(1)
+      setCopyOpen(false)
+    }
+  }, [open, meal?.id, meal?.name])
+
+  const liveMeal = meal ? dayPlan(db, memberId, weekStart, day)?.meals.find((m) => m.id === meal.id) : undefined
+  const templates = liveMealTemplates(db)
+
   const save = () => {
     if (!name.trim()) return
     commit((d) => (meal ? renameMeal(d, memberId, day, meal.id, name, weekStart) : addMeal(d, memberId, day, name, weekStart)))
     onClose()
   }
+  const saveAsTemplate = () => {
+    if (!liveMeal || liveMeal.items.length === 0) return
+    const tplName = name.trim() || liveMeal.name
+    commit((d) => saveMealTemplate(d, tplName, liveMeal.items))
+    showToast(t('Pasto «{name}» salvato tra i modelli', { name: tplName }))
+  }
+  const useTemplate = (tplId: string) => {
+    commit((d) => (meal
+      ? applyMealTemplate(d, memberId, day, meal.id, tplId, scale, weekStart)
+      : addMealFromTemplate(d, memberId, day, tplId, scale, weekStart, name.trim() || undefined)))
+    showToast(t('Pasto salvato applicato'))
+    onClose()
+  }
+
   return (
-    <Sheet open={open} onClose={onClose} title={meal ? t('Modifica pasto') : t('Nuovo pasto')}
-      action={{ label: meal ? t('Salva') : t('Aggiungi'), name: meal ? undefined : t('Aggiungi pasto'), disabled: !name.trim(), onClick: save }}>
-      <TextField label={t('Nome')} className="mt-2" value={name} autoFocus placeholder={t('es. Spuntino serale')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
-      {!meal && (
-        <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
-          {['Spuntino serale', 'Pre-workout', 'Post-workout'].map((s) => <Chip key={s} onClick={() => setName(t(s))}>{t(s)}</Chip>)}
+    <>
+      <Sheet open={open} onClose={onClose} title={meal ? t('Modifica pasto') : t('Nuovo pasto')}
+        action={{ label: meal ? t('Salva') : t('Aggiungi'), name: meal ? undefined : t('Aggiungi pasto'), disabled: !name.trim(), onClick: save }}>
+        <TextField label={t('Nome')} className="mt-2" value={name} autoFocus placeholder={t('es. Spuntino serale')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+        {!meal && (
+          <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+            {['Spuntino serale', 'Pre-workout', 'Post-workout'].map((s) => <Chip key={s} onClick={() => setName(t(s))}>{t(s)}</Chip>)}
+          </div>
+        )}
+
+        {templates.length > 0 && (
+          <div className="mt-4">
+            <div className="flex items-center justify-between gap-2">
+              <label className="label !mt-0">{meal ? t('Aggiungi da pasto salvato') : t('Da un pasto salvato')}</label>
+              <div className="flex gap-1">
+                {[1, 1.5, 2].map((k) => (
+                  <Chip key={k} selected={scale === k} onClick={() => setScale(k)}>×{k}</Chip>
+                ))}
+              </div>
+            </div>
+            <ul className="mt-2 space-y-1.5">
+              {templates.map((tpl) => (
+                <li key={tpl.id} className="box flex items-center gap-2 !py-2">
+                  <button type="button" className="state min-w-0 flex-1 rounded-sm px-2 py-1 text-left" onClick={() => useTemplate(tpl.id)}>
+                    <span className="block truncate text-body-medium font-medium">{tpl.name}</span>
+                    <span className="block truncate text-body-small text-on-surface-variant">{tp(tpl.items.length, '{n} alimento', '{n} alimenti', { n: tpl.items.length })}</span>
+                  </button>
+                  <button type="button" className="icon-btn state" aria-label={t('Elimina modello {name}', { name: tpl.name })}
+                    onClick={() => commit((d) => deleteMealTemplate(d, tpl.id))}>
+                    <Delete size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {meal && liveMeal && liveMeal.items.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className="btn btn-tonal state flex-1" onClick={saveAsTemplate}>
+              <BookmarkAdd size={20} />{t('Salva come modello')}
+            </button>
+            <button type="button" className="btn btn-tonal state flex-1" onClick={() => setCopyOpen(true)}>
+              <ContentCopy size={20} />{t('Copia pasto')}
+            </button>
+          </div>
+        )}
+
+        {meal && (
+          <ConfirmButton className="btn btn-danger mt-4" title={t('Eliminare il pasto?')} text={t('Verranno eliminati anche i suoi alimenti.')} label={<><Delete size={20} />{t('Elimina pasto')}</>}
+            onConfirm={() => { commit((d) => removeMeal(d, memberId, day, meal.id, weekStart)); onClose() }} />
+        )}
+      </Sheet>
+      {meal && <CopyMealSheet open={copyOpen} onClose={() => setCopyOpen(false)} memberId={memberId} from={day} meal={meal} />}
+    </>
+  )
+}
+
+/* ---------------- Copia un giorno su altri giorni / membri ---------------- */
+export function CopyDaySheet({ open, onClose, memberId, from }: { open: boolean; onClose: () => void; memberId: string; from: DayIndex }) {
+  const { members, commit } = useStore()
+  const { showToast, weekStart } = useUi()
+  const [targets, setTargets] = useState<DayIndex[]>([])
+  const [toMemberId, setToMemberId] = useState(memberId)
+  useEffect(() => {
+    if (open) { setTargets([]); setToMemberId(memberId) }
+  }, [open, from, memberId])
+  const sameMember = toMemberId === memberId
+  const selectableDays = DAY_INDEXES.filter((d) => !sameMember || d !== from)
+  const toggle = (d: DayIndex) => setTargets((t) => (t.includes(d) ? t.filter((x) => x !== d) : [...t, d]))
+  const onChangeMember = (id: string) => {
+    setToMemberId(id)
+    if (id === memberId) setTargets((prev) => prev.filter((d) => d !== from))
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title={t('Copia {day}', { day: dayLong(from) })}
+      footer={<button className="sheet-action state" disabled={targets.length === 0}
+        onClick={() => { commit((d) => copyDay(d, memberId, from, targets, weekStart, toMemberId)); showToast(tp(targets.length, 'Copiato su {n} giorno', 'Copiato su {n} giorni', { n: targets.length })); onClose() }}>
+        {targets.length ? tp(targets.length, 'Copia su {n} giorno', 'Copia su {n} giorni', { n: targets.length }) : t('Copia su …')}
+      </button>}>
+      <p className="text-body-medium text-on-surface-variant">{tb('Scegli i giorni su cui copiare pasti e alimenti. I giorni scelti verranno <b>sostituiti</b>.')}</p>
+      {members.length > 1 && (
+        <div className="mt-3">
+          <p className="label !mt-0">{t('Persona')}</p>
+          <MemberPills members={members} value={toMemberId} onChange={onChangeMember} />
         </div>
       )}
-      {meal && (
-        <ConfirmButton className="btn btn-danger mt-4" title={t('Eliminare il pasto?')} text={t('Verranno eliminati anche i suoi alimenti.')} label={<><Delete size={20} />{t('Elimina pasto')}</>}
-          onConfirm={() => { commit((d) => removeMeal(d, memberId, day, meal.id, weekStart)); onClose() }} />
-      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {selectableDays.map((d) => (
+          <Chip key={d} selected={targets.includes(d)} onClick={() => toggle(d)}>{dayShort(d)}</Chip>
+        ))}
+      </div>
+      <button type="button" className="btn btn-text state mt-3" onClick={() => setTargets(selectableDays)}>{t('Seleziona tutti')}</button>
     </Sheet>
   )
 }
 
-/* ---------------- Copia un giorno su altri giorni ---------------- */
-export function CopyDaySheet({ open, onClose, memberId, from }: { open: boolean; onClose: () => void; memberId: string; from: DayIndex }) {
-  const { commit } = useStore()
+/* ---------------- Copia un singolo pasto su altri giorni / membri ---------------- */
+export function CopyMealSheet({ open, onClose, memberId, from, meal }: {
+  open: boolean; onClose: () => void; memberId: string; from: DayIndex; meal: { id: string; name: string }
+}) {
+  const { members, commit } = useStore()
   const { showToast, weekStart } = useUi()
   const [targets, setTargets] = useState<DayIndex[]>([])
-  useEffect(() => { if (open) setTargets([]) }, [open, from])
+  const [toMemberId, setToMemberId] = useState(memberId)
+  useEffect(() => {
+    if (open) { setTargets([]); setToMemberId(memberId) }
+  }, [open, from, memberId, meal.id])
+  const sameMember = toMemberId === memberId
+  const selectableDays = DAY_INDEXES.filter((d) => !sameMember || d !== from)
   const toggle = (d: DayIndex) => setTargets((t) => (t.includes(d) ? t.filter((x) => x !== d) : [...t, d]))
+  const onChangeMember = (id: string) => {
+    setToMemberId(id)
+    if (id === memberId) setTargets((prev) => prev.filter((d) => d !== from))
+  }
   return (
-    <Sheet open={open} onClose={onClose} title={t('Copia {day}', { day: dayLong(from) })}
+    <Sheet open={open} onClose={onClose} title={t('Copia «{name}»', { name: meal.name })}
       footer={<button className="sheet-action state" disabled={targets.length === 0}
-        onClick={() => { commit((d) => copyDay(d, memberId, from, targets, weekStart)); showToast(tp(targets.length, 'Copiato su {n} giorno', 'Copiato su {n} giorni', { n: targets.length })); onClose() }}>
+        onClick={() => { commit((d) => copyMeal(d, memberId, from, meal.id, targets, weekStart, toMemberId)); showToast(tp(targets.length, 'Pasto copiato su {n} giorno', 'Pasto copiato su {n} giorni', { n: targets.length })); onClose() }}>
         {targets.length ? tp(targets.length, 'Copia su {n} giorno', 'Copia su {n} giorni', { n: targets.length }) : t('Copia su …')}
       </button>}>
-      <p className="text-body-medium text-on-surface-variant">{tb('Scegli i giorni su cui copiare pasti e alimenti. I giorni scelti verranno <b>sostituiti</b>.')}</p>
+      <p className="text-body-medium text-on-surface-variant">{t('Se nel giorno scelto c\'è già un pasto con lo stesso nome, i suoi alimenti verranno sostituiti.')}</p>
+      {members.length > 1 && (
+        <div className="mt-3">
+          <p className="label !mt-0">{t('Persona')}</p>
+          <MemberPills members={members} value={toMemberId} onChange={onChangeMember} />
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap gap-2">
-        {DAY_INDEXES.filter((d) => d !== from).map((d) => (
+        {selectableDays.map((d) => (
           <Chip key={d} selected={targets.includes(d)} onClick={() => toggle(d)}>{dayShort(d)}</Chip>
         ))}
       </div>
-      <button type="button" className="btn btn-text state mt-3" onClick={() => setTargets(DAY_INDEXES.filter((d) => d !== from))}>{t('Seleziona tutti')}</button>
+      <button type="button" className="btn btn-text state mt-3" onClick={() => setTargets(selectableDays)}>{t('Seleziona tutti')}</button>
     </Sheet>
   )
 }

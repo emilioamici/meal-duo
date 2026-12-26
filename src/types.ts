@@ -43,6 +43,8 @@ export interface FoodCatalogItem extends Versioned {
   variants?: FoodVariant[]
   /** alimenti che l'utente ha confermato essere diversi da questo (non si propongono più come duplicati) */
   distinct?: string[]
+  /** soglia minima in dispensa (nell'unità del catalogo): sotto questa quantità viene segnalato come in esaurimento */
+  minStock?: number
 }
 
 /** «`amount` di questo alimento = `variantAmount` dell'alimento `foodId`» (es. 100 g di pasta = 120 g di riso), ognuno nella propria unità del catalogo. */
@@ -200,6 +202,13 @@ export interface SupplementLog extends Versioned {
   taken: boolean
 }
 
+/** Pasto salvato / ricetta riutilizzabile della famiglia. */
+export interface MealTemplate extends Versioned {
+  id: string
+  name: string
+  items: MealItem[]
+}
+
 export interface AppDatabase {
   schema: 'meal-duo-db'
   version: 1
@@ -212,6 +221,8 @@ export interface AppDatabase {
   planSettings: Record<string, PlanSettings>
   /** piani per singola settimana (modalità «una settimana alla volta»): chiave `${memberId}|${lunedì AAAA-MM-GG}` */
   weekPlans: Record<string, WeeklyPlan>
+  /** pasti salvati / ricette riutilizzabili della famiglia, per id */
+  mealTemplates?: Record<string, MealTemplate>
   shopping: ShoppingCheckState
   pantry: PantryState
   /** integratori di tutti i membri, per id */

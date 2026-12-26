@@ -124,10 +124,29 @@ describe('spunte, extra e progresso', () => {
     const lines = buildShoppingList(db)
     expect(shoppingProgress(db, lines)).toEqual({ done: 1, total: 4, pct: 25 })
   })
-  it('raggruppa per categoria mantenendo l\'ordine di apparizione', () => {
-    const g = groupByCategory(buildShoppingList(sample()))
+  it('raggruppa per categoria mantenendo l\'ordine di apparizione o quello personalizzato', () => {
+    const lines = buildShoppingList(sample())
+    const g = groupByCategory(lines)
     expect(g).toHaveLength(1)
     expect(g[0].lines.length).toBe(3)
+
+    const mixed = [
+      { ...lines[0], category: 'Dispensa' as const },
+      { ...lines[1], category: 'Frutta e verdura' as const },
+    ]
+    expect(groupByCategory(mixed, ['Frutta e verdura', 'Dispensa']).map((x) => x.category)).toEqual(['Frutta e verdura', 'Dispensa'])
+  })
+})
+
+describe('parseExtraLines', () => {
+  it('estrae nome e quantità opzionale da liste testuali multilinea', async () => {
+    const { parseExtraLines } = await import('./shoppingListEngine')
+    expect(parseExtraLines('- Carta forno\n* Detersivo piatti x2\nAcqua · 6 bottiglie\n\n2) Sale fino — 1 kg')).toEqual([
+      { name: 'Carta forno' },
+      { name: 'Detersivo piatti', quantity: 'x2' },
+      { name: 'Acqua', quantity: '6 bottiglie' },
+      { name: 'Sale fino', quantity: '1 kg' },
+    ])
   })
 })
 

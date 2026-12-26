@@ -63,6 +63,7 @@ export function mergeDatabases(a: AppDatabase, b: AppDatabase): AppDatabase {
     if (p) weekPlans[k] = p
   }
 
+  const mealTemplates = mergeRecords(a.mealTemplates ?? {}, b.mealTemplates ?? {})
   const newer = a.lastUpdated >= b.lastUpdated ? a : b
   return {
     schema: 'meal-duo-db',
@@ -73,6 +74,7 @@ export function mergeDatabases(a: AppDatabase, b: AppDatabase): AppDatabase {
     plans,
     planSettings,
     weekPlans,
+    ...(Object.keys(mealTemplates).length ? { mealTemplates } : {}),
     shopping: {
       checks,
       extras: mergeById(a.shopping.extras, b.shopping.extras),

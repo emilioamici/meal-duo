@@ -16,6 +16,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.0.5',
+    date: '2026-12-26',
+    title: { it: 'Pianificazione rapida, modalità supermercato e integratori dal +', en: 'Quick planning, supermarket mode and supplements from +' },
+    items: [
+      { it: 'Puoi salvare un pasto come modello e riapplicarlo (anche scalando le dosi ×1, ×1.5 o ×2), e copiare un pasto o un giorno anche sul piano di un altro membro', en: 'You can save a meal as a template and apply it again (even scaling quantities ×1, ×1.5 or ×2), and copy a meal or a day onto another member\'s plan too' },
+      { it: 'In Oggi, con più persone in famiglia, «Cuciniamo insieme» somma le dosi degli stessi pasti per cucinare in una volta sola', en: 'In Today, with multiple family members, “Cook together” combines quantities for shared meals so you can cook in one go' },
+      { it: 'In Spesa arrivano la Modalità supermercato (schermo sempre acceso), l\'ordine personalizzabile delle corsie, il filtro «Al netto della dispensa» e la lista veloce per incollare più voci extra insieme', en: 'In Shopping you now get Supermarket mode (screen awake), custom aisle order, the “Net of pantry” filter and a quick list to paste multiple extra items at once' },
+      { it: 'In Dispensa puoi impostare una soglia minima per ogni alimento e vedere subito cosa sta finendo, con un tocco per aggiungerlo alla spesa', en: 'In Pantry you can set a low-stock threshold for any food and see what is running low, with one tap to add it to shopping' },
+      { it: 'Dal pulsante + in Oggi ora puoi aggiungere subito anche un nuovo integratore', en: 'From the + button in Today you can now add a new supplement right away too' },
+    ],
+  },
+  {
     version: '2.0.4',
     date: '2026-12-26',
     title: { it: 'In famiglia si entra solo con l\'invito per email', en: 'Join a family only by email invite' },

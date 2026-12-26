@@ -1,5 +1,5 @@
 /** Validazione/normalizzazione difensiva di un database letto da Drive o da localStorage. */
-import type { AppDatabase, Supplement, SupplementLog, DayPlan, FoodCategory, FoodVariant, Meal, PantryState, PlanSettings, WeeklyPlan } from '../types'
+import type { AppDatabase, Supplement, SupplementLog, DayPlan, FoodCategory, FoodVariant, Meal, MealItem, MealTemplate, PantryState, PlanSettings, WeeklyPlan } from '../types'
 import { isIso } from '../lib/weeks'
 import { DAY_INDEXES } from '../types'
 import { EPOCH, emptyDay } from './dbOps'
@@ -103,6 +103,7 @@ export function parseDb(raw: unknown): AppDatabase {
     aliases: Array.isArray(f.aliases) ? f.aliases.filter((a): a is string => typeof a === 'string') : undefined,
     variants: parseVariants(f.variants),
     distinct: Array.isArray(f.distinct) && f.distinct.some((x) => typeof x === 'string') ? f.distinct.filter((x): x is string => typeof x === 'string') : undefined,
+    minStock: num(f.minStock),
     by: by(f.by),
     updatedAt: iso(f.updatedAt),
     deleted: f.deleted === true ? true : undefined,
@@ -157,6 +158,18 @@ export function parseDb(raw: unknown): AppDatabase {
     deleted: e.deleted === true ? true : undefined,
   }))
 
+  const mealTemplates: Record<string, MealTemplate> = {}
+  if (isObj(raw.mealTemplates)) for (const [id, o] of Object.entries(raw.mealTemplates)) {
+    if (!isObj(o)) continue
+    const items: MealItem[] = (Array.isArray(o.items) ? o.items : []).filter(isObj).map((it) => ({
+      id: str(it.id) || uid('it'),
+      foodId: str(it.foodId),
+      quantity: typeof it.quantity === 'number' && Number.isFinite(it.quantity) ? it.quantity : 0,
+      unit: str(it.unit, 'g'),
+    }))
+    mealTemplates[id] = { id, name: str(o.name, 'Pasto'), items, by: by(o.by), updatedAt: iso(o.updatedAt), deleted: o.deleted === true ? true : undefined }
+  }
+
   return {
     schema: 'meal-duo-db',
     version: 1,
@@ -166,6 +179,7 @@ export function parseDb(raw: unknown): AppDatabase {
     plans,
     planSettings,
     weekPlans,
+    ...(Object.keys(mealTemplates).length ? { mealTemplates } : {}),
     shopping: { checks, extras, resetAt: iso(sh.resetAt) },
     pantry: parsePantry(raw.pantry),
     ...parseSupplements(raw),

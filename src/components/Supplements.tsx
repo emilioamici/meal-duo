@@ -42,6 +42,7 @@ export function SupplementsToday({ memberId, date }: { memberId: string; date: s
   const { db, commit } = useStore()
   const { showToast } = useUi()
   const [edit, setEdit] = useState<Supplement | null>(null)
+  const [adding, setAdding] = useState(false)
   const doses = dosesOn(db, memberId, date)
   if (doses.length === 0) return null
   const future = date > todayIso()
@@ -56,6 +57,7 @@ export function SupplementsToday({ memberId, date }: { memberId: string; date: s
         <Pill size={20} className="shrink-0 text-primary" />
         <span className="text-title-medium text-on-surface">{t('Integratori')}</span>
         <span className="ml-auto tabular-nums">{t('{a}/{b} presi', { a: taken, b: doses.length })}</span>
+        <button type="button" className="icon-btn state" aria-label={t('Aggiungi integratore')} onClick={() => setAdding(true)}><Add size={20} /></button>
       </header>
       <ul className="pb-2">
         {doses.map((d) => {
@@ -81,7 +83,7 @@ export function SupplementsToday({ memberId, date }: { memberId: string; date: s
           )
         })}
       </ul>
-      <SupplementSheet open={!!edit} onClose={() => setEdit(null)} memberId={memberId} supplement={edit ?? undefined} />
+      <SupplementSheet open={!!edit || adding} onClose={() => { setEdit(null); setAdding(false) }} memberId={memberId} supplement={edit ?? undefined} />
     </section>
   )
 }

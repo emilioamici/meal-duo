@@ -1,11 +1,11 @@
 /** Operazioni pure (immutabili) sul database: ogni mutazione aggiorna `updatedAt` dei record toccati. */
 import type {
-  AppDatabase, PantryState, DayIndex, DayPlan, ExtraItem, FoodCatalogItem, FoodCategory, Meal, MealItem, Member, WeeklyPlan,
+  AppDatabase, PantryState, DayIndex, DayPlan, ExtraItem, FoodCatalogItem, FoodCategory, Meal, MealItem, MealTemplate, Member, WeeklyPlan,
 } from '../types'
 import { DAY_INDEXES } from '../types'
 import { nowIso, uid } from '../lib/ids'
 import { capitalize, findCanonical, findExact, guessCategory, normalizeName } from '../lib/foodMatch'
-import { cleanUnit } from '../lib/units'
+import { cleanUnit, round2 } from '../lib/units'
 import { getActor } from '../lib/actor'
 import { mealKey, pantryStock, planConsumption, stockKey } from './pantry'
 import { allPlansOf, dayPlan, planRecord, planSettings, weekPlanKey } from './planning'
@@ -84,7 +84,7 @@ export function ensureFood(
   return { db: touch({ ...db, foodCatalog: [...db.foodCatalog, food] }, at), food, created: true }
 }
 
-export function updateFood(db: AppDatabase, id: string, patch: Partial<Pick<FoodCatalogItem, 'name' | 'unit' | 'category' | 'aliases' | 'variants'>>): AppDatabase {
+export function updateFood(db: AppDatabase, id: string, patch: Partial<Pick<FoodCatalogItem, 'name' | 'unit' | 'category' | 'aliases' | 'variants' | 'minStock'>>): AppDatabase {
   const at = nowIso()
   return touch({ ...db, foodCatalog: db.foodCatalog.map((f) => (f.id === id ? { ...f, ...patch, updatedAt: at } : f)) }, at)
 }
@@ -261,15 +261,112 @@ export function removeItem(db: AppDatabase, memberId: string, day: DayIndex, ite
 const cloneMeals = (meals: Meal[]): Meal[] =>
   meals.map((m) => ({ id: uid('meal'), name: m.name, items: m.items.map((i) => ({ ...i, id: uid('it') })) }))
 
-export function copyDay(db: AppDatabase, memberId: string, from: DayIndex, to: DayIndex[], weekStart: string = currentWeekStart()): AppDatabase {
+export function copyDay(
+  db: AppDatabase,
+  memberId: string,
+  from: DayIndex,
+  to: DayIndex[],
+  weekStart: string = currentWeekStart(),
+  toMemberId: string = memberId,
+): AppDatabase {
   const src = planRecord(db, memberId, weekStart)?.days[from]
   if (!src) return db
   let next = db
   for (const t of to) {
-    if (t === from) continue
-    next = mapDay(next, memberId, t, (d) => ({ ...d, meals: cloneMeals(src.meals) }), weekStart)
+    if (toMemberId === memberId && t === from) continue
+    next = mapDay(next, toMemberId, t, (d) => ({ ...d, meals: cloneMeals(src.meals) }), weekStart)
   }
   return next
+}
+
+/** Copia un singolo pasto su altri giorni (e/o su un altro membro). Se esiste già un pasto con lo stesso nome, ne sostituisce gli alimenti. */
+export function copyMeal(
+  db: AppDatabase,
+  memberId: string,
+  from: DayIndex,
+  mealId: string,
+  to: DayIndex[],
+  weekStart: string = currentWeekStart(),
+  toMemberId: string = memberId,
+): AppDatabase {
+  const src = planRecord(db, memberId, weekStart)?.days[from]?.meals.find((m) => m.id === mealId)
+  if (!src) return db
+  const targetName = normalizeName(src.name)
+  let next = db
+  for (const t of to) {
+    if (toMemberId === memberId && t === from) continue
+    next = mapDay(next, toMemberId, t, (d) => {
+      const clonedItems = src.items.map((i) => ({ ...i, id: uid('it') }))
+      const idx = d.meals.findIndex((m) => normalizeName(m.name) === targetName)
+      if (idx >= 0) {
+        return { ...d, meals: d.meals.map((m, i) => (i === idx ? { ...m, items: clonedItems } : m)) }
+      }
+      return { ...d, meals: [...d.meals, { id: uid('meal'), name: src.name, items: clonedItems }] }
+    }, weekStart)
+  }
+  return next
+}
+
+/* ---------------- Pasti salvati (template) ---------------- */
+
+export function liveMealTemplates(db: AppDatabase): MealTemplate[] {
+  return Object.values(db.mealTemplates ?? {})
+    .filter((t) => !t.deleted)
+    .sort((a, b) => a.name.localeCompare(b.name, 'it'))
+}
+
+export function saveMealTemplate(db: AppDatabase, name: string, items: MealItem[], existingId?: string): AppDatabase {
+  const cleanName = name.trim()
+  if (!cleanName || items.length === 0) return db
+  const at = nowIso()
+  const id = existingId ?? uid('tpl')
+  const tpl: MealTemplate = {
+    id,
+    name: cleanName,
+    items: items.map((i) => ({ ...i, id: uid('it') })),
+    by: getActor(),
+    updatedAt: at,
+  }
+  return touch({ ...db, mealTemplates: { ...(db.mealTemplates ?? {}), [id]: tpl } }, at)
+}
+
+export function deleteMealTemplate(db: AppDatabase, id: string): AppDatabase {
+  const cur = db.mealTemplates?.[id]
+  if (!cur || cur.deleted) return db
+  const at = nowIso()
+  return touch({ ...db, mealTemplates: { ...(db.mealTemplates ?? {}), [id]: { ...cur, deleted: true, by: getActor(), updatedAt: at } } }, at)
+}
+
+export function addMealFromTemplate(
+  db: AppDatabase,
+  memberId: string,
+  day: DayIndex,
+  templateId: string,
+  scale = 1,
+  weekStart?: string,
+  customName?: string,
+): AppDatabase {
+  const tpl = db.mealTemplates?.[templateId]
+  if (!tpl || tpl.deleted) return db
+  const k = scale > 0 && Number.isFinite(scale) ? scale : 1
+  const items = tpl.items.map((i) => ({ ...i, id: uid('it'), quantity: round2(i.quantity * k) }))
+  return mapDay(db, memberId, day, (d) => ({ ...d, meals: [...d.meals, { id: uid('meal'), name: (customName ?? tpl.name).trim() || tpl.name, items }] }), weekStart)
+}
+
+export function applyMealTemplate(
+  db: AppDatabase,
+  memberId: string,
+  day: DayIndex,
+  mealId: string,
+  templateId: string,
+  scale = 1,
+  weekStart?: string,
+): AppDatabase {
+  const tpl = db.mealTemplates?.[templateId]
+  if (!tpl || tpl.deleted) return db
+  const k = scale > 0 && Number.isFinite(scale) ? scale : 1
+  const items = tpl.items.map((i) => ({ ...i, id: uid('it'), quantity: round2(i.quantity * k) }))
+  return mapDay(db, memberId, day, (d) => ({ ...d, meals: d.meals.map((m) => (m.id === mealId ? { ...m, items: [...m.items, ...items] } : m)) }), weekStart)
 }
 
 export function clearDay(db: AppDatabase, memberId: string, day: DayIndex, weekStart?: string): AppDatabase {
@@ -408,6 +505,15 @@ export function addExtra(db: AppDatabase, name: string, quantity?: string): AppD
   const at = nowIso()
   const extra: ExtraItem = { id: uid('x'), name: capitalize(name), quantity: quantity?.trim() || undefined, checked: false, updatedAt: at, by: getActor() }
   return touch({ ...db, shopping: { ...db.shopping, extras: [...db.shopping.extras, extra] } }, at)
+}
+
+export function addExtras(db: AppDatabase, items: { name: string; quantity?: string }[]): AppDatabase {
+  const valid = items.map((x) => ({ name: x.name.trim(), quantity: x.quantity?.trim() || undefined })).filter((x) => x.name.length > 0)
+  if (valid.length === 0) return db
+  const at = nowIso()
+  const actor = getActor()
+  const added: ExtraItem[] = valid.map((x) => ({ id: uid('x'), name: capitalize(x.name), quantity: x.quantity, checked: false, updatedAt: at, by: actor }))
+  return touch({ ...db, shopping: { ...db.shopping, extras: [...db.shopping.extras, ...added] } }, at)
 }
 
 export function toggleExtra(db: AppDatabase, id: string, checked: boolean): AppDatabase {

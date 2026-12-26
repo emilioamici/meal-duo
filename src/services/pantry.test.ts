@@ -258,4 +258,13 @@ describe('persistenza', () => {
     expect(sameState(mergeDatabases(ab, ab), ab)).toBe(true)
     expect(sameState(mergeDatabases(mergeDatabases(ab, a), b), ab)).toBe(true)
   })
+  it('lowPantryItems segnala gli alimenti sotto la soglia minima (minStock)', async () => {
+    const { updateFood } = await import('./dbOps')
+    const { lowPantryItems } = await import('./pantry')
+    let db = updateFood(fixtureDb(), 'riso', { minStock: 500 })
+    db = setPantryQuantity(db, 'riso', 'g', 200)
+    expect(lowPantryItems(db).map((x) => [x.foodId, x.current, x.minStock])).toEqual([['riso', 200, 500]])
+    db = setPantryQuantity(db, 'riso', 'g', 500)
+    expect(lowPantryItems(db)).toEqual([])
+  })
 })

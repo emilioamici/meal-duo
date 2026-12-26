@@ -5,6 +5,9 @@
 import type { AppDatabase, DayIndex, DayPlan, PlanSettings, WeeklyPlan } from '../types'
 import { DAY_INDEXES } from '../types'
 import { dateOfDay, parseIso } from '../lib/weeks'
+import { normalizeName } from '../lib/foodMatch'
+import { round2, toBase } from '../lib/units'
+import { mealKey } from './pantry'
 
 export const weekPlanKey = (memberId: string, weekStart: string): string => `${memberId}|${weekStart}`
 
@@ -62,3 +65,70 @@ export function plannedWeeks(db: AppDatabase, memberId: string): string[] {
 }
 
 export const dayDate = (weekStart: string, day: DayIndex): Date => parseIso(dateOfDay(weekStart, day))
+
+export interface SharedMealItem {
+  foodId: string
+  name: string
+  unit: string
+  total: number
+  perMember: { memberId: string; quantity: number }[]
+}
+
+export interface SharedMeal {
+  key: string
+  name: string
+  members: { memberId: string; mealId: string; done: boolean }[]
+  items: SharedMealItem[]
+}
+
+/** Aggrega i pasti del giorno tra tutti i membri attivi (per «Cuciniamo insieme»: dosi totali e per persona). */
+export function buildSharedDayMeals(db: AppDatabase, weekStart: string, day: DayIndex): SharedMeal[] {
+  const foods = new Map(db.foodCatalog.map((f) => [f.id, f]))
+  const date = dateOfDay(weekStart, day)
+  const meals = new Map<string, { name: string; members: { memberId: string; mealId: string; done: boolean }[]; acc: Map<string, { foodId: string; unit: string; total: number; per: Map<string, number> }> }>()
+  const order: string[] = []
+
+  for (const m of db.members) {
+    if (m.deleted) continue
+    const dp = dayPlan(db, m.id, weekStart, day)
+    if (!dp) continue
+    for (const meal of dp.meals) {
+      if (meal.items.length === 0) continue
+      const k = normalizeName(meal.name) || meal.name
+      let g = meals.get(k)
+      if (!g) {
+        g = { name: meal.name, members: [], acc: new Map() }
+        meals.set(k, g)
+        order.push(k)
+      }
+      const done = !!db.pantry.meals[mealKey(m.id, date, meal.id)]?.done
+      g.members.push({ memberId: m.id, mealId: meal.id, done })
+      for (const it of meal.items) {
+        if (!foods.has(it.foodId) || !(it.quantity > 0)) continue
+        const base = toBase(it.quantity, it.unit)
+        const itemKey = `${it.foodId}|${base.unit}`
+        let a = g.acc.get(itemKey)
+        if (!a) {
+          a = { foodId: it.foodId, unit: base.unit, total: 0, per: new Map() }
+          g.acc.set(itemKey, a)
+        }
+        a.total += base.quantity
+        a.per.set(m.id, (a.per.get(m.id) ?? 0) + base.quantity)
+      }
+    }
+  }
+
+  return order.map((k) => {
+    const g = meals.get(k)!
+    const items: SharedMealItem[] = [...g.acc.values()]
+      .map((a) => ({
+        foodId: a.foodId,
+        name: foods.get(a.foodId)?.name ?? '—',
+        unit: a.unit,
+        total: round2(a.total),
+        perMember: [...a.per.entries()].map(([memberId, quantity]) => ({ memberId, quantity: round2(quantity) })),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'it'))
+    return { key: k, name: g.name, members: g.members, items }
+  })
+}
