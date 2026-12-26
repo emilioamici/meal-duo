@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowDownward, ArrowUpward, Check, RestartAlt, ShoppingCart, Storefront, Tune } from '../components/icons'
-import { Accordion, Avatar, Chip, ConfirmButton, EmptyCard, LinearProgress, PageHeader, Segmented, Sheet, Stats, TextField } from '../components/ui'
+import { Accordion, Avatar, Chip, ConfirmButton, EmptyCard, LinearProgress, PageHeader, Segmented, Sheet, Stats, TextArea, TextField } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
 import { SPATIAL } from '../lib/motion'
@@ -182,11 +182,21 @@ export function ShoppingView() {
           <Chip selected={netPantry} onClick={() => setNetPantry(!netPantry)}>{t('Al netto della dispensa')}</Chip>
           <Chip selected={marketMode} onClick={() => setMarketMode((m) => !m)} leading={<Storefront size={18} />}>{marketMode ? t('Supermercato · schermo acceso') : t('Modalità supermercato')}</Chip>
           {useGrouped && (
-            <button type="button" className="btn btn-text state !min-h-[36px] !px-3" onClick={() => setAisleOpen(true)}>{t('Ordina corsie')}</button>
+            <button type="button" className="btn btn-text state" onClick={() => setAisleOpen(true)}>{t('Ordina corsie')}</button>
           )}
         </div>
       </Accordion>
       </div>
+
+      {marketMode && (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-primary-container px-4 py-2.5 text-on-primary-container" role="status">
+          <span className="flex min-w-0 items-center gap-2 text-body-medium font-medium">
+            <Storefront size={20} className="shrink-0" />
+            <span className="truncate">{t('Modalità supermercato · schermo acceso')}</span>
+          </span>
+          <button type="button" className="btn btn-text state shrink-0 !text-on-primary-container" onClick={() => setMarketMode(false)}>{t('Esci')}</button>
+        </div>
+      )}
 
       {/* ---- Lista aggregata ---- */}
       <div className="mt-3 space-y-3">
@@ -315,8 +325,8 @@ function ExtraSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       ) : (
         <>
           <p className="mt-3 text-body-medium text-on-surface-variant">{t('Incolla o scrivi una voce per riga (es. «Carta forno», «Detersivo x2», «Acqua · 6 bottiglie»).')}</p>
-          <textarea className="mt-3 min-h-[140px] w-full rounded-md border border-outline bg-transparent p-3 text-body-medium focus:border-primary focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
-            value={text} autoFocus placeholder={t('Carta forno\nDetersivo piatti x2\nAcqua · 6 bottiglie')} onChange={(e) => setText(e.target.value)} aria-label={t('Lista veloce')} />
+          <TextArea label={t('Lista veloce')} className="mt-3" rows={5} value={text} autoFocus
+            placeholder={t('Carta forno\nDetersivo piatti x2\nAcqua · 6 bottiglie')} onChange={(e) => setText(e.target.value)} />
           {parsed.length > 0 && (
             <p className="mt-2 text-body-small text-primary">{tp(parsed.length, '{n} voce riconosciuta', '{n} voci riconosciute', { n: parsed.length })}</p>
           )}
