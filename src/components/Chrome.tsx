@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { Add, CalendarMonth, Check, Cloud, CloudOff, ErrorIcon, Menu, MenuOpen, Notifications, Restaurant, Settings, ShoppingBasket, Star, Sync, type IconProps } from './icons'
+import { Add, CalendarMonth, Check, Cloud, CloudOff, ErrorIcon, History, Menu, MenuOpen, Notifications, Restaurant, Settings, ShoppingBasket, Star, Sync, type IconProps } from './icons'
 import { useStore } from '../state/store'
 import { engine, type SyncStatus } from '../sync/engine'
 import { useUi, type Tab } from '../state/ui'
@@ -13,7 +13,8 @@ import { t } from '../i18n'
 
 const TABS: { id: Tab; label: string; icon: ComponentType<IconProps> }[] = [
   { id: 'today', label: 'Oggi', icon: Restaurant },
-  { id: 'week', label: 'Settimana', icon: CalendarMonth },
+  { id: 'week', label: 'Piano', icon: CalendarMonth },
+  { id: 'history', label: 'Storico', icon: History },
   { id: 'shop', label: 'Spesa', icon: ShoppingBasket },
   { id: 'settings', label: 'Impostazioni', icon: Settings },
 ]
@@ -85,7 +86,7 @@ export function SideNav({ shopBadge, fabHost }: { shopBadge: number; fabHost: (e
       {/* l'azione principale sta qui in cima, come in Money Duo: con il testo a menu aperto, solo l'icona a menu stretto (il FAB della schermata, o «Aggiungi alimento» dove non c'è) */}
       {visible && (
         <div ref={fabHost} className={`mb-4 flex h-14 shrink-0 px-3 ${wide ? '' : 'justify-center'}`}>
-          {(tab === 'week' || tab === 'settings') && (
+          {(tab === 'week' || tab === 'history' || tab === 'settings') && (
             <button type="button" className="fab state !shadow-1" aria-label={t('Aggiungi alimento')} onClick={() => { setAddFood(true); setTab('today') }}><Add /><span className="fab-label">{t('Aggiungi alimento')}</span></button>
           )}
         </div>

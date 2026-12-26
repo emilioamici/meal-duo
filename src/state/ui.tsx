@@ -4,7 +4,7 @@ import { todayIndex } from '../lib/ids'
 import { currentWeekStart } from '../lib/weeks'
 import { FOOD_CATEGORIES } from '../lib/foodMatch'
 
-export type Tab = 'today' | 'week' | 'shop' | 'settings'
+export type Tab = 'today' | 'week' | 'history' | 'shop' | 'settings'
 
 export interface CelebrationEvent { key: number; x: number; y: number; label: string; mascot: 'pair-celebrate' | 'zenitsu-cart' }
 

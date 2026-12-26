@@ -14,21 +14,29 @@ const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message))
   await page.goto('http://localhost:4174/'); await page.waitForTimeout(800)
   await page.getByText(/Prova senza account|demo/i).first().click(); await page.waitForTimeout(1000)
-  await page.getByRole('button', { name: 'Settimana', exact: true }).first().click(); await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Piano', exact: true }).first().click(); await page.waitForTimeout(500)
 
-  ok(await page.getByTestId('recurrence-card').count() === 1, 'la scheda Settimana ha la scelta di ricorrenza')
+  await page.getByTestId('plan-settings-btn').click(); await page.waitForTimeout(400)
+  ok(await page.getByTestId('recurrence-card').count() === 1, 'le Impostazioni del piano hanno la scelta di ricorrenza')
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   ok(await page.getByTestId('week-setup').count() === 0, 'di base il piano è ricorrente: nessuna impostazione settimana')
 
   // data di fine: ieri → oggi non c'è più piano
+  await page.getByTestId('plan-settings-btn').click(); await page.waitForTimeout(300)
   await page.getByRole('checkbox', { name: 'Imposta una data di fine' }).check()
   const y = new Date(Date.now() - 86400000 * 7); const iso = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`
   await page.getByLabel('Ultimo giorno del piano').fill(iso); await page.waitForTimeout(400)
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   ok(await page.getByTestId('plan-ended').count() === 1, 'con la data di fine nel passato la settimana corrente risulta terminata')
+  await page.getByTestId('plan-settings-btn').click(); await page.waitForTimeout(300)
   await page.getByRole('checkbox', { name: 'Imposta una data di fine' }).uncheck(); await page.waitForTimeout(400)
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   ok(await page.getByTestId('plan-ended').count() === 0, 'togliendo la data di fine il piano torna valido')
 
   // una settimana alla volta: la prossima settimana non ha piano
+  await page.getByTestId('plan-settings-btn').click(); await page.waitForTimeout(300)
   await page.getByRole('button', { name: 'Una alla volta' }).click(); await page.waitForTimeout(400)
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   ok(await page.getByTestId('week-setup').count() === 1, 'in «Una alla volta» la settimana senza piano propone di crearlo')
   await page.getByRole('button', { name: 'Copia dal piano ricorrente' }).click(); await page.waitForTimeout(400)
   ok(await page.getByTestId('week-setup').count() === 0, 'dopo la copia la settimana ha il suo piano')
@@ -38,6 +46,7 @@ const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++
   ok(await page.getByTestId('week-setup').count() === 0, 'si può copiare da una settimana già pianificata')
 
   // storico + report
+  await page.getByRole('button', { name: 'Storico', exact: true }).first().click(); await page.waitForTimeout(400)
   await page.getByTestId('open-report').click(); await page.waitForTimeout(400)
   ok(await page.getByTestId('report-card').count() === 1, 'lo Storico ha il report Excel')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Scarica Excel' }).click()])

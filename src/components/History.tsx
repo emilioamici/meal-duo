@@ -48,7 +48,7 @@ export function HistoryPanel({ memberId, weekStart }: { memberId: string; weekSt
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** Report scaricabile in Excel (.xlsx) per un periodo da–a. */
-export function ReportCard({ memberId }: { memberId: string }) {
+export function ReportCard({ memberId, bare = false }: { memberId: string; bare?: boolean }) {
   const { db, members } = useStore()
   const { showToast } = useUi()
   const [from, setFrom] = useState(() => addDays(currentWeekStart(), -7))
@@ -61,9 +61,9 @@ export function ReportCard({ memberId }: { memberId: string }) {
     downloadBytes(r.filename, r.bytes, XLSX_MIME)
     showToast(r.rows === 0 ? t('Report scaricato: nessun pasto nel periodo') : tp(r.rows, 'Report scaricato · {n} riga', 'Report scaricato · {n} righe', { n: r.rows }))
   }
-  return (
-    <div className="card card-filled mt-3 space-y-3 p-4" data-testid="report-card">
-      <div className="flex items-center gap-2"><TableView size={20} className="text-primary" /><p className="font-medium">{t('Report in Excel')}</p></div>
+  const content = (
+    <div className="space-y-3" data-testid="report-card">
+      {!bare && <div className="flex items-center gap-2"><TableView size={20} className="text-primary" /><p className="font-medium">{t('Report in Excel')}</p></div>}
       <p className="text-body-medium text-on-surface-variant">{t('Scarica quello che hai mangiato in un periodo, con i totali per alimento.')}</p>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
         <TextField type="date" label={t('Dal')} value={from} max={todayIso()} onChange={(e) => setFrom(e.target.value)} />
@@ -77,4 +77,6 @@ export function ReportCard({ memberId }: { memberId: string }) {
       <button className="btn btn-filled state w-full" disabled={invalid} onClick={run}><TableView size={20} />{t('Scarica Excel')}</button>
     </div>
   )
+  if (bare) return content
+  return <div className="card card-filled mt-3 p-4">{content}</div>
 }

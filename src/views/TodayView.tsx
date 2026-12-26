@@ -75,16 +75,12 @@ export function TodayView() {
 
       <MemberPills members={members} value={member.id} onChange={setMemberId} />
 
-      <div className="mx-auto mt-3 grid max-w-[640px] grid-cols-7 gap-1 pt-3 md:gap-2" role="tablist" aria-label={t('Giorno della settimana')}>
+      <div className="mx-auto mt-3 grid max-w-[640px] grid-cols-7 gap-1 md:gap-2" role="tablist" aria-label={t('Giorno della settimana')}>
         {DAY_INDEXES.map((d) => (
-          <div key={d} className="relative">
-            {/* il gattino fa capolino da dietro il giorno selezionato (niente puntino) */}
-            {day === d && <MascotImg kind={d % 2 ? 'zenitsu-peek' : 'mochi-peek'} className="absolute bottom-[calc(100%-3px)] left-1/2 z-10 h-6 w-auto -translate-x-1/2" />}
-            <button role="tab" aria-selected={day === d} onClick={() => setDay(d)} aria-label={d === today ? `${dayShort(d)} (${t('oggi')})` : undefined}
-              className={`day state ${d === today && day !== d ? '!text-primary ring-1 ring-inset ring-primary' : ''}`} data-on={day === d}>
-              {dayShort(d)}
-            </button>
-          </div>
+          <button key={d} role="tab" aria-selected={day === d} onClick={() => setDay(d)} aria-label={d === today ? `${dayShort(d)} (${t('oggi')})` : undefined}
+            className={`day state ${d === today && day !== d ? '!text-primary ring-1 ring-inset ring-primary' : ''}`} data-on={day === d}>
+            {dayShort(d)}
+          </button>
         ))}
       </div>
 
@@ -94,6 +90,8 @@ export function TodayView() {
           <Chip selected={shared} onClick={() => setShared((s) => !s)} leading={<Group size={18} />}>{t('Cuciniamo insieme')}</Chip>
         )}
       </div>
+
+      <div className="mt-3"><SupplementsToday memberId={member.id} date={dateIso} /></div>
 
       {!shared && state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
       {!shared && state === 'ended' && <EndedNotice memberId={member.id} />}
@@ -109,8 +107,6 @@ export function TodayView() {
           </Stats>
         </MascotPeek>
       </div>}
-
-      <div className="mt-3"><SupplementsToday memberId={member.id} date={dateIso} /></div>
 
       {shared && (
         <div className="mt-3 space-y-3 flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0 xl:grid-cols-3">

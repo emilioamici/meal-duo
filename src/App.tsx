@@ -5,6 +5,7 @@ import { StoreProvider, useStore } from './state/store'
 import { UiProvider, useUi, type Tab } from './state/ui'
 import { TodayView } from './views/TodayView'
 import { WeekView } from './views/WeekView'
+import { HistoryView } from './views/HistoryView'
 import { ShoppingView } from './views/ShoppingView'
 import { SettingsView } from './views/SettingsView'
 import { OverlayCtx } from './state/overlay'
@@ -46,15 +47,15 @@ function AppShell() {
     lastY.current = y
   }
 
-  // da tastiera (PC): 1–4 cambiano schermata, se non si sta scrivendo e non c'è un foglio aperto
+  // da tastiera (PC): 1–5 cambiano schermata, se non si sta scrivendo e non c'è un foglio aperto
   useEffect(() => {
-    const order: Tab[] = ['today', 'week', 'shop', 'settings']
+    const order: Tab[] = ['today', 'week', 'history', 'shop', 'settings']
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
       const el = e.target as HTMLElement | null
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
-      const i = ['1', '2', '3', '4'].indexOf(e.key)
+      const i = ['1', '2', '3', '4', '5'].indexOf(e.key)
       if (i >= 0) setTab(order[i])
     }
     window.addEventListener('keydown', onKey)
@@ -82,6 +83,7 @@ function AppShell() {
                   exit={{ opacity: 0, transition: { duration: 0.09, ease: ACCELERATE } }}>
                   {tab === 'today' && <TodayView />}
                   {tab === 'week' && <WeekView />}
+                  {tab === 'history' && <HistoryView />}
                   {tab === 'shop' && <ShoppingView />}
                   {tab === 'settings' && <SettingsView />}
                 </motion.div>

@@ -32,7 +32,7 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
     const side = await visible(page, 'aside')
     const bottom = await page.locator('[data-testid="nav-bar"]').first().isVisible().catch(() => false)
     ok(side === wide && bottom === !wide, `${name}: ${wide ? 'barra laterale' : 'barra in basso'}`)
-    for (const label of ['Oggi', 'Settimana', 'Spesa', 'Impostazioni']) {
+    for (const label of ['Oggi', 'Piano', 'Storico', 'Spesa', 'Impostazioni']) {
       await page.getByRole('button', { name: label, exact: true }).first().click(); await page.waitForTimeout(450)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       ok(overflow <= 0, `${name} · ${label}: nessuno scorrimento orizzontale`)
@@ -43,12 +43,12 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
       ok(xs.length >= 2, `${name} · Oggi: i pasti stanno su più colonne (${xs.length})`)
     }
     if (!wide) {
-      ok(await page.getByTestId('nav-bar').getByRole('button').count() === 3, `${name}: barra in basso con tre schede, senza Impostazioni`)
-      await page.getByRole('button', { name: 'Settimana', exact: true }).click(); await page.waitForTimeout(450)
+      ok(await page.getByTestId('nav-bar').getByRole('button').count() === 4, `${name}: barra in basso con quattro schede, senza Impostazioni`)
+      await page.getByRole('button', { name: 'Piano', exact: true }).click(); await page.waitForTimeout(450)
       await page.getByTestId('settings-btn').click(); await page.waitForTimeout(450)
       ok(await page.getByRole('heading', { name: 'Impostazioni' }).count() === 1, `${name}: l'ingranaggio in alto apre le Impostazioni`)
       await page.getByRole('button', { name: 'Indietro', exact: true }).click(); await page.waitForTimeout(450)
-      ok(await page.getByRole('heading', { name: 'Settimana', exact: true }).count() === 1, `${name}: «Indietro» torna alla schermata di prima`)
+      ok(await page.getByRole('heading', { name: 'Piano', exact: true }).count() === 1, `${name}: «Indietro» torna alla schermata di prima`)
       const tabs = await page.getByRole('tablist', { name: 'Membro della famiglia' }).boundingBox()
       ok(!!tabs && tabs.width > w - 40, `${name}: il selettore delle persone è a tutta larghezza`)
       await page.getByRole('button', { name: 'Spesa', exact: true }).first().click(); await page.waitForTimeout(450)
@@ -65,8 +65,8 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
 
   // PC: tastiera e mouse
   const { ctx, page } = await open(browser, 1280, 800, false)
-  await page.keyboard.press('3'); await page.waitForTimeout(450)
-  ok(await page.getByRole('heading', { name: 'Spesa' }).count() === 1, 'tastiera: il tasto 3 apre la Spesa')
+  await page.keyboard.press('4'); await page.waitForTimeout(450)
+  ok(await page.getByRole('heading', { name: 'Spesa' }).count() === 1, 'tastiera: il tasto 4 apre la Spesa')
   await page.keyboard.press('1'); await page.waitForTimeout(450)
   ok(await page.getByRole('heading', { name: 'Oggi' }).count() === 1, 'tastiera: il tasto 1 apre Oggi')
   await page.getByRole('button', { name: 'Spesa', exact: true }).first().click(); await page.waitForTimeout(450)
@@ -74,7 +74,7 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
   ok(await page.getByRole('heading', { name: 'Spesa' }).count() === 1, 'tastiera: digitando in un campo i numeri non cambiano schermata')
   await page.locator('body').click({ position: { x: 700, y: 20 } })
   await page.getByRole('button', { name: 'Oggi', exact: true }).first().focus(); await page.keyboard.press('Tab')
-  ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Settimana', 'tastiera: Tab scorre le voci della barra laterale')
+  ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Piano', 'tastiera: Tab scorre le voci della barra laterale')
   await page.getByRole('button', { name: 'Spesa', exact: true }).first().click(); await page.waitForTimeout(450)
   const row = page.getByRole('textbox', { name: /Quantità di Bresaola/ }).locator('xpath=ancestor::li[1]')
   await row.scrollIntoViewIfNeeded(); await row.hover(); await page.waitForTimeout(250)
@@ -88,9 +88,9 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
   ok(!!dlg && dlg.x > 250 && dlg.x + dlg.width < 1030, 'i fogli sono finestre centrate su schermo largo')
   await page.keyboard.press('Escape'); await page.waitForTimeout(900)
   await page.keyboard.press('2'); await page.waitForTimeout(450)
-  ok(await page.getByRole('heading', { name: 'Settimana' }).count() === 1, 'tastiera: chiuso il foglio i tasti tornano a funzionare')
+  ok(await page.getByRole('heading', { name: 'Piano' }).count() === 1, 'tastiera: chiuso il foglio i tasti tornano a funzionare')
   await page.getByRole('button', { name: 'Aggiungi alimento', exact: true }).first().click(); await page.waitForTimeout(900)
-  ok(await page.getByRole('dialog', { name: 'Aggiungi alimento' }).count() === 1, 'PC: il pulsante in cima al menu aggiunge un alimento anche da Settimana')
+  ok(await page.getByRole('dialog', { name: 'Aggiungi alimento' }).count() === 1, 'PC: il pulsante in cima al menu aggiunge un alimento anche da Piano')
   await ctx.close()
 
   await browser.close()

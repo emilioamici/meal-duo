@@ -549,7 +549,6 @@ export const EN: Record<string, string> = {
   "Piano": "Plan",
   "Storico": "History",
   "Dopo la data di fine": "After the end date",
-  "Cosa ho mangiato · report Excel": "What I ate · Excel report",
   "Già presi o in dispensa": "Got or already in the pantry",
   "30 giorni": "30 days",
   "7 giorni": "7 days",
@@ -702,4 +701,5 @@ export const EN: Record<string, string> = {
   "Misurino": "Scoop",
   "Gocce": "Drops",
   "Liquido": "Liquid",
+  "Impostazioni del piano": "Plan settings",
 }
