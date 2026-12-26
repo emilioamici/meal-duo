@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.0.6',
+    date: '2026-12-26',
+    title: { it: 'Azioni piano in alto, icone integratori e rifiniture Material 3', en: 'Top-bar plan actions, supplement icons and Material 3 polish' },
+    items: [
+      { it: 'In Settimana → Piano, Import/Export JSON e «Svuota piano» (anche per tutte le settimane successive) stanno nella barra in alto accanto alle Impostazioni', en: 'In Week → Plan, JSON Import/Export and “Clear plan” (also for all following weeks) sit in the top bar next to Settings' },
+      { it: 'Puoi scegliere un\'icona per ogni integratore (capsula, compressa, misurino, gocce, liquido), mostrata a sinistra in Oggi e nelle Impostazioni', en: 'You can pick an icon for each supplement (capsule, tablet, scoop, drops, liquid), shown on the left in Today and Settings' },
+      { it: 'Il pulsante + in Oggi apre un menu rapido M3 Expressive; in Spesa la Modalità supermercato mostra una barra in cima per uscire con un tocco', en: 'The + button in Today opens a quick M3 Expressive menu; in Shopping, Supermarket mode shows a top bar to exit in one tap' },
+    ],
+  },
+  {
     version: '2.0.5',
     date: '2026-12-26',
     title: { it: 'Pianificazione rapida, modalità supermercato e integratori dal +', en: 'Quick planning, supermarket mode and supplements from +' },
@@ -24,8 +34,7 @@ export const RELEASES: Release[] = [
       { it: 'In Oggi, con più persone in famiglia, «Cuciniamo insieme» somma le dosi degli stessi pasti per cucinare in una volta sola', en: 'In Today, with multiple family members, “Cook together” combines quantities for shared meals so you can cook in one go' },
       { it: 'In Spesa arrivano la Modalità supermercato (schermo sempre acceso), l\'ordine personalizzabile delle corsie, il filtro «Al netto della dispensa» e la lista veloce per incollare più voci extra insieme', en: 'In Shopping you now get Supermarket mode (screen awake), custom aisle order, the “Net of pantry” filter and a quick list to paste multiple extra items at once' },
       { it: 'In Dispensa puoi impostare una soglia minima per ogni alimento e vedere subito cosa sta finendo, con un tocco per aggiungerlo alla spesa', en: 'In Pantry you can set a low-stock threshold for any food and see what is running low, with one tap to add it to shopping' },
-      { it: 'Dal pulsante + in Oggi ora puoi aggiungere subito anche un nuovo integratore, e scegliere un\'icona (capsula, compressa, misurino, gocce, liquido) mostrata a sinistra', en: 'From the + button in Today you can now add a new supplement right away too, and pick an icon (capsule, tablet, scoop, drops, liquid) shown on the left' },
-      { it: 'In Settimana → Piano, Import/Export JSON e «Svuota piano» (anche per tutte le settimane successive) stanno nella barra in alto accanto alle Impostazioni', en: 'In Week → Plan, JSON Import/Export and “Clear plan” (also for all following weeks) sit in the top bar next to Settings' },
+      { it: 'Dal pulsante + in Oggi ora puoi aggiungere subito anche un nuovo integratore', en: 'From the + button in Today you can now add a new supplement right away too' },
     ],
   },
   {
