@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { DayIndex, ShoppingFilters } from '../types'
+import type { DayIndex, FoodCategory, ShoppingFilters } from '../types'
 import { todayIndex } from '../lib/ids'
 import { currentWeekStart } from '../lib/weeks'
+import { FOOD_CATEGORIES } from '../lib/foodMatch'
 
 export type Tab = 'today' | 'week' | 'shop' | 'settings'
 
@@ -26,6 +27,10 @@ interface Ui {
   setFilters: (f: ShoppingFilters) => void
   grouped: boolean
   setGrouped: (g: boolean) => void
+  netPantry: boolean
+  setNetPantry: (n: boolean) => void
+  categoryOrder: FoodCategory[]
+  setCategoryOrder: (o: FoodCategory[]) => void
   /** richiesta «Aggiungi alimento» dal menu del PC: la soddisfa la schermata Oggi, che apre il foglio */
   addFood: boolean
   setAddFood: (a: boolean) => void
@@ -65,6 +70,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [day, setDay] = useState<DayIndex>(todayIndex())          // focus automatico sul giorno corrente
   const [filters, setFilters] = usePersisted<ShoppingFilters>('mealduo:filters', { excludedMemberIds: [], excludedDays: [] })
   const [grouped, setGrouped] = usePersisted<boolean>('mealduo:grouped', false)
+  const [netPantry, setNetPantry] = usePersisted<boolean>('mealduo:netPantry', false)
+  const [categoryOrder, setCategoryOrder] = usePersisted<FoodCategory[]>('mealduo:catOrder', [...FOOD_CATEGORIES])
   const [addFood, setAddFood] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [whatsNew, setWhatsNew] = useState<'new' | 'all' | null>(null)
@@ -91,7 +98,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [celebration])
 
-  const value = useMemo<Ui>(() => ({ tab, setTab, settingsFrom, syncDetails, setSyncDetails, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, addFood, setAddFood, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
-    [tab, setTab, settingsFrom, syncDetails, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, addFood, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
+  const value = useMemo<Ui>(() => ({ tab, setTab, settingsFrom, syncDetails, setSyncDetails, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, netPantry, setNetPantry, categoryOrder, setCategoryOrder, addFood, setAddFood, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
+    [tab, setTab, settingsFrom, syncDetails, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, netPantry, setNetPantry, categoryOrder, setCategoryOrder, addFood, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

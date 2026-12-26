@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, RestartAlt, ShoppingCart, Tune } from '../components/icons'
+import { ArrowDownward, ArrowUpward, Check, RestartAlt, ShoppingCart, Storefront, Tune } from '../components/icons'
 import { Accordion, Avatar, Chip, ConfirmButton, EmptyCard, LinearProgress, PageHeader, Segmented, Sheet, Stats, TextField } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
 import { SPATIAL } from '../lib/motion'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
-import { DAY_INDEXES, type DayIndex, type ExtraItem, type ShoppingLine } from '../types'
-import { buildShoppingList, extraChecked, groupByCategory, liveExtras, shoppingProgress } from '../services/shoppingListEngine'
-import { addExtra, checkLine, hideLine, removeExtra, resetShopping, restoreLines, setPurchaseQuantity, toggleExtra, uncheckLine } from '../services/dbOps'
+import { DAY_INDEXES, type DayIndex, type ExtraItem, type FoodCategory, type ShoppingLine } from '../types'
+import { buildShoppingList, extraChecked, groupByCategory, liveExtras, parseExtraLines, shoppingProgress } from '../services/shoppingListEngine'
+import { addExtra, addExtras, checkLine, hideLine, removeExtra, resetShopping, restoreLines, setPurchaseQuantity, toggleExtra, uncheckLine } from '../services/dbOps'
+import { FOOD_CATEGORIES } from '../lib/foodMatch'
 import { ListRow } from '../components/ListRow'
 import { PantryPanel } from '../components/PantryPanel'
 import { formatCompact, formatQuantity, round2 } from '../lib/units'
@@ -18,12 +19,35 @@ import { t, dayShort, tp } from '../i18n'
 
 export function ShoppingView() {
   const { db, members, commit } = useStore()
-  const { filters, setFilters, grouped, setGrouped, celebrate } = useUi()
+  const { filters, setFilters, grouped, setGrouped, netPantry, setNetPantry, categoryOrder, setCategoryOrder, celebrate, showToast } = useUi()
   const [extraOpen, setExtraOpen] = useState(false)
+  const [aisleOpen, setAisleOpen] = useState(false)
+  const [marketMode, setMarketMode] = useState(false)
   const [mode, setMode] = useState<'list' | 'pantry'>('list')
   const [next, setNext] = useState(false) // spesa per la prossima settimana
   const weekStart = next ? shiftWeek(currentWeekStart(), 1) : currentWeekStart()
   const [drafts, setDrafts] = useState<Record<string, string>>({}) // quantità modificate in lista, finché non si spunta
+
+  // Modalità supermercato: mantiene lo schermo acceso con Screen Wake Lock API (se supportato)
+  useEffect(() => {
+    if (!marketMode || mode !== 'list') return
+    let sentinel: { release: () => Promise<void> } | null = null
+    let cancelled = false
+    const acquire = async () => {
+      try {
+        const wl = (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
+        if (wl && !cancelled) sentinel = await wl.request('screen')
+      } catch { /* non supportato o negato */ }
+    }
+    void acquire()
+    const onVis = () => { if (document.visibilityState === 'visible') void acquire() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVis)
+      void sentinel?.release().catch(() => {})
+    }
+  }, [marketMode, mode])
 
   const lines = useMemo(() => buildShoppingList(db, filters, false, weekStart), [db, filters, weekStart])
   const hiddenKeys = useMemo(() => buildShoppingList(db, filters, true, weekStart).filter((l) => l.hidden).map((l) => l.key), [db, filters, weekStart])
@@ -34,16 +58,22 @@ export function ShoppingView() {
   const settled = (l: ShoppingLine) => l.checked || l.inPantry >= l.total
   const active = lines.filter((l) => !settled(l))
   const done = lines.filter(settled)
-  const sections = (grouped ? groupByCategory(active) : [{ category: '', lines: active }]).filter((x) => x.lines.length > 0)
+  const useGrouped = grouped || marketMode
+  const sections = (useGrouped ? groupByCategory(active, categoryOrder) : [{ category: '', lines: active }]).filter((x) => x.lines.length > 0)
 
-  const renderLine = (l: ShoppingLine) => (
+  const renderLine = (l: ShoppingLine) => {
+    const netNeed = round2(Math.max(0, l.total - l.inPantry))
+    const subtitle = netPantry && l.inPantry > 0
+      ? [t('Da comprare: {qty}', { qty: formatQuantity(netNeed, l.unit) }), t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].join(' · ')
+      : [t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].filter(Boolean).join(' · ')
+    return (
                   <motion.li key={l.key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={SPATIAL}>
                     <ListRow label={t('Rimuovi {name}', { name: l.name })} onDelete={() => commit((d) => hideLine(d, l.key))}>
                       <div className={`flex min-h-[72px] items-center gap-4 px-4 py-2 ${l.checked ? 'opacity-70' : ''}`}>
                         <CheckBubble checked={l.checked} label={t(l.checked ? '{name}: da comprare' : '{name}: preso', { name: l.name })} onClick={(e) => onToggleLine(e, l)} />
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-body-large ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
-                          <span className="block truncate text-body-small text-on-surface-variant">{[t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].filter(Boolean).join(' · ')}</span>
+                          <span className="block truncate text-body-small text-on-surface-variant">{subtitle}</span>
                           {l.perMember.length > 1 && (
                             <span className="mt-0.5 flex flex-wrap gap-1">
                               {l.perMember.map((p) => <span key={p.memberId} className="inline-block rounded-full bg-surface-container-highest px-2 py-0.5 text-label-small text-on-surface-variant">{memberMap.get(p.memberId)?.name ?? '?'} {formatCompact(p.quantity, l.unit)}</span>)}
@@ -59,7 +89,8 @@ export function ShoppingView() {
                       </div>
                     </ListRow>
                   </motion.li>
-  )
+    )
+  }
 
   const toggleMember = (id: string) => setFilters({ ...filters, excludedMemberIds: filters.excludedMemberIds.includes(id) ? filters.excludedMemberIds.filter((x) => x !== id) : [...filters.excludedMemberIds, id] })
   const toggleDay = (d: DayIndex) => setFilters({ ...filters, excludedDays: filters.excludedDays.includes(d) ? filters.excludedDays.filter((x) => x !== d) : [...filters.excludedDays, d] })
@@ -146,8 +177,13 @@ export function ShoppingView() {
           <Chip selected={sameDays([0, 1, 2, 3])} onClick={() => setDays([0, 1, 2, 3])}>{t('Lun–Gio')}</Chip>
           {excludedCount > 0 && <Chip onClick={() => setFilters({ excludedMemberIds: [], excludedDays: [] })}><RestartAlt size={18} />{t('Azzera filtri')}</Chip>}
         </div>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Segmented value={grouped ? 'cat' : 'az'} onChange={(v) => setGrouped(v === 'cat')} options={[{ id: 'az', label: t('A–Z') }, { id: 'cat', label: t('Per categoria') }]} />
+          <Chip selected={netPantry} onClick={() => setNetPantry(!netPantry)}>{t('Al netto della dispensa')}</Chip>
+          <Chip selected={marketMode} onClick={() => setMarketMode((m) => !m)} leading={<Storefront size={18} />}>{marketMode ? t('Supermercato · schermo acceso') : t('Modalità supermercato')}</Chip>
+          {useGrouped && (
+            <button type="button" className="btn btn-text state !min-h-[36px] !px-3" onClick={() => setAisleOpen(true)}>{t('Ordina corsie')}</button>
+          )}
         </div>
       </Accordion>
       </div>
@@ -228,6 +264,7 @@ export function ShoppingView() {
 
       <Fab label={t('Aggiungi voce extra')} onClick={() => setExtraOpen(true)} />
       <ExtraSheet open={extraOpen} onClose={() => setExtraOpen(false)} />
+      <AisleOrderSheet open={aisleOpen} onClose={() => setAisleOpen(false)} order={categoryOrder} onChange={(nextOrder) => { setCategoryOrder(nextOrder); showToast(t('Ordine corsie aggiornato')) }} />
       </>}
     </>
   )
@@ -245,19 +282,76 @@ function CheckBubble({ checked, label, onClick }: { checked: boolean; label: str
 
 function ExtraSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { commit } = useStore()
+  const { showToast } = useUi()
+  const [bulk, setBulk] = useState(false)
   const [name, setName] = useState('')
   const [qty, setQty] = useState('')
+  const [text, setText] = useState('')
+  const parsed = useMemo(() => (bulk ? parseExtraLines(text) : []), [bulk, text])
+  const valid = bulk ? parsed.length > 0 : name.trim().length > 0
   const save = () => {
-    if (!name.trim()) return
-    commit((d) => addExtra(d, name, qty))
-    setName(''); setQty(''); onClose()
+    if (!valid) return
+    if (bulk) {
+      commit((d) => addExtras(d, parsed))
+      showToast(tp(parsed.length, '{n} voce extra aggiunta', '{n} voci extra aggiunte', { n: parsed.length }))
+      setText('')
+    } else {
+      commit((d) => addExtra(d, name, qty))
+      setName(''); setQty('')
+    }
+    onClose()
   }
   return (
     <Sheet open={open} onClose={onClose} title={t('Voce extra')}
-      action={{ label: t('Aggiungi'), name: t('Aggiungi alla spesa'), disabled: !name.trim(), onClick: save }}>
-      <p className="text-body-medium text-on-surface-variant">{t('Articoli non legati alla dieta (es. carta forno, detersivo).')}</p>
-      <TextField label={t('Nome')} className="mt-4" value={name} autoFocus placeholder={t('Carta forno')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
-      <TextField label={t('Quantità (facoltativa)')} className="mt-4" value={qty} placeholder={t('2 rotoli')} onChange={(e) => setQty(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+      action={{ label: bulk && parsed.length > 1 ? t('Aggiungi ({n})', { n: parsed.length }) : t('Aggiungi'), name: t('Aggiungi alla spesa'), disabled: !valid, onClick: save }}>
+      <Segmented value={bulk ? 'bulk' : 'one'} onChange={(v) => setBulk(v === 'bulk')}
+        options={[{ id: 'one', label: t('Singola voce') }, { id: 'bulk', label: t('Lista veloce') }]} />
+      {!bulk ? (
+        <>
+          <p className="mt-3 text-body-medium text-on-surface-variant">{t('Articoli non legati alla dieta (es. carta forno, detersivo).')}</p>
+          <TextField label={t('Nome')} className="mt-4" value={name} autoFocus placeholder={t('Carta forno')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+          <TextField label={t('Quantità (facoltativa)')} className="mt-4" value={qty} placeholder={t('2 rotoli')} onChange={(e) => setQty(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+        </>
+      ) : (
+        <>
+          <p className="mt-3 text-body-medium text-on-surface-variant">{t('Incolla o scrivi una voce per riga (es. «Carta forno», «Detersivo x2», «Acqua · 6 bottiglie»).')}</p>
+          <textarea className="mt-3 min-h-[140px] w-full rounded-md border border-outline bg-transparent p-3 text-body-medium focus:border-primary focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
+            value={text} autoFocus placeholder={t('Carta forno\nDetersivo piatti x2\nAcqua · 6 bottiglie')} onChange={(e) => setText(e.target.value)} aria-label={t('Lista veloce')} />
+          {parsed.length > 0 && (
+            <p className="mt-2 text-body-small text-primary">{tp(parsed.length, '{n} voce riconosciuta', '{n} voci riconosciute', { n: parsed.length })}</p>
+          )}
+        </>
+      )}
+    </Sheet>
+  )
+}
+
+function AisleOrderSheet({ open, onClose, order, onChange }: {
+  open: boolean; onClose: () => void; order: FoodCategory[]; onChange: (next: FoodCategory[]) => void
+}) {
+  const [list, setList] = useState<FoodCategory[]>(order)
+  useEffect(() => { if (open) setList(order) }, [open, order])
+  const move = (idx: number, dir: -1 | 1) => {
+    const j = idx + dir
+    if (j < 0 || j >= list.length) return
+    const next = [...list]
+    ;[next[idx], next[j]] = [next[j], next[idx]]
+    setList(next)
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title={t('Ordine corsie')}
+      action={{ label: t('Salva'), onClick: () => { onChange(list); onClose() } }}>
+      <p className="text-body-medium text-on-surface-variant">{t('Imposta l\'ordine delle categorie per seguire il giro del tuo supermercato.')}</p>
+      <ul className="mt-3 space-y-1.5">
+        {list.map((cat, i) => (
+          <li key={cat} className="box flex items-center gap-2 !py-2">
+            <span className="min-w-0 flex-1 truncate text-body-medium font-medium">{t(cat)}</span>
+            <button type="button" className="icon-btn state" disabled={i === 0} aria-label={t('Sposta su {name}', { name: t(cat) })} onClick={() => move(i, -1)}><ArrowUpward size={18} /></button>
+            <button type="button" className="icon-btn state" disabled={i === list.length - 1} aria-label={t('Sposta giù {name}', { name: t(cat) })} onClick={() => move(i, 1)}><ArrowDownward size={18} /></button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn btn-text state mt-3" onClick={() => setList([...FOOD_CATEGORIES])}>{t('Ripristina ordine predefinito')}</button>
     </Sheet>
   )
 }

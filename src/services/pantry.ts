@@ -41,6 +41,37 @@ export function pantryList(db: AppDatabase): PantryEntry[] {
   return out.sort((x, y) => x.name.localeCompare(y.name, 'it') || x.unit.localeCompare(y.unit))
 }
 
+export interface LowPantryItem {
+  foodId: string
+  name: string
+  category: FoodCategory
+  unit: string
+  current: number
+  minStock: number
+}
+
+/** Alimenti del catalogo con soglia minima (`minStock`) la cui giacenza attuale è inferiore alla soglia. */
+export function lowPantryItems(db: AppDatabase): LowPantryItem[] {
+  const stock = pantryStock(db)
+  const out: LowPantryItem[] = []
+  for (const food of db.foodCatalog) {
+    if (food.deleted || !(food.minStock && food.minStock > 0)) continue
+    const baseMin = toBase(food.minStock, food.unit)
+    const cur = Math.max(0, round2(stock.get(stockKey(food.id, baseMin.unit)) ?? 0))
+    if (cur < baseMin.quantity) {
+      out.push({
+        foodId: food.id,
+        name: food.name,
+        category: food.category,
+        unit: baseMin.unit,
+        current: cur,
+        minStock: round2(baseMin.quantity),
+      })
+    }
+  }
+  return out.sort((x, y) => x.name.localeCompare(y.name, 'it'))
+}
+
 export interface Consumption { consumed: ConsumedItem[]; missing: number }
 
 /**

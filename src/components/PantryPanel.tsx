@@ -1,26 +1,56 @@
 import { useState } from 'react'
-import { Add, Delete, Remove } from './icons'
+import { Add, Delete, Remove, ShoppingCart, Warning } from './icons'
 import { ConfirmButton, EmptyCard, Sheet, TextField } from './ui'
 import { FoodInput } from './FoodInput'
 import { Fab } from './Chrome'
 import { MascotImg } from './Mascots'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
-import { ensureFood, foodById, liveFoods, setPantryQuantity } from '../services/dbOps'
-import { pantryList, type PantryEntry } from '../services/pantry'
+import { addExtra, ensureFood, foodById, liveFoods, setPantryQuantity, updateFood } from '../services/dbOps'
+import { lowPantryItems, pantryList, type PantryEntry } from '../services/pantry'
 import { COMMON_UNITS, cleanUnit, formatQuantity, round2, toBase } from '../lib/units'
 import { normalizeName } from '../lib/foodMatch'
 import { t } from '../i18n'
 
 /** Vista «Dispensa»: giacenze calcolate dal registro (acquisti dalla spesa − pasti completati ± correzioni). */
 export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
-  const { db } = useStore()
+  const { db, commit } = useStore()
+  const { showToast } = useUi()
   const list = pantryList(db)
+  const lowItems = lowPantryItems(db)
+  const lowIds = new Set(lowItems.map((x) => x.foodId))
   const [edit, setEdit] = useState<PantryEntry | null>(null)
   const [adding, setAdding] = useState(false)
   return (
     <>
       <div className="mt-3 space-y-2">
+        {lowItems.length > 0 && (
+          <section className="card card-outlined p-4" data-testid="pantry-low">
+            <header className="flex items-center gap-2 text-title-small text-error">
+              <Warning size={18} />
+              <span>{t('In esaurimento')}</span>
+            </header>
+            <ul className="mt-2 space-y-1.5">
+              {lowItems.map((it) => {
+                const missing = round2(Math.max(0, it.minStock - it.current))
+                return (
+                  <li key={it.foodId} className="box flex items-center justify-between gap-2 !py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate text-body-medium font-medium">{it.name}</span>
+                      <span className="block text-body-small text-on-surface-variant">
+                        {t('{cur} rimasti · soglia {min}', { cur: formatQuantity(it.current, it.unit), min: formatQuantity(it.minStock, it.unit) })}
+                      </span>
+                    </span>
+                    <button type="button" className="btn btn-tonal state shrink-0 !min-h-[36px] !px-3 !text-label-medium"
+                      onClick={() => { commit((d) => addExtra(d, it.name, missing > 0 ? formatQuantity(missing, it.unit) : undefined)); showToast(t('«{name}» aggiunto agli extra della spesa', { name: it.name })) }}>
+                      <ShoppingCart size={16} />{t('Aggiungi alla spesa')}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
         {list.length === 0 && (
           <EmptyCard mascot={<MascotImg kind="zenitsu-pantry" className="mx-auto h-24 w-auto" />} title={t('Dispensa vuota')}
             text={t('Si riempie quando spunti un articolo nella lista della spesa e si svuota quando completi un pasto.')} />
@@ -31,7 +61,10 @@ export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
               <button className="card card-filled state flex min-h-[72px] w-full items-center justify-between gap-3 px-4 py-2 text-left" onClick={() => setEdit(e)} aria-label={t('Modifica {name} in dispensa', { name: e.name })}>
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{e.name}</span>
-                  <span className="block text-body-small text-on-surface-variant">{t(e.category)}</span>
+                  <span className="block text-body-small text-on-surface-variant">
+                    {t(e.category)}
+                    {lowIds.has(e.foodId) && <span className="ml-1.5 font-medium text-error">· {t('sta finendo')}</span>}
+                  </span>
                 </span>
                 <span className="shrink-0 font-medium">{formatQuantity(e.quantity, e.unit)}</span>
               </button>
@@ -51,31 +84,47 @@ function parseQty(s: string): number {
 }
 
 function EditSheet({ entry, onClose }: { entry: PantryEntry | null; onClose: () => void }) {
-  const { commit } = useStore()
+  const { db, commit } = useStore()
   const { showToast } = useUi()
   const [seed, setSeed] = useState('')
   const [qty, setQty] = useState('')
+  const [minQty, setMinQty] = useState('')
   const key = entry ? `${entry.foodId}|${entry.unit}` : ''
-  if (entry && seed !== key) { setSeed(key); setQty(String(entry.quantity)) }
+  const food = entry ? foodById(db, entry.foodId) : undefined
+  if (entry && seed !== key) {
+    setSeed(key)
+    setQty(String(entry.quantity))
+    setMinQty(food?.minStock ? String(food.minStock) : '')
+  }
   if (!entry && seed) setSeed('')
   const n = parseQty(qty)
   const valid = qty.trim() !== '' && Number.isFinite(n) && n >= 0
+  const m = parseQty(minQty)
+  const minValid = minQty.trim() === '' || (Number.isFinite(m) && m > 0)
   const save = (value: number) => {
     if (!entry) return
-    commit((d) => setPantryQuantity(d, entry.foodId, entry.unit, value))
+    const nextMin = minQty.trim() === '' ? undefined : m
+    commit((d) => {
+      let next = setPantryQuantity(d, entry.foodId, entry.unit, value)
+      if (food && food.minStock !== nextMin) next = updateFood(next, food.id, { minStock: nextMin })
+      return next
+    })
     showToast(t('Dispensa aggiornata'))
     onClose()
   }
   const step = entry?.unit === 'pz' ? 1 : entry?.unit === 'g' || entry?.unit === 'ml' ? 100 : 1
   return (
     <Sheet open={!!entry} onClose={onClose} title={entry?.name ?? ''}
-      action={{ label: t('Salva'), disabled: !valid, onClick: () => save(n) }}>
+      action={{ label: t('Salva'), disabled: !valid || !minValid, onClick: () => save(n) }}>
       <p className="text-body-medium text-on-surface-variant">{t('Correggi la quantità presente in casa (in {unit}).', { unit: entry?.unit ?? '' })}</p>
       <div className="mt-4 flex items-center gap-2">
         <button className="icon-btn icon-btn-tonal state" aria-label={t('Meno')} onClick={() => setQty(String(Math.max(0, round2((valid ? n : 0) - step))))}><Remove size={20} /></button>
         <TextField label={t('Quantità')} className="flex-1" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={t('Quantità')} />
         <button className="icon-btn icon-btn-tonal state" aria-label={t('Più')} onClick={() => setQty(String(round2((valid ? n : 0) + step)))}><Add size={20} /></button>
       </div>
+      {food && (
+        <TextField label={t('Avvisa sotto ({unit})', { unit: food.unit })} className="mt-4" inputMode="decimal" value={minQty} placeholder={t('facoltativo')} onChange={(e) => setMinQty(e.target.value)} />
+      )}
       <ConfirmButton className="btn btn-danger mt-4 w-full" title={t('Svuotare la giacenza?')} text={t('La quantità in dispensa verrà azzerata.')} label={<><Delete size={20} />{t('Svuota')}</>} onConfirm={() => save(0)} />
     </Sheet>
   )

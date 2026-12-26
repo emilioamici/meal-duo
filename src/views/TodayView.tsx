@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Add, Check } from '../components/icons'
-import { PageHeader, EmptyCard, LinearProgress, Stats } from '../components/ui'
+import { Add, Check, Group, Pill, Restaurant } from '../components/icons'
+import { Avatar, Chip, PageHeader, EmptyCard, LinearProgress, Sheet, Stats } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek, type Mascot } from '../components/Mascots'
 import { MealIcon } from '../components/FoodIcon'
@@ -15,12 +15,12 @@ import { useActiveMember } from '../state/hooks'
 import { DAY_INDEXES, type MealItem } from '../types'
 import { foodById, removeItem, setMealDone } from '../services/dbOps'
 import { mealKey } from '../services/pantry'
-import { afterEnd, dayPlan, weekState } from '../services/planning'
+import { afterEnd, buildSharedDayMeals, dayPlan, weekState } from '../services/planning'
 import { EndedNotice, WeekTitle, WeekSetup } from '../components/PlanWeek'
-import { SupplementsToday } from '../components/Supplements'
+import { SupplementSheet, SupplementsToday } from '../components/Supplements'
 import { currentWeekStart, dateOfDay, parseIso, todayIso } from '../lib/weeks'
 import { dayTotals } from '../services/shoppingListEngine'
-import { formatQuantity } from '../lib/units'
+import { formatCompact, formatQuantity } from '../lib/units'
 import { todayIndex } from '../lib/ids'
 import { t, dayLong, dayShort, locale, tp } from '../i18n'
 
@@ -42,6 +42,11 @@ export function TodayView() {
 
   const [itemSheet, setItemSheet] = useState<{ mealId?: string; item?: MealItem } | null>(null)
   const [mealSheet, setMealSheet] = useState<{ meal?: { id: string; name: string } } | null>(null)
+  const [suppOpen, setSuppOpen] = useState(false)
+  const [addMenu, setAddMenu] = useState(false)
+  const [shared, setShared] = useState(false)
+  const sharedMeals = useMemo(() => (shared && members.length > 1 ? buildSharedDayMeals(db, weekStart, day) : []), [shared, members.length, db, weekStart, day])
+  const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
 
   // «Aggiungi alimento» dal menu del PC, premuto da un'altra schermata
   const firstMeal = meals[0]?.id
@@ -82,12 +87,17 @@ export function TodayView() {
         ))}
       </div>
 
-      <h2 className="mt-4 px-1 text-title-medium">{day === today ? t('Oggi') : dayLong(day)} <span className="text-body-medium text-on-surface-variant">{dateLabel}</span></h2>
+      <div className="mt-4 flex items-center justify-between gap-2 px-1">
+        <h2 className="text-title-medium">{day === today ? t('Oggi') : dayLong(day)} <span className="text-body-medium text-on-surface-variant">{dateLabel}</span></h2>
+        {members.length > 1 && (
+          <Chip selected={shared} onClick={() => setShared((s) => !s)} leading={<Group size={18} />}>{t('Cuciniamo insieme')}</Chip>
+        )}
+      </div>
 
-      {state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
-      {state === 'ended' && <EndedNotice memberId={member.id} />}
+      {!shared && state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
+      {!shared && state === 'ended' && <EndedNotice memberId={member.id} />}
 
-      {state === 'ok' && <div className="mt-2">
+      {!shared && state === 'ok' && <div className="mt-2">
         <MascotPeek kind="mochi" side="right">
           <Stats items={[
             { label: t('Alimenti'), value: totals.foods },
@@ -101,7 +111,57 @@ export function TodayView() {
 
       <div className="mt-3"><SupplementsToday memberId={member.id} date={dateIso} /></div>
 
-      {state === 'ok' && <div className="mt-3 space-y-3 flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0 xl:grid-cols-3">
+      {shared && (
+        <div className="mt-3 space-y-3 flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0 xl:grid-cols-3">
+          {sharedMeals.length === 0 ? (
+            <div className="md:col-span-2 xl:col-span-3">
+              <EmptyCard mascot={<MascotImg kind="pair-cooking" className="mx-auto h-28 w-auto" />} title={t('Nessun pasto in comune')} text={t('Aggiungi alimenti ai piani dei membri per vedere le dosi aggregate.')} />
+            </div>
+          ) : sharedMeals.map((sm) => (
+            <section key={sm.key} className="card card-filled overflow-hidden">
+              <header className="flex items-center gap-3 px-4 pb-2 pt-4">
+                <MealIcon name={sm.name} size={20} className="shrink-0 text-primary" />
+                <span className="min-w-0 flex-1 truncate text-title-medium">{sm.name}</span>
+                <div className="flex items-center gap-1">
+                  {sm.members.map((mm) => {
+                    const mObj = memberMap.get(mm.memberId)
+                    if (!mObj) return null
+                    return (
+                      <button key={mm.memberId} type="button" disabled={future}
+                        aria-label={t(mm.done ? '{name}: completato' : '{name}: da completare', { name: `${mObj.name} · ${sm.name}` })}
+                        onClick={() => commit((d) => setMealDone(d, mm.memberId, day, mm.mealId, !mm.done, weekStart))}
+                        className={`rounded-full p-0.5 transition-opacity ${mm.done ? 'ring-2 ring-primary' : 'opacity-65 hover:opacity-100'}`}>
+                        <Avatar member={mObj} size={24} />
+                      </button>
+                    )
+                  })}
+                </div>
+              </header>
+              <ul className="pb-3">
+                {sm.items.map((it) => (
+                  <li key={`${it.foodId}|${it.unit}`} className="flex items-center gap-3 px-4 py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body-large">{it.name}</span>
+                      {it.perMember.length > 1 && (
+                        <span className="mt-0.5 flex flex-wrap gap-1">
+                          {it.perMember.map((p) => (
+                            <span key={p.memberId} className="inline-block rounded-full bg-surface-container-highest px-2 py-0.5 text-label-small text-on-surface-variant">
+                              {memberMap.get(p.memberId)?.name ?? '?'} {formatCompact(p.quantity, it.unit)}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-title-small tabular-nums text-primary">{formatQuantity(it.total, it.unit)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {!shared && state === 'ok' && <div className="mt-3 space-y-3 flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0 xl:grid-cols-3">
         <AnimatePresence initial={false}>
           {meals.map((meal, i) => (
             <motion.section key={meal.id} layout className="card card-filled overflow-hidden"
@@ -150,10 +210,41 @@ export function TodayView() {
         <button className="btn btn-outlined state md:col-span-2 md:justify-self-center xl:col-span-3" onClick={() => setMealSheet({})}><Add size={20} />{t('Aggiungi pasto')}</button>
       </div>}
 
-      {state === 'ok' && <Fab label={t('Aggiungi alimento')} onClick={() => setItemSheet({ mealId: meals[0]?.id })} />}
+      <Fab label={t('Aggiungi')} onClick={() => setAddMenu(true)} />
+
+      <Sheet open={addMenu} onClose={() => setAddMenu(false)} title={t('Cosa vuoi aggiungere?')}>
+        <div className="space-y-2">
+          {state === 'ok' && (
+            <button type="button" className="box state flex w-full items-center gap-3 text-left" onClick={() => { setAddMenu(false); setItemSheet({ mealId: meals[0]?.id }) }}>
+              <Restaurant size={22} className="shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-title-small">{t('Alimento')}</span>
+                <span className="block text-body-small text-on-surface-variant">{t('Aggiungi a un pasto di oggi')}</span>
+              </span>
+            </button>
+          )}
+          <button type="button" className="box state flex w-full items-center gap-3 text-left" onClick={() => { setAddMenu(false); setSuppOpen(true) }}>
+            <Pill size={22} className="shrink-0 text-primary" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-title-small">{t('Integratore')}</span>
+              <span className="block text-body-small text-on-surface-variant">{t('Vitamine, proteine, magnesio… con orari e promemoria')}</span>
+            </span>
+          </button>
+          {state === 'ok' && (
+            <button type="button" className="box state flex w-full items-center gap-3 text-left" onClick={() => { setAddMenu(false); setMealSheet({}) }}>
+              <Add size={22} className="shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-title-small">{t('Pasto')}</span>
+                <span className="block text-body-small text-on-surface-variant">{t('Nuovo pasto o da un modello salvato')}</span>
+              </span>
+            </button>
+          )}
+        </div>
+      </Sheet>
 
       <ItemSheet open={!!itemSheet} onClose={() => setItemSheet(null)} memberId={member.id} day={day} mealId={itemSheet?.mealId} item={itemSheet?.item} />
       <MealSheet open={!!mealSheet} onClose={() => setMealSheet(null)} memberId={member.id} day={day} meal={mealSheet?.meal} />
+      <SupplementSheet open={suppOpen} onClose={() => setSuppOpen(false)} memberId={member.id} />
     </>
   )
 }
