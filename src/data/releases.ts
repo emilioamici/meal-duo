@@ -16,7 +16,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '2.0.7',
+    version: '3.0.0',
     date: '2026-12-26',
     title: { it: 'Piano e Storico separati, integratori in alto e impostazioni compatte', en: 'Separate Plan and History tabs, supplements at the top and compact settings' },
     items: [
