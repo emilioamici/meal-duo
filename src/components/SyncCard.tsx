@@ -18,7 +18,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /**
  * Stato della sincronizzazione e gestione dell'account (stessa scheda di MoneyDuo). Il collegamento alla famiglia avviene dal
- * Gate / dal foglio «Collega Google Drive»; l'ID famiglia (l'ID del file) lo copia il proprietario dalla scheda Famiglia.
+ * Gate / dal foglio «Collega Google Drive»; le persone si invitano per email dalla scheda Famiglia.
  */
 export function SyncCard() {
   const { sync, cacheOk } = useStore()

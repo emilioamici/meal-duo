@@ -114,8 +114,7 @@ Con il permesso minimo `drive.file` un'app vede solo i file che ha creato o che 
 | Rotta | Chi | Cosa fa |
 |---|---|---|
 | `/house/register {fileId, session}` | solo il proprietario del file | affida al Worker il collegamento (token di rinnovo **cifrato** in KV `house:<fileId>`); verifica che la sessione sia dello stesso account; indicizza in `inv:<email>` gli account già presenti tra le condivisioni |
-| `/house/join {fileId}` | chiunque presenti il codice | il **codice è l'ID del file**: il Worker, con l'accesso del proprietario, aggiunge l'account tra gli scrittori (`sendNotificationEmail=false`). Max 20 account. Chi ha già un permesso (anche di sola lettura) non viene toccato; ripetere non duplica |
-| `/house/mine` | un invitato | i file condivisi con l'account e collegati al ponte (inviti ricevuti senza codice) |
+| `/house/mine` | un invitato | i file condivisi con l'account e collegati al ponte (inviti ricevuti per email) |
 | `/db/meta`, `/db/read`, `/db/write {fileId, db, expectedVersion}` | chi è tra le condivisioni (per scrivere: ruolo writer/owner) | legge/scrive con l'accesso del proprietario. La scrittura avviene solo se la versione di Drive coincide con `expectedVersion` (altrimenti `409`, l'app rilegge e rifà il merge); la forma del database è validata (`400`); corpo massimo ~6 MB |
 | `/subscribe`, `/unsubscribe`, `/notify` | idem | notifiche push: accettano anche chi passa dal ponte |
 
@@ -125,9 +124,9 @@ Con il permesso minimo `drive.file` un'app vede solo i file che ha creato o che 
 - Se Google revoca l'accesso del proprietario (`invalid_grant`) il collegamento `house:<fileId>` si cancella e le chiamate rispondono `410`: chi ha creato la famiglia deve riaprire l'app.
 - Il refresh token del proprietario e quelli di sessione sono cifrati con AES-GCM (`SESSION_KEY`); i segreti si impostano solo con `npx wrangler secret put`.
 
-**⚠ Il codice è un segreto condiviso.** Chi conosce l'ID famiglia può entrare con `/house/join`, e l'ID non si può cambiare. Per togliere una persona la si rimuove dalla condivisione su Drive (l'accesso si chiude subito), ma se ha ancora il codice può rientrare. Se il codice trapela, crea una nuova famiglia. Se vuoi che entrino solo persone invitate per email, non distribuire il codice: l'invito con email e il link `#join` funzionano comunque, ma il link contiene lo stesso codice.
+**Si entra solo con l'invito per email.** Conoscere l'ID del file (è nel link `#join` dell'email) non dà accesso: serve che chi ha creato la famiglia abbia condiviso il file con quell'account. Fino alla 2.0.3 esisteva `/house/join`, che aggiungeva chiunque presentasse l'ID («codice famiglia»): è stato tolto con la 2.0.4 e **smette di funzionare solo quando si ripubblica il Worker**.
 
-**Senza Worker** l'app funziona lo stesso: si invita per email e chi entra conferma il file con il Selettore di Google (ristretto a quel file). Ogni funzione del server si attiva solo se `GET /health` la dichiara: `{ ok, auth, push, bridge }` (`auth`: accesso persistente configurato; `push`: chiavi VAPID presenti; `bridge`: ponte attivo, richiede l'accesso persistente). Un Worker più vecchio non ha `/house/join`: l'app prosegue con il Selettore.
+**Senza Worker** l'app funziona lo stesso: si invita per email e chi entra conferma il file con il Selettore di Google (ristretto a quel file). Ogni funzione del server si attiva solo se `GET /health` la dichiara: `{ ok, auth, push, bridge }` (`auth`: accesso persistente configurato; `push`: chiavi VAPID presenti; `bridge`: ponte attivo, richiede l'accesso persistente).
 
 **Pubblicare** (dopo ogni modifica al Worker, a mano; GitHub Pages si aggiorna da solo, il Worker no):
 ```bash
@@ -146,7 +145,7 @@ npx wrangler deploy
 - Chiave API e Client ID devono essere dello **stesso progetto** Google Cloud; `VITE_GOOGLE_APP_ID` è il *numero del progetto*.
 - Abilita *Google Picker API* e *Google Drive API*; limita la chiave solo a *Google Picker API*.
 - *Restrizioni delle applicazioni → Siti web*: `https://<utente>.github.io/*` (**origine senza percorso**: il Selettore gira in un iframe di Google e il browser invia solo l'origine; con `…/meal-duo/*` si ottiene proprio questo errore).
-- Con il ponte attivo e il codice, il Selettore non serve: un errore sulla chiave non impedisce di entrare.
+- Con il ponte attivo il Selettore non serve: un errore sulla chiave non impedisce di entrare.
 
 ## Promemoria dei pasti (a orario o a evento)
 

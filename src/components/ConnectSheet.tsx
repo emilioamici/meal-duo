@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Folder, Group, Link, Person, Sync } from './icons'
+import { Folder, Group, Mail, Person, Sync } from './icons'
 import { CheckRow, ErrorNote, Sheet, Spinner, TextField } from './ui'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { engine, NeedsPickerError, type FamilyChoice, type ResolvedFamily } from '../sync/engine'
-import { parseFileId } from '../sync/drive'
 import { clearInvite, pendingInvite } from '../sync/invite'
 import { pickerConfigured } from '../sync/picker'
 import { DB_FOLDER_PATH } from '../sync/drive'
@@ -20,9 +19,9 @@ const when = (iso: string) => new Date(iso).toLocaleString(locale(), { day: 'num
 
 /**
  * Flusso di collegamento (stesso modo di Clean Duo): accesso con Google, poi la famiglia si apre da sola.
- *  - con un link d'invito: accesso diretto al file → ponte del Worker (nessun Selettore, nessun ID) → Selettore ristretto a quel file (un tocco)
- *  - senza invito: si cercano le famiglie create qui e quelle a cui si è stati invitati (ponte); una sola = collegamento automatico
- *  - altrimenti: «ID famiglia» (l'ID del file, che chi ha creato la famiglia copia dalle Impostazioni) oppure si crea una famiglia nuova
+ *  - con il link dell'email d'invito: accesso diretto al file → ponte del Worker (nessun Selettore) → Selettore ristretto a quel file (un tocco)
+ *  - senza link: si cercano le famiglie create qui e quelle a cui si è stati invitati per email (ponte); una sola = collegamento automatico
+ *  - altrimenti: si cerca di nuovo, si sceglie il file condiviso con il Selettore oppure si crea una famiglia nuova
  */
 export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = false }: { active: boolean; reconnect?: boolean; onClose: () => void; allowLocal?: boolean }) {
   const { sync, db } = useStore()
@@ -35,7 +34,6 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
   // un accesso o un invito a metà non va interrotto da un aggiornamento
   useUpdateBusy(active && (busy || phase !== 'login'))
   const [err, setErr] = useState('')
-  const [joinId, setJoinId] = useState('')
   const [houseName, setHouseName] = useState(() => t('La nostra famiglia'))
   const [myName, setMyName] = useState('')
   const [keepLocal, setKeepLocal] = useState(true)
@@ -58,9 +56,9 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
     done(t('Famiglia collegata'))
   }
 
-  /** Apre la famiglia: accesso diretto → ponte (con il codice: prima l'unione) → (un tocco sul) Selettore ristretto a quel file. `viaCode` = l'utente ha presentato il codice (ID digitato o link d'invito). */
-  const openFamily = async (id: string, viaCode = false) => {
-    try { await finishOpen(await engine.resolveFamily(id, false, viaCode)) } catch (e) {
+  /** Apre la famiglia: accesso diretto → ponte → (un tocco sul) Selettore ristretto a quel file. Entra solo chi è stato invitato per email. */
+  const openFamily = async (id: string) => {
+    try { await finishOpen(await engine.resolveFamily(id)) } catch (e) {
       if (e instanceof NeedsPickerError) { setInviteId(id); return setPhase('invite') }
       throw e
     }
@@ -71,7 +69,7 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
     try {
       if (!sync.email || !sync.name) await engine.loadProfile()
       const inv = pendingInvite()
-      if (inv) return await openFamily(inv, true) // il link d'invito è il codice
+      if (inv) return await openFamily(inv)
       const list = await engine.listFamilies()
       setFamilies(list)
       if (list.length === 1) return await openFamily(list[0].id) // una sola famiglia: collegamento automatico
@@ -85,7 +83,7 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
     // in riconnessione la famiglia è già collegata: basta rifare l'accesso, non si cerca nulla
     if (!reconnect && sync.signedIn && !started.current) { started.current = true; void search() }
     if (!sync.signedIn) setPhase('login')
-  }, [active, sync.signedIn]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, sync.signedIn, sync.email]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!myName && sync.name) setMyName(sync.name) }, [sync.name]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const login = (selectAccount = false) => guard(async () => {
@@ -146,11 +144,13 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
         <>
           <h2 className="text-title-large">{t('Ti hanno invitato in una famiglia')}</h2>
           <p className="mt-1 text-body-medium text-on-surface-variant">{t('Per entrare tocca il pulsante e conferma il file della famiglia: serve a dare a Meal Duo il permesso di aprirlo. Si fa una volta sola.')}</p>
-          <button className="btn btn-lg btn-filled state mt-4 w-full" disabled={busy} onClick={() => void guard(async () => { try { await finishOpen(await engine.resolveFamily(inviteId, true, true)) } catch (e) { if (!(e instanceof NeedsPickerError)) throw e } })}>
+          {sync.email && <p className="mt-2 text-body-medium text-on-surface-variant">{tb('Hai effettuato l\'accesso come <b>{email}</b>: deve essere l\'indirizzo a cui è arrivato l\'invito.', { email: sync.email })}</p>}
+          <button className="btn btn-lg btn-filled state mt-4 w-full" disabled={busy} onClick={() => void guard(async () => { try { await finishOpen(await engine.resolveFamily(inviteId, true)) } catch (e) { if (!(e instanceof NeedsPickerError)) throw e } })}>
             {busy ? <Spinner size={20} /> : <Folder size={20} />}{t('Scegli il file e unisciti')}
           </button>
           <p className="mt-2 text-body-small text-on-surface-variant">{t('Se compare «Can’t access your Google Account», in Safari consenti i cookie per questo sito oppure chiedi a chi ti ha invitato di attivare l’accesso persistente: così entri senza questo passaggio.')}</p>
-          <button className="btn btn-text state mt-3 w-full" disabled={busy} onClick={() => { clearInvite(); setInviteId(null); setPhase('none') }}>{t('Non è il mio invito: crea o cerca un’altra famiglia')}</button>
+          <button className="btn btn-text state mt-3 w-full" disabled={busy} onClick={() => void login(true)}>{t('Usa un altro account Google')}</button>
+          <button className="btn btn-text state mt-2 w-full" disabled={busy} onClick={() => { clearInvite(); setInviteId(null); setPhase('none') }}>{t('Non è il mio invito: crea o cerca un’altra famiglia')}</button>
         </>
       )}
 
@@ -168,12 +168,12 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
           <p className="text-body-medium">{tb('Nessuna famiglia trovata per <b>{email}</b>.', { email: sync.email ?? t('questo account') })}</p>
 
           <div className="box mt-4 space-y-3">
-            <p className="flex items-center gap-2 text-title-small"><Link size={20} className="text-primary" />{t('Entra in una famiglia con l’ID famiglia')}</p>
-            <p className="text-body-small text-on-surface-variant">{t('Chi ha creato la famiglia ti manda il suo ID famiglia (lo trova in Impostazioni → Famiglia): incollalo qui. Se ti ha invitato per email, basta aprire il link dell’invito.')}</p>
-            <TextField label={t('ID famiglia')} inputClassName="font-mono !text-body-medium" placeholder={t('ID famiglia')} value={joinId} onChange={(e) => setJoinId(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={t('ID famiglia')} />
-            <button className="btn btn-tonal state w-full" disabled={busy || !parseFileId(joinId)} onClick={() => void guard(() => openFamily(parseFileId(joinId)!, true))}>
-              {busy ? <Spinner size={20} /> : <Folder size={20} />}{t('Entra')}
-            </button>
+            <p className="flex items-center gap-2 text-title-small"><Mail size={20} className="text-primary" />{t('Ti hanno invitato?')}</p>
+            <p className="text-body-small text-on-surface-variant">{tb('Si entra solo con un invito per email: chi ha creato la famiglia deve invitare <b>{email}</b>. Poi apri il link nell’email, oppure cerca di nuovo da qui.', { email: sync.email ?? t('la tua email') })}</p>
+            <button className="btn btn-tonal state w-full" disabled={busy} onClick={() => void search()}><Sync size={20} />{t('Cerca di nuovo')}</button>
+            {pickerConfigured() && (
+              <button className="btn btn-text state w-full" disabled={busy} onClick={() => void guard(async () => { const f = await engine.pickDatabase(); if (f) await openFamily(f.id) })}><Folder size={20} />{t('Scegli il file condiviso con me')}</button>
+            )}
           </div>
 
           <div className="box mt-4">
@@ -198,8 +198,6 @@ export function ConnectFlow({ active, reconnect = false, onClose, allowLocal = f
             </button>
           </div>
 
-          <p className="mt-3 text-body-medium text-on-surface-variant">{tb('Aspetti un invito? Chiedi al proprietario di aggiungere <b>{email}</b>, poi', { email: sync.email ?? t('la tua email') })}
-            <button className="ml-1 inline-flex items-center gap-1 rounded-xs font-medium text-primary underline" disabled={busy} onClick={() => void search()}><Sync size={16} />{t('cerca di nuovo')}</button>.</p>
           <button className="btn btn-text state mt-3 w-full" disabled={busy} onClick={() => void login(true)}>{t('Usa un altro account Google')}</button>
         </>
       )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ContentCopy, Crown, FolderOpen, Mail, PersonAdd, PersonRemove } from './icons'
+import { Crown, FolderOpen, Mail, PersonAdd, PersonRemove } from './icons'
 import { Avatar, ConfirmButton, ErrorNote, SelectField, TextField } from './ui'
 import { MemberSheet } from './MemberSheet'
 import { useStore } from '../state/store'
@@ -30,7 +30,7 @@ function RemoveButton({ name, busy, onConfirm }: { name: string; busy: boolean; 
 
 /**
  * Famiglia (come in MoneyDuo): nome, membri con ruolo, un solo «Invita un membro» (Drive concede l'accesso al database e manda
- * l'email: non servono ID né altri passaggi per chi inviti) e posizione del database.
+ * l'email: è l'unico modo per entrare) e posizione del database.
  */
 export function FamilyCard() {
   const { db, members, commit, sync, me } = useStore()
@@ -42,7 +42,6 @@ export function FamilyCard() {
   const [err, setErr] = useState('')
   const [info, setInfo] = useState('')
   const [folder, setFolder] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
   const [bridge, setBridge] = useState(false)
   const [editing, setEditing] = useState<Member | null>(null)
   const linked = !!sync.fileId
@@ -143,21 +142,10 @@ export function FamilyCard() {
             : <button className="btn btn-filled state w-full" disabled={!name.trim()} onClick={addLocal}><PersonAdd size={20} />{t('Aggiungi membro')}</button>}
           {linked && <p className="text-body-small text-on-surface-variant">{tb('L\'invito dà accesso in modifica al database su Drive. Se l\'app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console, altrimenti la persona non potrà accedere.')}</p>}
           {linked && bridge && !sync.persistent && <p className="note-info">{t('Per far entrare gli invitati senza il selettore di Google attiva l’accesso persistente (Sincronizzazione e account).')}</p>}
-          {linked && !bridge && pickerConfigured() && <p className="text-body-small text-on-surface-variant">{t('Al primo accesso la persona conferma il file con un tocco («Scegli il file e unisciti»): è un limite di Google per i permessi ristretti, non servono ID.')}</p>}
+          {linked && !bridge && pickerConfigured() && <p className="text-body-small text-on-surface-variant">{t('Al primo accesso la persona conferma il file con un tocco («Scegli il file e unisciti»): è un limite di Google per i permessi ristretti.')}</p>}
         </div>
       ) : (
         <p className="note">{t('Solo il capofamiglia ({owner}) può invitare o rimuovere membri.', { owner: sync.ownerEmail ?? t('proprietario del file') })}</p>
-      )}
-      {linked && sync.fileId && !viaBridge && (
-        <div className="box mt-3">
-          <div className="flex items-center gap-2">
-            <TextField readOnly label={t('ID famiglia')} className="flex-1" inputClassName="font-mono !text-body-medium" value={sync.fileId} aria-label={t('ID famiglia')} onFocus={(e) => e.currentTarget.select()} />
-            <button className="icon-btn state" aria-label={t('Copia ID')} onClick={() => { void navigator.clipboard?.writeText(sync.fileId!); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? <Check size={20} /> : <ContentCopy size={20} />}</button>
-          </div>
-          <p className="mt-1.5 px-1 text-body-small text-on-surface-variant">{sync.bridgeRegAt
-            ? t('Il codice basta: chi lo riceve (o apre il link d’invito) entra da solo, senza che tu inserisca la sua email. È un segreto condiviso: chi lo conosce può entrare, e togliere una persona da Drive non basta se ha ancora il codice.')
-            : t('Il codice da solo non basta finché la famiglia non è collegata al server (servono l’accesso persistente e il Worker aggiornato): per ora invita le persone con la loro email, poi daranno il codice o apriranno il link.')}</p>
-        </div>
       )}
       {err && <ErrorNote className="mt-3">{err}</ErrorNote>}
       {info && <p role="status" className="note-success mt-3">{info}</p>}

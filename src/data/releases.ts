@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.0.4',
+    date: '2026-12-26',
+    title: { it: 'In famiglia si entra solo con l\'invito per email', en: 'Join a family only by email invite' },
+    items: [
+      { it: 'Il codice famiglia (ID famiglia) non c\'è più: chi ha creato la famiglia invita le persone con la loro email, da Impostazioni → Famiglia', en: 'The family code (family ID) is gone: whoever created the family invites people by email, from Settings → Family' },
+      { it: 'Chi è già in una famiglia non deve fare nulla: accesso e dati restano gli stessi', en: 'If you are already in a family there is nothing to do: your access and data stay the same' },
+      { it: 'Nei filtri della Spesa ogni persona ha il cerchio con l\'iniziale del nome', en: 'In the Shopping filters each person has a circle with their initial' },
+    ],
+  },
+  {
     version: '2.0.3',
     date: '2026-12-24',
     title: { it: 'Barra in alto e selettori come in Money Duo', en: 'Top bar and selectors like Money Duo' },

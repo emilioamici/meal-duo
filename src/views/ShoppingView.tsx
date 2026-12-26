@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, RestartAlt, ShoppingCart, Tune } from '../components/icons'
-import { Accordion, Chip, ConfirmButton, EmptyCard, LinearProgress, MemberDot, PageHeader, Segmented, Sheet, Stats, TextField } from '../components/ui'
+import { Accordion, Avatar, Chip, ConfirmButton, EmptyCard, LinearProgress, PageHeader, Segmented, Sheet, Stats, TextField } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
 import { SPATIAL } from '../lib/motion'
@@ -129,7 +129,7 @@ export function ShoppingView() {
           {members.map((m) => {
             const on = !filters.excludedMemberIds.includes(m.id)
             return (
-              <Chip key={m.id} onClick={() => toggleMember(m.id)} selected={on} leading={on ? undefined : <MemberDot member={m} />}>{m.name}</Chip>
+              <Chip key={m.id} onClick={() => toggleMember(m.id)} selected={on} leading={<Avatar member={m} size={24} />} trailing={on ? <Check size={18} /> : undefined}>{m.name}</Chip>
             )
           })}
         </div>

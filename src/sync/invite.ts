@@ -1,7 +1,7 @@
 /**
- * Link d'invito: `…/meal-duo/#join=<ID famiglia>`. Chi lo apre e accede con Google trova l'invito già pronto: l'app prova ad aprire
+ * Link d'invito, spedito solo nell'email d'invito: `…/meal-duo/#join=<ID del file>`. Chi lo apre e accede con Google trova l'invito già pronto: l'app prova ad aprire
  * quel file (accesso diretto, poi ponte del Worker) e, se serve, un tocco sul Picker (che mostra solo quel file) dà il permesso.
- * L'ID famiglia è l'ID del file del database su Drive.
+ * Il link dice solo quale famiglia aprire: entra soltanto l'account a cui è arrivato l'invito (il file è condiviso con la sua email).
  */
 const KEY = 'mealduo:joinId'
 const ID = /^[\w-]{10,100}$/
