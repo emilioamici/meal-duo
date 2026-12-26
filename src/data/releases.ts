@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.0.6',
+    date: '2026-12-26',
+    title: { it: 'Azioni piano in alto, icone integratori e rifiniture Material 3', en: 'Top-bar plan actions, supplement icons and Material 3 polish' },
+    items: [
+      { it: 'In Settimana → Piano, Import/Export JSON e «Svuota piano» (anche per tutte le settimane successive) stanno nella barra in alto accanto alle Impostazioni', en: 'In Week → Plan, JSON Import/Export and “Clear plan” (also for all following weeks) sit in the top bar next to Settings' },
+      { it: 'Puoi scegliere un\'icona per ogni integratore (capsula, compressa, misurino, gocce, liquido), mostrata a sinistra in Oggi e nelle Impostazioni', en: 'You can pick an icon for each supplement (capsule, tablet, scoop, drops, liquid), shown on the left in Today and Settings' },
+      { it: 'Il pulsante + in Oggi apre un menu rapido M3 Expressive; in Spesa la Modalità supermercato mostra una barra in cima per uscire con un tocco', en: 'The + button in Today opens a quick M3 Expressive menu; in Shopping, Supermarket mode shows a top bar to exit in one tap' },
+    ],
+  },
+  {
     version: '2.0.5',
     date: '2026-12-26',
     title: { it: 'Pianificazione rapida, modalità supermercato e integratori dal +', en: 'Quick planning, supermarket mode and supplements from +' },

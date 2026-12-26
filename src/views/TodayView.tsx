@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Add, Check, Group, Pill, Restaurant } from '../components/icons'
-import { Avatar, Chip, PageHeader, EmptyCard, LinearProgress, Sheet, Stats } from '../components/ui'
+import { Add, Check, Close, Group, Pill, Restaurant } from '../components/icons'
+import { Avatar, Chip, PageHeader, EmptyCard, LinearProgress, Stats } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek, type Mascot } from '../components/Mascots'
 import { MealIcon } from '../components/FoodIcon'
 import { ListRow } from '../components/ListRow'
 import { MemberPills } from '../components/MemberPills'
 import { ItemSheet, MealSheet } from '../components/Sheets'
-import { SPATIAL } from '../lib/motion'
+import { SPATIAL, SPATIAL_FAST } from '../lib/motion'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { useActiveMember } from '../state/hooks'
@@ -130,8 +131,8 @@ export function TodayView() {
                       <button key={mm.memberId} type="button" disabled={future}
                         aria-label={t(mm.done ? '{name}: completato' : '{name}: da completare', { name: `${mObj.name} · ${sm.name}` })}
                         onClick={() => commit((d) => setMealDone(d, mm.memberId, day, mm.mealId, !mm.done, weekStart))}
-                        className={`rounded-full p-0.5 transition-opacity ${mm.done ? 'ring-2 ring-primary' : 'opacity-65 hover:opacity-100'}`}>
-                        <Avatar member={mObj} size={24} />
+                        className={`state inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full transition-opacity ${mm.done ? 'ring-2 ring-inset ring-primary' : 'opacity-65 hover:opacity-100'}`}>
+                        <Avatar member={mObj} size={28} />
                       </button>
                     )
                   })}
@@ -210,37 +211,40 @@ export function TodayView() {
         <button className="btn btn-outlined state md:col-span-2 md:justify-self-center xl:col-span-3" onClick={() => setMealSheet({})}><Add size={20} />{t('Aggiungi pasto')}</button>
       </div>}
 
-      <Fab label={t('Aggiungi')} onClick={() => setAddMenu(true)} />
+      <Fab label={addMenu ? t('Chiudi') : t('Aggiungi')} icon={addMenu ? <Close /> : undefined} onClick={() => setAddMenu((v) => !v)} />
 
-      <Sheet open={addMenu} onClose={() => setAddMenu(false)} title={t('Cosa vuoi aggiungere?')}>
-        <div className="space-y-2">
-          {state === 'ok' && (
-            <button type="button" className="box state flex w-full items-center gap-3 text-left" onClick={() => { setAddMenu(false); setItemSheet({ mealId: meals[0]?.id }) }}>
-              <Restaurant size={22} className="shrink-0 text-primary" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-title-small">{t('Alimento')}</span>
-                <span className="block text-body-small text-on-surface-variant">{t('Aggiungi a un pasto di oggi')}</span>
-              </span>
-            </button>
+      {createPortal(
+        <AnimatePresence>
+          {addMenu && (
+            <motion.div className="fixed inset-0 z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+              <div className="absolute inset-0 bg-scrim/35" onClick={() => setAddMenu(false)} />
+              <div role="menu" aria-label={t('Cosa vuoi aggiungere?')}
+                className="fixed bottom-24 right-4 flex flex-col items-end gap-2.5 md:bottom-auto md:left-6 md:right-auto md:top-20 md:items-start">
+                {state === 'ok' && (
+                  <motion.button type="button" role="menuitem" initial={{ opacity: 0, y: 10, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.92 }} transition={SPATIAL_FAST}
+                    className="state flex min-h-[48px] items-center gap-3 rounded-full bg-primary-container px-5 py-2.5 text-label-large text-on-primary-container shadow-2"
+                    onClick={() => { setAddMenu(false); setItemSheet({ mealId: meals[0]?.id }) }}>
+                    <Restaurant size={20} />{t('Alimento')}
+                  </motion.button>
+                )}
+                <motion.button type="button" role="menuitem" initial={{ opacity: 0, y: 10, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.92 }} transition={{ ...SPATIAL_FAST, delay: 0.03 }}
+                  className="state flex min-h-[48px] items-center gap-3 rounded-full bg-primary-container px-5 py-2.5 text-label-large text-on-primary-container shadow-2"
+                  onClick={() => { setAddMenu(false); setSuppOpen(true) }}>
+                  <Pill size={20} />{t('Integratore')}
+                </motion.button>
+                {state === 'ok' && (
+                  <motion.button type="button" role="menuitem" initial={{ opacity: 0, y: 10, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.92 }} transition={{ ...SPATIAL_FAST, delay: 0.06 }}
+                    className="state flex min-h-[48px] items-center gap-3 rounded-full bg-primary-container px-5 py-2.5 text-label-large text-on-primary-container shadow-2"
+                    onClick={() => { setAddMenu(false); setMealSheet({}) }}>
+                    <Add size={20} />{t('Pasto')}
+                  </motion.button>
+                )}
+              </div>
+            </motion.div>
           )}
-          <button type="button" className="box state flex w-full items-center gap-3 text-left" onClick={() => { setAddMenu(false); setSuppOpen(true) }}>
-            <Pill size={22} className="shrink-0 text-primary" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-title-small">{t('Integratore')}</span>
-              <span className="block text-body-small text-on-surface-variant">{t('Vitamine, proteine, magnesio… con orari e promemoria')}</span>
-            </span>
-          </button>
-          {state === 'ok' && (
-            <button type="button" className="box state flex w-full items-center gap-3 text-left" onClick={() => { setAddMenu(false); setMealSheet({}) }}>
-              <Add size={22} className="shrink-0 text-primary" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-title-small">{t('Pasto')}</span>
-                <span className="block text-body-small text-on-surface-variant">{t('Nuovo pasto o da un modello salvato')}</span>
-              </span>
-            </button>
-          )}
-        </div>
-      </Sheet>
+        </AnimatePresence>,
+        document.body,
+      )}
 
       <ItemSheet open={!!itemSheet} onClose={() => setItemSheet(null)} memberId={member.id} day={day} mealId={itemSheet?.mealId} item={itemSheet?.item} />
       <MealSheet open={!!mealSheet} onClose={() => setMealSheet(null)} memberId={member.id} day={day} meal={mealSheet?.meal} />

@@ -41,9 +41,9 @@ export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
                         {t('{cur} rimasti · soglia {min}', { cur: formatQuantity(it.current, it.unit), min: formatQuantity(it.minStock, it.unit) })}
                       </span>
                     </span>
-                    <button type="button" className="btn btn-tonal state shrink-0 !min-h-[36px] !px-3 !text-label-medium"
+                    <button type="button" className="btn btn-tonal state shrink-0"
                       onClick={() => { commit((d) => addExtra(d, it.name, missing > 0 ? formatQuantity(missing, it.unit) : undefined)); showToast(t('«{name}» aggiunto agli extra della spesa', { name: it.name })) }}>
-                      <ShoppingCart size={16} />{t('Aggiungi alla spesa')}
+                      <ShoppingCart size={18} />{t('Aggiungi alla spesa')}
                     </button>
                   </li>
                 )
