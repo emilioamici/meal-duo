@@ -14,7 +14,7 @@ applyTheme(getTheme())
 // ritorno dal login con il Worker: salva la sessione, ripulisce l'indirizzo e riapre da solo il flusso di collegamento
 if (consumeSessionFromUrl()) { try { sessionStorage.setItem('mealduo:resume-connect', '1') } catch { /* noop */ } }
 
-consumeInviteFromUrl() // link d'invito (#join=<ID famiglia>): si ricorda e sopravvive al giro su Google
+consumeInviteFromUrl() // link d'invito (#join=<ID del file>): si ricorda e sopravvive al giro su Google
 
 startAutoUpdate()
 

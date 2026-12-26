@@ -19,15 +19,12 @@ export function onColor(hex: string): string {
 
 export function Avatar({ member, size = 28 }: { member?: Pick<Member, 'name' | 'color'>; size?: number }) {
   return (
-    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full font-medium ${member?.color ? '' : 'bg-surface-container-highest text-on-surface-variant'}`}
-      style={{ width: size, height: size, fontSize: size * 0.46, ...(member?.color ? { background: member.color, color: onColor(member.color) } : {}) }}>
-      {(member?.name ?? '?').trim().charAt(0).toUpperCase()}
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold ${member?.color ? '' : 'bg-surface-container-highest text-on-surface-variant'}`}
+      style={{ width: size, height: size, fontSize: size * 0.42, ...(member?.color ? { background: member.color, color: onColor(member.color) } : {}) }}>
+      {(member?.name ?? '').trim().charAt(0).toUpperCase() || '?'}
     </span>
   )
 }
-
-/** Pallino con il colore del membro, nei chip in cui si scelgono più persone. */
-export const MemberDot = ({ member }: { member: Pick<Member, 'color'> }) => <span aria-hidden className="mx-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: member.color }} />
 
 /* ---------- Indicatori di avanzamento: lineare (con spazio e punto finale) e circolare ---------- */
 export function LinearProgress({ value, total, label, className = '' }: { value: number; total: number; label: string; className?: string }) {

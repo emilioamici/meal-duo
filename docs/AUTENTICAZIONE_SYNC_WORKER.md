@@ -83,13 +83,13 @@ Sempre e solo `https://www.googleapis.com/auth/drive.file` (non sensibile: nessu
 Con `drive.file` un invitato non vede il file creato da altri. Il Worker fa da ponte, come in Clean Duo:
 
 1. Chi ha creato la famiglia (ruolo `owner`, con sessione persistente) la registra: `POST /house/register`. Si ripete ogni 3 giorni e subito dopo ogni invito (ordine: prima si condivide il file con l'email, poi si registra).
-2. **Il codice è l'ID del file.** `POST /house/join {fileId}`: il Worker, con l'accesso del proprietario, aggiunge chi lo presenta tra gli scrittori (senza email, max 20 account; chi ha già un permesso non viene toccato). L'app lo chiama **solo** quando l'utente presenta il codice (ID digitato o link `#join`), mai da sola.
+2. **Si entra solo con l'invito per email**: l'app condivide il file su Drive con quell'account. Conoscere l'ID del file (è nel link `#join`) non dà accesso.
 3. Un invitato per email chiede `POST /house/mine` e riceve le famiglie condivise con lui (una sola e nessun file collegato → si collega da sola); poi legge con `/db/meta` e `/db/read` e scrive con `/db/write` (con `expectedVersion`: se il file è cambiato risponde `409` e il client rifà il merge).
 4. A ogni richiesta il Worker verifica il token (`tokeninfo`: emesso per il tuo `GOOGLE_CLIENT_ID`, solo `drive.file`; identità in cache al più 60 s) e rilegge i permessi del file con il refresh token del proprietario. **Per scrivere serve il ruolo owner/writer** (differenza voluta rispetto a Clean Duo). Il contenuto transita dal Worker ma non vi è conservato.
 
-**Ordine di collegamento a un file altrui** (`engine.resolveFamily`): accesso diretto → ponte (lettura; se non ancora condiviso e c'è il codice, prima `/house/join`) → Selettore ristretto a quel file (serve un tocco, mai in automatico) → errore con la causa. Un Worker vecchio senza `/house/join` fa proseguire con il Selettore.
+**Ordine di collegamento a un file altrui** (`engine.resolveFamily`): accesso diretto → ponte (lettura, solo se il file è condiviso con l'account) → Selettore ristretto a quel file (serve un tocco, mai in automatico) → errore con la causa.
 
-**Compromesso:** il codice è un segreto condiviso: chi lo conosce entra, e l'ID non si può cambiare. Togliere una persona da Drive chiude subito il ponte per lei, ma con il codice può rientrare. Il link `#join` e l'ID famiglia (`src/sync/invite.ts`, chiave `mealduo:joinId`, cancellata dopo ogni collegamento riuscito) sono lo stesso codice.
+**Link `#join`** (`src/sync/invite.ts`, chiave `mealduo:joinId`, cancellata dopo ogni collegamento riuscito): sta solo nell'email d'invito e indica quale famiglia aprire. Togliere una persona da Drive le chiude subito il ponte. Il vecchio «codice famiglia» (`/house/join`) è stato tolto nella 2.0.4.
 
 ---
 
@@ -304,7 +304,7 @@ Poi **Settings → Pages → Source: GitHub Actions** e rilancia il deploy.
 |---|---|---|
 | Avvio | **Gate** a schermo intero: senza `fileId` non si entra | **Uguale**: `Gate` (`components/Gate.tsx`). Unica aggiunta: «Prova senza account (dati demo)», perché la demo era un requisito di Meal Duo (`lib/localMode.ts`). Chi ha già dati locali non vede il Gate |
 | Sessione scaduta con famiglia collegata | Overlay che blocca l'app finché non si rientra | **Uguale**: overlay `login-overlay` (z-100) con `Gate reconnect`; l'app resta montata sotto con `inert` |
-| Condivisione del file | ID famiglia + link `#join` + ponte Worker (scope `drive.file`) | **Uguale** (vedi §3.4); la cartella si sceglie solo col Picker |
+| Condivisione del file | Invito per email con link `#join` + ponte Worker (scope `drive.file`) | **Uguale** (vedi §3.4); la cartella si sceglie solo col Picker |
 | Lingue | catalogo it/en | **Uguale**: `src/i18n` (`t`, `tb`, `tp`, `dayShort/dayLong`, `locale`), `en.ts`, selettore Automatico/Italiano/English, test di copertura |
 | Service worker | `public/sw.js` scritto a mano | Workbox (`vite-plugin-pwa`) + `public/push-sw.js` con gli stessi gestori `push`/`notificationclick` (stesso comportamento, con una differenza voluta per Safari: la notifica di sistema si mostra sempre, anche con l'app in primo piano, più `postMessage` per sincronizzare subito). La differenza è solo nel *come* si fa il caching |
 | Apple Wallet | sì (Worker `/wallet/*`) | **Non portato** (specifico di MoneyDuo) |

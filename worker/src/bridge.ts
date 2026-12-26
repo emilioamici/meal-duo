@@ -109,43 +109,6 @@ export async function houseRegister(env: Env, req: Request): Promise<unknown> {
   return { ok: true, members: perms.length }
 }
 
-/** Tetto di account con cui una famiglia può essere condivisa (proprietario compreso). */
-export const MAX_MEMBERS = 20
-
-/**
- * POST /house/join {fileId}: il CODICE è l'ID del file. Chi lo presenta (con un token valido per questa app) viene aggiunto dal Worker,
- * con l'accesso di chi ha creato la famiglia, tra gli scrittori del file, senza email di notifica.
- *
- * Compromesso di sicurezza: chi conosce il codice può entrare, e il codice non si può cambiare. Per togliere qualcuno si toglie il
- * suo account dalla condivisione su Drive, ma con il codice potrebbe rientrare: se il codice è trapelato, va creata una nuova famiglia.
- * Chi ha già un permesso sul file (anche di sola lettura) non viene toccato: l'unione non promuove nessuno e ripeterla non duplica nulla.
- */
-export async function houseJoin(env: Env, req: Request): Promise<unknown> {
-  if (!bridgeEnabled(env)) throw new HttpError(503, 'Il ponte non è configurato sul server')
-  const body = await readJson(req)
-  if (!validFileId(body.fileId)) throw new HttpError(400, 'File non valido')
-  const { email } = await whoami(env, req) // l'email viene solo dal token verificato, mai dal corpo della richiesta
-  const house = await loadHouse(env, body.fileId)
-  if (!house) throw new HttpError(404, 'Codice sconosciuto, oppure chi ha creato la famiglia deve riaprire l’app con l’accesso persistente.')
-  const token = await houseToken(env, body.fileId, house)
-  const perms = await permissionsOf(env, token, body.fileId)
-  let joined = false
-  if (!perms.some((p) => p.emailAddress?.toLowerCase() === email)) {
-    if (perms.filter((p) => p.emailAddress).length >= MAX_MEMBERS) throw new HttpError(403, `La famiglia è al completo (massimo ${MAX_MEMBERS} account).`)
-    const r = await fetch(`${google(env)}/drive/v3/files/${encodeURIComponent(body.fileId)}/permissions?sendNotificationEmail=false&supportsAllDrives=true`, {
-      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: email }),
-    })
-    if (!r.ok) throw new HttpError(502, 'Impossibile aggiungerti alla famiglia')
-    joined = true
-  }
-  const k = ikey(email)
-  let list: string[] = []
-  try { list = JSON.parse((await env.SUBS.get(k)) ?? '[]') as string[] } catch { list = [] }
-  if (!list.includes(body.fileId)) await env.SUBS.put(k, JSON.stringify([body.fileId, ...list].slice(0, MAX_FAMILIES_PER_USER)))
-  return { ok: true, joined }
-}
-
 /** POST /house/mine: le famiglie a cui l'account è stato invitato (file condivisi con lui e collegati al ponte). */
 export async function houseMine(env: Env, req: Request): Promise<unknown> {
   if (!bridgeEnabled(env)) return { houses: [] }

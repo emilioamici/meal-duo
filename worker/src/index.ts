@@ -1,4 +1,4 @@
-import { bridgeAccess, bridgeEnabled, dbMeta, dbRead, dbWrite, houseJoin, houseMine, houseRegister } from './bridge'
+import { bridgeAccess, bridgeEnabled, dbMeta, dbRead, dbWrite, houseMine, houseRegister } from './bridge'
 import { bearerOf, verifyToken } from './identity'
 import { remindersGet, remindersIngest, remindersRevoke, remindersSave, remindersTest, remindersToken, runScheduled } from './reminders'
 import { authCallback, authConfigured, authLogout, authRefresh, authStart } from './auth'
@@ -203,7 +203,6 @@ export default {
       if (pathname === '/reminders/test') return json(200, await remindersTest(env, req))
       if (pathname === '/reminders/token') return json(200, await remindersToken(env, req))
       if (pathname === '/reminders/revoke') return json(200, await remindersRevoke(env, req))
-      if (pathname === '/house/join') return json(200, await houseJoin(env, req))
       if (pathname === '/house/mine') return json(200, await houseMine(env, req))
       if (pathname === '/db/meta') return json(200, await dbMeta(env, req))
       if (pathname === '/db/read') return json(200, await dbRead(env, req))

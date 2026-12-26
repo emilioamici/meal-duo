@@ -150,18 +150,18 @@ Le **Impostazioni** si aprono sul telefono dall'ingranaggio in alto a destra (la
 
 ### Chi si unisce
 1. Apre l'app → **Collega Google Drive** → accede con *il proprio* account Google.
-2. Se l'app trova il file (direttamente o dal ponte del Worker) lo collega da sola. Altrimenti, nella schermata «Nessuna famiglia trovata», incolla l'**ID famiglia** o apri il link d'invito; se serve, **Scegli il database della famiglia** (Picker).
+2. Se l'app trova il file (direttamente o dal ponte del Worker) lo collega da sola. Altrimenti, nella schermata «Nessuna famiglia trovata», apri il link nell'email d'invito o tocca **Cerca di nuovo**; con il Picker attivo c'è anche **Scegli il file condiviso con me**.
 3. Se sul dispositivo ci sono dati propri l'app chiede se **unirli** al file o **usare solo il file**.
 4. **Chi sei?** — l'account viene associato al membro (l'invito ha già salvato la sua email; se il file è stato condiviso a mano si sceglie il membro o ci si aggiunge).
 
 Per **rimuovere** una persona: Membri → Modifica → *Rimuovi membro*: il proprietario revoca anche l'accesso al file su Drive.
 
-### ID famiglia, link d'invito e accesso senza Picker
+### Invito per email e accesso senza Picker
 Con lo scope `drive.file` Drive nega l'accesso (`404`) ai file creati da altri **anche se condivisi con te**, finché quell'app non li ha «aperti». Meal Duo usa **sempre e solo** `drive.file` e lo risolve come Clean Duo:
 
-- **ID famiglia = codice**: è l'ID del file su Drive. Il proprietario lo copia da *Impostazioni → Famiglia*; chi entra lo incolla in «ID famiglia» nella schermata di collegamento (o apre il link `#join`). Con il ponte attivo **il codice basta**: il Worker aggiunge l'account tra gli scrittori del file (`/house/join`). ⚠ È un segreto condiviso: chi lo conosce può entrare, e togliere una persona da Drive non basta se ha ancora il codice (se trapela, si crea una nuova famiglia).
-- **Link d'invito**: l'email d'invito contiene un link `…#join=<ID famiglia>`; aprendolo (e accedendo) la famiglia si apre da sola.
-- **Ponte del Worker**: se il Worker è attivo, chi ha creato la famiglia la registra sul Worker (serve l'accesso persistente). Gli invitati (per email o con il codice), senza Picker, leggono e scrivono il database **passando dal Worker**, che verifica a ogni richiesta che l'email sia tra i permessi del file su Drive (e con ruolo di scrittura per modificare). Togliere una persona da Drive le chiude subito anche il ponte (ma con il codice può rientrare). Dettagli, sicurezza e deploy: `worker/README.md`.
+- **Solo per email**: si entra in una famiglia solo se chi l'ha creata invita la tua email da *Impostazioni → Famiglia*. Non c'è un codice famiglia (tolto nella 2.0.4).
+- **Link d'invito**: l'email contiene un link `…#join=<ID del file>`; aprendolo (e accedendo con l'account invitato) la famiglia si apre da sola. Il link dice solo quale famiglia aprire: inoltrato ad altri non dà accesso.
+- **Ponte del Worker**: se il Worker è attivo, chi ha creato la famiglia la registra sul Worker (serve l'accesso persistente). Gli invitati per email, senza Picker, leggono e scrivono il database **passando dal Worker**, che verifica a ogni richiesta che l'email sia tra i permessi del file su Drive (e con ruolo di scrittura per modificare). Togliere una persona da Drive le chiude subito anche il ponte. Dettagli, sicurezza e deploy: `worker/README.md`.
 - **Senza ponte**: resta il Picker di Google, ristretto a quel solo file.
 
 ---
@@ -384,7 +384,7 @@ I testi sono in italiano nel codice: `t('Testo italiano {nome}', { nome })` rest
 - **Colori membro**: tavolozza di 8 colori caldi/neutri presi dalle palette membro e stanza del documento; usati solo come dato scelto dall'utente (§0.2). L'iniziale sull'avatar è nera o bianca, quella che contrasta di più.
 - **Celebrazione** a stelle (§3.3) al completamento della spesa, con haptic dove disponibile.
 - **`prefers-reduced-motion`** gestito (transizioni CSS, onda del tocco e `MotionConfig reducedMotion="user"`).
-- **Chip dei filtri**: quello attivo ha la spunta o l'avatar e lo sfondo pieno, quello escluso solo il bordo (lo stato non dipende dal solo colore).
+- **Chip dei filtri**: quello attivo ha la spunta e lo sfondo pieno (le persone anche il cerchio con l'iniziale, sempre), quello escluso solo il bordo (lo stato non dipende dal solo colore).
 - **FAB:** su *Oggi* aggiunge un alimento, su *Spesa* una voce extra.
 - **Nessun router**, stato di navigazione in contesto React (§2.6).
 - **Persistenza:** `localStorage` per DB (cache), filtri e membro selezionato; per un DB molto grande si può passare a IndexedDB senza cambiare le API dello store.
@@ -403,7 +403,7 @@ L'interfaccia segue [Material 3](https://m3.material.io) nella versione Expressi
 - **Finestre.** `Sheet` (dal basso sul telefono, al centro da 600 px, di lato con `side`); per eliminare `ConfirmButton`, che apre un dialog con titolo e conseguenza. Gli avvisi sono snackbar in basso.
 - **Navigazione.** Barra in basso, rail da 600 px, rail espandibile da 840 px. Sul telefono la barra si nasconde scorrendo in giù (`data-nav-hidden`) e FAB e snackbar scendono con lei. Da 600 px il FAB sta in cima al menu laterale.
 - **Barra in alto** (`PageHeader` + `HeaderActions`), uguale in tutte le app Duo: a sinistra **i due gattini seduti** (`pair`), segno distintivo, più grandi delle icone e senza sfondo, in ogni schermata; a destra solo icone senza sfondo: sincronizzazione (`SyncButton`), campanella e, sul telefono, l'ingranaggio per ultimo. Sotto c'è il titolo grande; in Oggi è la settimana, con le frecce a destra (`WeekTitle`).
-- **Persone.** `MemberPills` è un selettore a segmenti a tutta larghezza (una sola scelta); per sceglierne più d'una si usano `Chip` con `MemberDot`.
+- **Persone.** `MemberPills` è un selettore a segmenti a tutta larghezza (una sola scelta); per sceglierne più d'una si usano `Chip` con `Avatar` (iniziale del nome).
 - **Moduli.** `Sheet` con `action`: ✕ a sinistra, titolo, «Salva» o «Aggiungi» a destra. `footer` solo per i fogli che non sono moduli o con un'azione dal testo lungo.
 - **Movimento.** Molle per ciò che si sposta e dissolvenze per colore e opacità, da `src/lib/motion.ts` e `md-system.css`; tutto si spegne con «Riduci movimento».
 - **Icone.** Material Symbols Rounded: si aggiunge il nome in `scripts/generate_symbols.mjs` e si lancia `npm run symbols`.

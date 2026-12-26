@@ -1,6 +1,6 @@
 /**
  * End-to-end della condivisione del database (Playwright). Simula Google (login, Drive con permesso ristretto `drive.file`:
- * solo chi ha creato il file lo vede direttamente) e il Worker (sessione persistente, ponte, /house/join). Si lancia con `npm run e2e`.
+ * solo chi ha creato il file lo vede direttamente) e il Worker (sessione persistente, ponte). Si lancia con `npm run e2e`.
  */
 const { chromium, devices } = require('playwright')
 const http = require('http')
@@ -10,7 +10,7 @@ const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++
 
 // ---------------------------- stato condiviso (Drive + Worker) ----------------------------
 const FILE_ID = 'file1234567890abcdef12'
-const D = { folders: [], file: null, perms: [], log: [], conflictOnce: false, house: null, regs: 0, direct: [], joins: 0 }
+const D = { folders: [], file: null, perms: [], log: [], conflictOnce: false, house: null, regs: 0, direct: [] }
 const pickerRequests = []
 const sessions = { ['a'.repeat(40)]: 'anna@x.it', ['b'.repeat(40)]: 'bruno@x.it', ['c'.repeat(40)]: 'carla@x.it', ['d'.repeat(40)]: 'dave@x.it', ['e'.repeat(40)]: 'eve@x.it' }
 const emailOf = (auth) => (auth || '').replace('Bearer tok-', '')
@@ -29,11 +29,7 @@ const worker = http.createServer((req, res) => {
       case '/auth/refresh': return sessions[sid] ? send(200, { access_token: 'tok-' + sessions[sid], expires_in: 3600, email: sessions[sid] }) : send(401, { error: 'x' })
       case '/notify': return send(200, { ok: true, sent: 0, failed: 0, removed: 0 })
       case '/house/register': if (roleOf(email) !== 'owner') return send(403, { error: 'Solo chi ha creato la famiglia' }); D.house = { owner: email }; D.regs++; D.log.push('register by ' + email); return send(200, { ok: true })
-      case '/house/join': {
-        if (!D.house || b.fileId !== FILE_ID) return send(404, { error: 'Codice sconosciuto, oppure chi ha creato la famiglia deve riaprire l’app con l’accesso persistente.' })
-        if (roleOf(email)) return send(200, { ok: true, joined: false })
-        D.perms.push({ id: 'p' + D.perms.length, email, role: 'writer' }); D.joins++; D.log.push('join ' + email); return send(200, { ok: true, joined: true })
-      }
+      case '/house/join': D.log.push('join ' + email); return send(404, { error: 'Non trovato' }) // rimosso: l'app non deve più chiamarlo
       case '/house/mine': return send(200, { houses: D.house && D.file && roleOf(email) ? [meta()] : [] })
       case '/db/meta': case '/db/read': case '/db/write': {
         if (!D.house || !D.file || !roleOf(email)) { D.log.push(`bridge ${req.url} DENIED ${email}`); return send(403, { error: 'Nessun accesso al database della famiglia' }) }
@@ -104,6 +100,13 @@ const nav = async (page, name) => {
 }
 const syncOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mealduo:sync') || '{}'))
 const dbHas = (text) => !!D.file && D.file.content.includes(text)
+async function invite(page, email, name) {
+  await nav(page, 'Impostazioni'); await page.waitForTimeout(500)
+  const field = page.getByLabel('Email Google', { exact: true })
+  if (!(await field.isVisible().catch(() => false))) { await page.getByText('Famiglia', { exact: true }).first().click(); await page.waitForTimeout(400) }
+  await field.fill(email); await page.getByLabel('Nome', { exact: true }).fill(name)
+  await page.getByRole('button', { name: 'Invia invito', exact: true }).click(); await page.waitForTimeout(2200)
+}
 async function addExtra(page, name) {
   await nav(page, 'Spesa'); await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Aggiungi voce extra' }).click(); await page.waitForTimeout(400)
@@ -113,7 +116,7 @@ async function addExtra(page, name) {
 ;(async () => {
   const browser = await chromium.launch()
 
-  // ===== 1) Anna crea la famiglia: viene affidata al ponte e il codice «basta» =====
+  // ===== 1) Anna crea la famiglia: viene affidata al ponte; nessun codice da condividere =====
   const A = await device(browser, 'a'.repeat(40))
   await A.page.getByRole('button', { name: 'Crea famiglia', exact: true }).click(); await A.page.waitForTimeout(2200)
   ok(dbHas('meal-duo-db') && D.log.includes('create by anna@x.it'), 'Anna: famiglia creata nel suo Drive')
@@ -121,15 +124,16 @@ async function addExtra(page, name) {
   ok(await A.page.getByTestId('sync-btn').getAttribute('data-status') === 'synced', 'Anna: il simbolo in alto dice «sincronizzato»')
   await nav(A.page, 'Impostazioni'); await A.page.waitForTimeout(400)
   await A.page.getByText('Famiglia', { exact: true }).first().click(); await A.page.waitForTimeout(400)
-  ok(await A.page.getByRole('textbox', { name: 'ID famiglia' }).inputValue() === FILE_ID, 'Anna: il codice è l\'ID del file, copiabile')
-  ok(await A.page.getByText(/Il codice basta/).count() > 0, 'Anna: la UI dice onestamente che «il codice basta» (ponte attivo + registrata)')
+  ok(await A.page.getByLabel('Email Google', { exact: true }).isVisible(), 'Anna: può invitare con l\'email')
+  ok(await A.page.getByText(/ID famiglia|codice/i).count() === 0 && !(await A.page.content()).includes(FILE_ID), 'Anna: nessun codice né ID famiglia nelle Impostazioni')
 
-  // ===== 2) Bruno entra con il SOLO codice (link), con la chiave API del Picker NON valida: il Picker non si apre mai =====
+  // ===== 2) Bruno, invitato per email, apre il link dell'email; la chiave API del Picker NON è valida: il Picker non si apre mai =====
+  await invite(A.page, 'bruno@x.it', 'Bruno')
   const B = await device(browser, 'b'.repeat(40), '#join=' + FILE_ID)
   await B.page.waitForTimeout(1500)
   const sb = await syncOf(B.page)
-  ok(sb.fileId === FILE_ID && sb.bridged === true, 'Bruno: con il solo codice la famiglia si collega dal ponte')
-  ok(D.perms.some((p) => p.email === 'bruno@x.it' && p.role === 'writer') && D.log.includes('join bruno@x.it'), 'Bruno: il Worker lo ha aggiunto tra gli scrittori (nessuna email di invito)')
+  ok(sb.fileId === FILE_ID && sb.bridged === true, 'Bruno: con il link dell\'email la famiglia si collega dal ponte')
+  ok(D.log.includes('share bruno@x.it') && D.perms.filter((p) => p.email === 'bruno@x.it').length === 1, 'Bruno: è tra gli scrittori grazie all\'invito di Anna')
   ok(pickerRequests.length === 0 && await B.page.getByText('Scegli il file e unisciti').count() === 0, 'Bruno: il Picker non è mai stato aperto (nessuna richiesta a apis.google.com, chiave API non valida)')
   ok(!(await B.page.evaluate(() => location.hash)) && await B.page.evaluate(() => localStorage.getItem('mealduo:joinId')) === null, 'Bruno: il link #join è tolto dalla barra e dimenticato dopo il collegamento riuscito')
 
@@ -143,10 +147,8 @@ async function addExtra(page, name) {
   ok(dbHas('Sapone') && dbHas('Detersivo'), 'Il database su Drive contiene sia la voce di Anna sia quella di Bruno (nessuna perdita)')
   ok(await B.page.getByRole('alert').count() === 0, 'Bruno: il 409 non è mostrato come errore')
 
-  // ===== 4) Carla: invito con email (prima si condivide, poi si registra); la trova da sola dopo l'accesso, senza link né codice =====
-  await nav(A.page, 'Impostazioni'); await A.page.waitForTimeout(500)
-  await A.page.getByLabel('Email Google', { exact: true }).fill('carla@x.it'); await A.page.getByLabel('Nome', { exact: true }).fill('Carla')
-  await A.page.getByRole('button', { name: 'Invia invito', exact: true }).click(); await A.page.waitForTimeout(2200)
+  // ===== 4) Carla: invito con email (prima si condivide, poi si registra); la trova da sola dopo l'accesso, senza link =====
+  await invite(A.page, 'carla@x.it', 'Carla')
   const iShare = D.log.lastIndexOf('share carla@x.it'), iReg = D.log.lastIndexOf('register by anna@x.it')
   ok(iShare >= 0 && iReg > iShare, 'Anna: prima condivide il file con l\'email, poi registra sul ponte (ordine)')
   const C = await device(browser, 'c'.repeat(40))
@@ -161,14 +163,17 @@ async function addExtra(page, name) {
   await A2.page.waitForTimeout(3000)
   ok(dbHas('Sapone') && dbHas('Detersivo') && D.log.filter((l) => l === 'create by anna@x.it').length === 1, 'Anna (secondo dispositivo): non crea un nuovo file né cancella i dati su Drive')
 
-  // ===== 6) Il codice di un'altra persona: Dave entra con il solo codice; un codice sbagliato no =====
-  const Dv = await device(browser, 'd'.repeat(40))
-  await Dv.page.getByPlaceholder('ID famiglia').fill(FILE_ID); await Dv.page.getByRole('button', { name: 'Entra', exact: true }).click(); await Dv.page.waitForTimeout(2200)
-  ok((await syncOf(Dv.page)).fileId === FILE_ID && D.perms.some((p) => p.email === 'dave@x.it'), 'Dave: incollando il codice entra (compromesso noto: il codice è un segreto condiviso)')
+  // ===== 6) Chi non è stato invitato non entra: né con il link di un altro, né dalla schermata iniziale =====
+  const Dv = await device(browser, 'd'.repeat(40), '#join=' + FILE_ID)
+  await Dv.page.waitForTimeout(1500)
+  ok((await syncOf(Dv.page)).fileId == null && !D.perms.some((p) => p.email === 'dave@x.it'), 'Dave: con il link di un\'altra persona non entra e non viene aggiunto al file')
+  ok(await Dv.page.getByText('Scegli il file e unisciti').count() === 1 && await Dv.page.getByText('dave@x.it').count() === 1, 'Dave: vede con quale account è entrato e il passo «Scegli il file», che si apre solo con un tocco')
   const E = await device(browser, 'e'.repeat(40))
-  await E.page.getByPlaceholder('ID famiglia').fill('codice-sbagliato-0000'); await E.page.getByRole('button', { name: 'Entra', exact: true }).click(); await E.page.waitForTimeout(1800)
-  ok((await syncOf(E.page)).fileId == null && !D.perms.some((p) => p.email === 'eve@x.it') && !D.log.includes('join eve@x.it'), 'Eve: un codice sbagliato non entra e non la aggiunge a nessun file')
-  ok(await E.page.getByText('Scegli il file e unisciti').count() === 1 && pickerRequests.length === 0, 'Eve: con il Picker configurato si arriva al passo «Scegli il file», che si apre solo con un tocco (mai in automatico)')
+  ok(await E.page.getByText('Ti hanno invitato?').count() === 1 && await E.page.getByText(/ID famiglia/).count() === 0 && await E.page.getByRole('button', { name: 'Entra', exact: true }).count() === 0, 'Eve: senza invito nessun campo per il codice, solo «cerca di nuovo» o una famiglia nuova')
+  await invite(A.page, 'eve@x.it', 'Eve')
+  await E.page.getByRole('button', { name: 'Cerca di nuovo' }).click(); await E.page.waitForTimeout(2200)
+  ok((await syncOf(E.page)).fileId === FILE_ID, 'Eve: dopo l\'invito «Cerca di nuovo» la fa entrare')
+  ok(!D.log.some((l) => l.startsWith('join ')), 'Nessuno ha chiamato /house/join')
   ok(pickerRequests.length === 0, 'In nessuno scenario è stato aperto il Picker')
 
   // ===== 7) Revoca: togliendo l'account da Drive il ponte si chiude =====
