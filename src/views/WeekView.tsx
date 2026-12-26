@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronRight, ContentCopy, DataObject, DeleteSweep, TableView } from '../components/icons'
-import { PageHeader, Segmented, Sheet, Toggle } from '../components/ui'
+import { ChevronRight, ContentCopy, DataObject, DeleteSweep, MoreVert, TableView } from '../components/icons'
+import { CheckRow, PageHeader, Segmented, Sheet } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
 import { MemberPills } from '../components/MemberPills'
@@ -29,6 +29,7 @@ export function WeekView() {
   const today = weekStart === currentWeekStart() ? todayIndex() : -1
   const [view, setView] = useState<'plan' | 'history'>('plan')
   const [copyFrom, setCopyFrom] = useState<DayIndex | null>(null)
+  const [actionsOpen, setActionsOpen] = useState(false)
   const [jsonOpen, setJsonOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
   const [clearFuture, setClearFuture] = useState(false)
@@ -47,8 +48,9 @@ export function WeekView() {
         <>
           {view === 'plan' && (
             <>
-              <button type="button" className="icon-btn state" aria-label={t('Piano in JSON')} title={t('Piano in JSON')} onClick={() => setJsonOpen(true)}><DataObject /></button>
-              <button type="button" className="icon-btn state" aria-label={t('Svuota piano')} title={t('Svuota piano')} onClick={() => { setClearFuture(false); setClearOpen(true) }}><DeleteSweep /></button>
+              <button type="button" className="icon-btn state hidden md:inline-flex" aria-label={t('Piano in JSON')} title={t('Piano in JSON')} onClick={() => setJsonOpen(true)}><DataObject /></button>
+              <button type="button" className="icon-btn state hidden md:inline-flex" aria-label={t('Svuota piano')} title={t('Svuota piano')} onClick={() => { setClearFuture(false); setClearOpen(true) }}><DeleteSweep /></button>
+              <button type="button" className="icon-btn state md:hidden" aria-label={t('Azioni piano')} title={t('Azioni piano')} onClick={() => setActionsOpen(true)}><MoreVert /></button>
             </>
           )}
           <HeaderActions />
@@ -104,6 +106,25 @@ export function WeekView() {
 
       {copyFrom !== null && <CopyDaySheet open onClose={() => setCopyFrom(null)} memberId={member.id} from={copyFrom} />}
 
+      <Sheet open={actionsOpen} onClose={() => setActionsOpen(false)} title={t('Azioni piano')}>
+        <div className="space-y-2">
+          <button type="button" className="box state flex w-full items-center gap-3 text-left" onClick={() => { setActionsOpen(false); setJsonOpen(true) }}>
+            <DataObject size={22} className="shrink-0 text-primary" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-title-small">{t('Piano in JSON')}</span>
+              <span className="block text-body-small text-on-surface-variant">{t('Importa ed esporta il piano settimanale')}</span>
+            </span>
+          </button>
+          <button type="button" className="box state flex w-full items-center gap-3 text-left" onClick={() => { setActionsOpen(false); setClearFuture(false); setClearOpen(true) }}>
+            <DeleteSweep size={22} className="shrink-0 text-error" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-title-small text-error">{t('Svuota piano')}</span>
+              <span className="block text-body-small text-on-surface-variant">{t('Rimuovi gli alimenti dalla settimana')}</span>
+            </span>
+          </button>
+        </div>
+      </Sheet>
+
       <Sheet open={jsonOpen} onClose={() => setJsonOpen(false)} title={t('Piano in JSON')}>
         <PlanJsonCard bare />
       </Sheet>
@@ -115,12 +136,13 @@ export function WeekView() {
             ? t('Verranno rimossi tutti gli alimenti dai pasti del piano ricorrente di {name}.', { name: member.name })
             : t('Verranno rimossi tutti gli alimenti dai pasti di questa settimana per {name}.', { name: member.name })}
         </p>
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <span>
-            <span className="block font-medium">{t('Svuota anche tutte le settimane successive')}</span>
-            <span className="block text-body-small text-on-surface-variant">{t('Pulisce eventuali piani già impostati per le settimane future.')}</span>
-          </span>
-          <Toggle checked={clearFuture} onChange={setClearFuture} label={t('Svuota anche tutte le settimane successive')} />
+        <div className="mt-3">
+          <CheckRow checked={clearFuture} onChange={setClearFuture} label={
+            <>
+              <span className="block font-medium">{t('Svuota anche tutte le settimane successive')}</span>
+              <span className="block text-body-small text-on-surface-variant">{t('Pulisce eventuali piani già impostati per le settimane future.')}</span>
+            </>
+          } />
         </div>
       </Sheet>
     </>

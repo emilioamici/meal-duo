@@ -110,7 +110,9 @@ export function SupplementsToday({ memberId, date }: { memberId: string; date: s
           return (
             <li key={`${d.supplement.id}|${d.slot}`} className="flex items-center gap-1 pr-3">
               <button className={`state flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left ${d.taken ? 'opacity-70' : ''}`} onClick={() => setEdit(d.supplement)} aria-label={t('Dettagli di {name}', { name: d.supplement.name })}>
-                <SupplementIconView icon={d.supplement.icon} size={20} className="text-primary" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+                  <SupplementIconView icon={d.supplement.icon} size={20} />
+                </span>
                 <span className="w-12 shrink-0 text-body-medium tabular-nums text-on-surface-variant">{d.time ?? '—'}</span>
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-body-large ${d.taken ? 'line-through' : ''}`}>{d.supplement.name}</span>
@@ -161,15 +163,21 @@ export function SupplementsSection() {
           return (
             <li key={s.id}>
               <button className={`box state w-full text-left ${s.paused ? 'opacity-70' : ''}`} onClick={() => setSheet({ s })}>
-                <span className="flex items-center gap-2">
-                  <SupplementIconView icon={s.icon} size={20} className="text-primary" />
-                  <span className="min-w-0 flex-1 truncate font-medium">{s.name}{s.dose ? <span className="font-normal text-on-surface-variant"> · {s.dose}</span> : null}</span>
-                  {s.paused && <span className="text-body-small text-on-surface-variant">{t('In pausa')}</span>}
-                </span>
-                <span className="mt-1 block text-body-small text-on-surface-variant">{timesLabel(s)} · {daysLabel(s)}{s.remind && !s.paused ? ` · ${t('promemoria attivo')}` : ''}</span>
-                <span className="mt-0.5 block text-body-small text-on-surface-variant">
-                  {last ? t('Ultima volta: {when}', { when: whenLabel(last.takenAt) }) : t('Mai preso finora')}
-                  {left !== null && <span className={isLow(db, s) ? 'font-medium text-error' : ''}> · {tp(left, '{n} dose rimasta', '{n} dosi rimaste', { n: left })}</span>}
+                <span className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+                    <SupplementIconView icon={s.icon} size={20} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate font-medium">{s.name}{s.dose ? <span className="font-normal text-on-surface-variant"> · {s.dose}</span> : null}</span>
+                      {s.paused && <span className="text-body-small text-on-surface-variant">{t('In pausa')}</span>}
+                    </span>
+                    <span className="mt-0.5 block text-body-small text-on-surface-variant">{timesLabel(s)} · {daysLabel(s)}{s.remind && !s.paused ? ` · ${t('promemoria attivo')}` : ''}</span>
+                    <span className="mt-0.5 block text-body-small text-on-surface-variant">
+                      {last ? t('Ultima volta: {when}', { when: whenLabel(last.takenAt) }) : t('Mai preso finora')}
+                      {left !== null && <span className={isLow(db, s) ? 'font-medium text-error' : ''}> · {tp(left, '{n} dose rimasta', '{n} dosi rimaste', { n: left })}</span>}
+                    </span>
+                  </span>
                 </span>
               </button>
             </li>
