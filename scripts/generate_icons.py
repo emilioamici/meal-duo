@@ -48,11 +48,11 @@ def placeholder(size: int = 1024) -> Image.Image:
 def fill_corners(im: Image.Image) -> tuple[Image.Image, tuple[int, int, int]]:
     """Le icone con angoli arrotondati hanno spesso gli angoli bianchi (JPEG): li riempie con il colore di sfondo
     campionato al centro del bordo alto, così l'icona è a pieno riquadro (iOS/Android applicano la loro maschera)."""
-    from PIL import ImageDraw
     im = im.convert("RGB")
     fill = im.getpixel((im.width // 2, int(im.height * 0.04)))
     for corner in [(0, 0), (im.width - 1, 0), (0, im.height - 1), (im.width - 1, im.height - 1)]:
-        ImageDraw.floodfill(im, corner, fill, thresh=40)
+        if min(im.getpixel(corner)) > 235:
+            ImageDraw.floodfill(im, corner, fill, thresh=40)
     return im, fill
 
 
@@ -74,11 +74,23 @@ def main() -> None:
     resize = lambda n: src.resize((n, n), Image.LANCZOS)
     resize(192).save(PUB / "icons" / "pwa-192.png")
     resize(512).save(PUB / "icons" / "pwa-512.png")
-    # maskable: contenuto nel 80% centrale (safe zone), bordo pieno del colore di sfondo
+    # maskable: contenuto nel safe zone centrale estendendo i bordi senza cuciture
+    inner = src.resize((448, 448), Image.LANCZOS)
     canvas = Image.new("RGB", (512, 512), BG)
-    m = int(src.width * 0.06)  # scarta il bordo arrotondato, altrimenti se ne intravede il contorno
-    inner = src.crop((m, m, src.width - m, src.height - m)).resize((440, 440), Image.LANCZOS)
-    canvas.paste(inner, (36, 36))
+    canvas.paste(inner, (32, 32))
+    px = canvas.load()
+    for y in range(32, 480):
+        l_col, r_col = px[32, y], px[479, y]
+        for x in range(32):
+            px[x, y] = l_col
+        for x in range(480, 512):
+            px[x, y] = r_col
+    for y in range(32):
+        for x in range(512):
+            px[x, y] = px[x, 32]
+    for y in range(480, 512):
+        for x in range(512):
+            px[x, y] = px[x, 479]
     canvas.save(PUB / "icons" / "pwa-maskable-512.png")
     resize(180).save(PUB / "apple-touch-icon.png")
     resize(64).save(PUB / "favicon.png")

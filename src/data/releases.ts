@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.1',
+    date: '2026-12-26',
+    title: { it: 'Nuova icona dell’app', en: 'New app icon' },
+    items: [
+      { it: 'Rinnovata l’icona dell’app con i due gattini chef su sfondo caldo salvia e pesca, subito riconoscibile rispetto a Money Duo', en: 'Refreshed the app icon with the two chef cats on a warm sage and peach background, clearly distinct from Money Duo' },
+    ],
+  },
+  {
     version: '3.0.0',
     date: '2026-12-26',
     title: { it: 'Piano e Storico separati, integratori in alto e impostazioni compatte', en: 'Separate Plan and History tabs, supplements at the top and compact settings' },
