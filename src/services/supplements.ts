@@ -88,7 +88,7 @@ export function adherence(db: AppDatabase, s: Supplement, days = 30, today = tod
 
 const touch = (db: AppDatabase, at: string): AppDatabase => ({ ...db, lastUpdated: at })
 
-export type SupplementInput = Pick<Supplement, 'name' | 'times' | 'days' | 'remind'> & Partial<Pick<Supplement, 'dose' | 'paused' | 'lowAt' | 'notes'>> & {
+export type SupplementInput = Pick<Supplement, 'name' | 'times' | 'days' | 'remind'> & Partial<Pick<Supplement, 'icon' | 'dose' | 'paused' | 'lowAt' | 'notes'>> & {
   /** dosi che ci sono adesso (null = non tracciare le scorte, undefined = lascia com'è) */
   stockNow?: number | null
 }
@@ -103,6 +103,7 @@ export function saveSupplement(db: AppDatabase, memberId: string, input: Supplem
     id: prev?.id ?? uid('supp'),
     memberId: prev?.memberId ?? memberId,
     name: input.name.trim() || prev?.name || 'Integratore',
+    icon: input.icon && input.icon !== 'pill' ? input.icon : undefined,
     dose: input.dose?.trim() || undefined,
     times,
     days: days.length === 7 ? [] : days,

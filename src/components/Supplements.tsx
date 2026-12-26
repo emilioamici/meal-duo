@@ -13,10 +13,55 @@ import {
   DEFAULT_LOW_AT, addExtraDose, adherence, deleteSupplement, dosesOn, intakesOf, isLow, lastIntake, saveSupplement, setDoseTaken, stockLeft, supplementsOf, undoIntake,
   type Dose,
 } from '../services/supplements'
-import type { Supplement } from '../types'
+import type { Supplement, SupplementIcon } from '../types'
 import { DAY_INDEXES } from '../types'
 import { parseIso, todayIso } from '../lib/weeks'
 import { dayShort, locale, t, tp } from '../i18n'
+
+const SUPPLEMENT_ICONS: { id: SupplementIcon; label: string }[] = [
+  { id: 'pill', label: 'Capsula' },
+  { id: 'tablet', label: 'Compressa' },
+  { id: 'powder', label: 'Misurino' },
+  { id: 'drop', label: 'Gocce' },
+  { id: 'liquid', label: 'Liquido' },
+]
+
+export function SupplementIconView({ icon = 'pill', size = 20, className = '' }: { icon?: SupplementIcon; size?: number; className?: string }) {
+  if (icon === 'tablet') {
+    return (
+      <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden className={`shrink-0 ${className}`}>
+        <circle cx="12" cy="12" r="8.5" />
+        <line x1="6.5" y1="15.5" x2="17.5" y2="8.5" />
+      </svg>
+    )
+  }
+  if (icon === 'powder') {
+    // misurino (scoop) con cumulo di polvere
+    return (
+      <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 ${className}`}>
+        <path d="M4.5 11.5h9a1 1 0 0 1 1 1v2.5a4.5 4.5 0 0 1-9 0V12.5a1 1 0 0 1 1-1Z" />
+        <path d="M14.5 12.5h5.5a1 1 0 0 1 0 2h-5.5" />
+        <path d="M5.5 11.5c1-2.6 2.5-3.8 4-3.8s3 1.2 4 3.8" />
+      </svg>
+    )
+  }
+  if (icon === 'drop') {
+    return (
+      <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 ${className}`}>
+        <path d="M12 3.5c3.8 4.9 6 8.1 6 11a6 6 0 1 1-12 0c0-2.9 2.2-6.1 6-11Z" />
+      </svg>
+    )
+  }
+  if (icon === 'liquid') {
+    return (
+      <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 ${className}`}>
+        <path d="M9.5 3.5h5M10.5 3.5v3l-3 3.5a2 2 0 0 0-.5 1.3V19a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-7.7a2 2 0 0 0-.5-1.3l-3-3.5v-3" />
+        <path d="M7.5 14h9" />
+      </svg>
+    )
+  }
+  return <Pill size={size} className={className} />
+}
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 const whenLabel = (iso: string) => {
@@ -65,6 +110,7 @@ export function SupplementsToday({ memberId, date }: { memberId: string; date: s
           return (
             <li key={`${d.supplement.id}|${d.slot}`} className="flex items-center gap-1 pr-3">
               <button className={`state flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left ${d.taken ? 'opacity-70' : ''}`} onClick={() => setEdit(d.supplement)} aria-label={t('Dettagli di {name}', { name: d.supplement.name })}>
+                <SupplementIconView icon={d.supplement.icon} size={20} className="text-primary" />
                 <span className="w-12 shrink-0 text-body-medium tabular-nums text-on-surface-variant">{d.time ?? '—'}</span>
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-body-large ${d.taken ? 'line-through' : ''}`}>{d.supplement.name}</span>
@@ -116,7 +162,7 @@ export function SupplementsSection() {
             <li key={s.id}>
               <button className={`box state w-full text-left ${s.paused ? 'opacity-70' : ''}`} onClick={() => setSheet({ s })}>
                 <span className="flex items-center gap-2">
-                  <Pill size={20} className="shrink-0 text-primary" />
+                  <SupplementIconView icon={s.icon} size={20} className="text-primary" />
                   <span className="min-w-0 flex-1 truncate font-medium">{s.name}{s.dose ? <span className="font-normal text-on-surface-variant"> · {s.dose}</span> : null}</span>
                   {s.paused && <span className="text-body-small text-on-surface-variant">{t('In pausa')}</span>}
                 </span>
@@ -143,7 +189,7 @@ export function SupplementsSection() {
 
 /* =============== Foglio: crea, modifica, storico =============== */
 
-interface Form { name: string; dose: string; times: string[]; days: number[]; remind: boolean; paused: boolean; stock: string; lowAt: string; notes: string }
+interface Form { name: string; icon: SupplementIcon; dose: string; times: string[]; days: number[]; remind: boolean; paused: boolean; stock: string; lowAt: string; notes: string }
 
 export function SupplementSheet({ open, onClose, memberId, supplement }: { open: boolean; onClose: () => void; memberId: string; supplement?: Supplement }) {
   const { db, commit, me, sync } = useStore()
@@ -155,7 +201,7 @@ export function SupplementSheet({ open, onClose, memberId, supplement }: { open:
     if (!open) return
     setMsg(null)
     setF(s ? {
-      name: s.name, dose: s.dose ?? '', times: [...s.times], days: [...s.days], remind: s.remind, paused: !!s.paused,
+      name: s.name, icon: s.icon ?? 'pill', dose: s.dose ?? '', times: [...s.times], days: [...s.days], remind: s.remind, paused: !!s.paused,
       stock: stockLeft(db, s)?.toString() ?? '', lowAt: s.lowAt?.toString() ?? '', notes: s.notes ?? '',
     } : blank())
   }, [open, s?.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -170,7 +216,7 @@ export function SupplementSheet({ open, onClose, memberId, supplement }: { open:
     if (!valid) return
     const lowAt = Number(f.lowAt)
     commit((d) => saveSupplement(d, memberId, {
-      name: f.name, dose: f.dose, times: f.times, days: f.days.length === 7 ? [] : f.days, remind: f.remind, paused: f.paused,
+      name: f.name, icon: f.icon, dose: f.dose, times: f.times, days: f.days.length === 7 ? [] : f.days, remind: f.remind, paused: f.paused,
       lowAt: Number.isFinite(lowAt) && lowAt > 0 ? lowAt : undefined, notes: f.notes, stockNow: stockNum,
     }, s?.id).db)
     showToast(s ? t('Integratore aggiornato') : t('Integratore aggiunto'))
@@ -230,6 +276,12 @@ export function SupplementSheet({ open, onClose, memberId, supplement }: { open:
           {['Vitamina D', 'Omega 3', 'Magnesio', 'Proteine', 'Creatina', 'Ferro'].map((n) => <Chip key={n} onClick={() => set({ name: t(n) })}>{t(n)}</Chip>)}
         </div>
       )}
+      <label className="label">{t('Icona')}</label>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {SUPPLEMENT_ICONS.map(({ id, label }) => (
+          <Chip key={id} selected={f.icon === id} leading={<SupplementIconView icon={id} size={18} />} onClick={() => set({ icon: id })}>{t(label)}</Chip>
+        ))}
+      </div>
       <TextField label={t('Dose')} className="mt-4" value={f.dose} placeholder={t('es. 1 compressa, 5 g')} onChange={(e) => set({ dose: e.target.value })} />
 
       <label className="label">{t('Orari')}</label>
@@ -298,4 +350,4 @@ export function SupplementSheet({ open, onClose, memberId, supplement }: { open:
   )
 }
 
-const blank = (): Form => ({ name: '', dose: '', times: ['08:00'], days: [], remind: true, paused: false, stock: '', lowAt: '', notes: '' })
+const blank = (): Form => ({ name: '', icon: 'pill', dose: '', times: ['08:00'], days: [], remind: true, paused: false, stock: '', lowAt: '', notes: '' })

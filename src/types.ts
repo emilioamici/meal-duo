@@ -165,10 +165,14 @@ export interface PlanSettings extends Versioned {
  * Le scorte non si salvano come numero che cala: `stock` è la quantità contata in `stockAt`, le dosi rimaste si calcolano togliendo
  * le assunzioni registrate dopo (come la dispensa), così due dispositivi non si sovrascrivono.
  */
+export type SupplementIcon = 'pill' | 'tablet' | 'powder' | 'drop' | 'liquid'
+
 export interface Supplement extends Versioned {
   id: string
   memberId: string
   name: string
+  /** icona scelta dall'utente (capsula, compressa, misurino/polvere, gocce, liquido) */
+  icon?: SupplementIcon
   /** testo libero: «1 compressa», «5 g», «2 capsule» */
   dose?: string
   /** orari HH:MM (ordinati); vuoto = una volta al giorno, senza orario */

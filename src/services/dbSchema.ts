@@ -54,6 +54,7 @@ function parsePantry(raw: unknown): PantryState {
 }
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
+const SUPP_ICONS = new Set(['pill', 'tablet', 'powder', 'drop', 'liquid'])
 
 function parseSupplements(raw: unknown): { supplements: Record<string, Supplement>; supplementLogs: Record<string, SupplementLog> } {
   const r = isObj(raw) ? raw : {}
@@ -64,8 +65,10 @@ function parseSupplements(raw: unknown): { supplements: Record<string, Supplemen
     const times = Array.isArray(o.times) ? [...new Set(o.times.filter((x): x is string => typeof x === 'string' && HHMM.test(x)))].sort() : []
     const days = Array.isArray(o.days) ? [...new Set(o.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : []
     const stock = typeof o.stock === 'number' && Number.isFinite(o.stock) && o.stock >= 0 ? o.stock : undefined
+    const icon = typeof o.icon === 'string' && SUPP_ICONS.has(o.icon) ? (o.icon as Supplement['icon']) : undefined
     supplements[id] = {
       id, memberId: o.memberId, name: str(o.name, 'Integratore') || 'Integratore',
+      ...(icon ? { icon } : {}),
       dose: typeof o.dose === 'string' && o.dose ? o.dose : undefined,
       times, days: days.length === 7 ? [] : days, remind: o.remind === true, paused: o.paused === true ? true : undefined,
       stock, stockAt: stock !== undefined ? iso(o.stockAt) : undefined, lowAt: num(o.lowAt),

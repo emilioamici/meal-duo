@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { fixtureDb, put } from '../test-helpers'
 import {
-  addMealFromTemplate, applyMealTemplate, copyDay, copyMeal, deleteMealTemplate, liveMealTemplates,
-  saveMealTemplate, setMealDone,
+  addMealFromTemplate, applyMealTemplate, clearWeekPlan, copyDay, copyIntoWeek, copyMeal, deleteMealTemplate, liveMealTemplates,
+  saveMealTemplate, setMealDone, setPlanMode,
 } from './dbOps'
-import { buildSharedDayMeals } from './planning'
+import { buildSharedDayMeals, dayPlan } from './planning'
 import { parseDb } from './dbSchema'
 import { mergeDatabases, sameState } from './merge'
-import { currentWeekStart } from '../lib/weeks'
+import { currentWeekStart, shiftWeek } from '../lib/weeks'
 
 describe('pasti salvati (mealTemplates)', () => {
   it('salva, applica con scala e crea un nuovo pasto dal modello, e sopravvive a parseDb + merge', () => {
@@ -71,5 +71,30 @@ describe('buildSharedDayMeals (Cuciniamo insieme)', () => {
       { name: 'Riso basmati', total: 180, unit: 'g', per: [{ memberId: 'a', quantity: 100 }, { memberId: 'b', quantity: 80 }] },
       { name: 'Uova', total: 2, unit: 'pz', per: [{ memberId: 'b', quantity: 2 }] },
     ])
+  })
+})
+
+describe('clearWeekPlan', () => {
+  it('svuota la settimana corrente e, con includeFuture, anche tutte le successive', () => {
+    const w1 = currentWeekStart()
+    const w2 = shiftWeek(w1, 1)
+    const w0 = shiftWeek(w1, -1)
+    let db = put(fixtureDb(), 'a', 0, 'riso', 100, 'g', 2)
+    db = setPlanMode(db, 'a', 'weekly')
+    db = copyIntoWeek(db, 'a', 'template', w0)
+    db = copyIntoWeek(db, 'a', 'template', w1)
+    db = copyIntoWeek(db, 'a', 'template', w2)
+
+    // svuota solo w1
+    const onlyW1 = clearWeekPlan(db, 'a', w1, false)
+    expect(dayPlan(onlyW1, 'a', w1, 0)?.meals[2].items).toEqual([])
+    expect(dayPlan(onlyW1, 'a', w2, 0)?.meals[2].items).toHaveLength(1)
+    expect(dayPlan(onlyW1, 'a', w0, 0)?.meals[2].items).toHaveLength(1)
+
+    // svuota w1 e tutte le successive (w2), lasciando intatta w0
+    const withFuture = clearWeekPlan(db, 'a', w1, true)
+    expect(dayPlan(withFuture, 'a', w1, 0)?.meals[2].items).toEqual([])
+    expect(dayPlan(withFuture, 'a', w2, 0)?.meals[2].items).toEqual([])
+    expect(dayPlan(withFuture, 'a', w0, 0)?.meals[2].items).toHaveLength(1)
   })
 })
