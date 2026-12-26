@@ -10,9 +10,9 @@ describe('versioni e novità', () => {
     expect(RELEASES[0].version).toBe(pkg.version)
     expect(APP_VERSION).toBe(pkg.version)
   })
-  it('le versioni sono 2.0.N (la 3.x solo quando lo deciderà il proprietario), in ordine decrescente e senza doppioni', () => {
+  it('le versioni sono 3.0.N (la 4.x solo quando lo deciderà il proprietario), in ordine decrescente e senza doppioni', () => {
     for (const r of RELEASES) expect(r.version).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(pkg.version).toMatch(/^2\.0\.\d+$/) // da cambiare a mano, e solo quando lo decide il proprietario
+    expect(pkg.version).toMatch(/^3\.0\.\d+$/) // da cambiare a mano, e solo quando lo decide il proprietario
     for (let i = 1; i < RELEASES.length; i++) expect(compareVersions(RELEASES[i - 1].version, RELEASES[i].version)).toBeGreaterThan(0)
   })
   it('ogni voce ha data, titolo e almeno una novità, in italiano e in inglese', () => {

@@ -16,6 +16,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.0',
+    date: '2026-12-26',
+    title: { it: 'Piano e Storico separati, integratori in alto e impostazioni compatte', en: 'Separate Plan and History tabs, supplements at the top and compact settings' },
+    items: [
+      { it: 'Piano e Storico sono ora due schede separate nella barra di navigazione, e nello Storico compaiono anche gli integratori presi', en: 'Plan and History are now two separate tabs in the navigation bar, and History includes taken supplements too' },
+      { it: 'In Oggi gli integratori compaiono sempre in alto, anche prima di impostare il piano della settimana', en: 'In Today, supplements always appear at the top, even before setting up the week plan' },
+      { it: 'In Piano «Impostazioni del piano» si apre dal pulsante sotto ai membri; in Storico il report Excel si apre dalla barra in alto e permette di esportare pasti, integratori o entrambi', en: 'In Plan, “Plan settings” opens from the button below members; in History, the Excel report opens from the top bar and lets you export meals, supplements or both' },
+      { it: 'Mascotte riallineate allo stile di Money Duo', en: 'Mascots realigned with Money Duo\'s style' },
+    ],
+  },
+  {
     version: '2.0.6',
     date: '2026-12-26',
     title: { it: 'Azioni piano in alto, icone integratori e rifiniture Material 3', en: 'Top-bar plan actions, supplement icons and Material 3 polish' },

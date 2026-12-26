@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronRight, ContentCopy, DataObject, DeleteSweep, MoreVert, TableView } from '../components/icons'
-import { CheckRow, PageHeader, Segmented, Sheet } from '../components/ui'
+import { ChevronRight, ContentCopy, DataObject, DeleteSweep, MoreVert, Tune } from '../components/icons'
+import { CheckRow, PageHeader, Sheet } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
 import { MemberPills } from '../components/MemberPills'
 import { CopyDaySheet } from '../components/Sheets'
 import { PlanJsonCard } from '../components/PlanJsonCard'
-import { HistoryPanel, ReportCard } from '../components/History'
 import { RecurrenceCard, WeekNav, WeekSetup, EndedNotice } from '../components/PlanWeek'
 import { afterEnd, dayPlan, planSettings, weekState } from '../services/planning'
 import { clearWeekPlan } from '../services/dbOps'
@@ -27,12 +26,12 @@ export function WeekView() {
   const member = useActiveMember()
   const state = weekState(db, member.id, weekStart)
   const today = weekStart === currentWeekStart() ? todayIndex() : -1
-  const [view, setView] = useState<'plan' | 'history'>('plan')
   const [copyFrom, setCopyFrom] = useState<DayIndex | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
   const [jsonOpen, setJsonOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
   const [clearFuture, setClearFuture] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const recurring = planSettings(db, member.id).mode === 'recurring'
 
   const doClear = () => {
@@ -44,31 +43,25 @@ export function WeekView() {
 
   return (
     <>
-      <PageHeader title={t('Settimana')} right={
+      <PageHeader title={t('Piano')} right={
         <>
-          {view === 'plan' && (
-            <>
-              <button type="button" className="icon-btn state hidden md:inline-flex" aria-label={t('Piano in JSON')} title={t('Piano in JSON')} onClick={() => setJsonOpen(true)}><DataObject /></button>
-              <button type="button" className="icon-btn state hidden md:inline-flex" aria-label={t('Svuota piano')} title={t('Svuota piano')} onClick={() => { setClearFuture(false); setClearOpen(true) }}><DeleteSweep /></button>
-              <button type="button" className="icon-btn state md:hidden" aria-label={t('Azioni piano')} title={t('Azioni piano')} onClick={() => setActionsOpen(true)}><MoreVert /></button>
-            </>
-          )}
+          <button type="button" className="icon-btn state hidden md:inline-flex" aria-label={t('Piano in JSON')} title={t('Piano in JSON')} onClick={() => setJsonOpen(true)}><DataObject /></button>
+          <button type="button" className="icon-btn state hidden md:inline-flex" aria-label={t('Svuota piano')} title={t('Svuota piano')} onClick={() => { setClearFuture(false); setClearOpen(true) }}><DeleteSweep /></button>
+          <button type="button" className="icon-btn state md:hidden" aria-label={t('Azioni piano')} title={t('Azioni piano')} onClick={() => setActionsOpen(true)}><MoreVert /></button>
           <HeaderActions />
         </>
       } />
       <WeekNav />
       <MemberPills members={members} value={member.id} onChange={setMemberId} />
-      <div className="mt-3"><Segmented value={view} onChange={setView} options={[{ id: 'plan', label: t('Piano') }, { id: 'history', label: t('Storico') }]} /></div>
 
-      {view === 'history' ? (
-        <>
-          <ReportCard memberId={member.id} />
-          <HistoryPanel memberId={member.id} weekStart={weekStart} />
-        </>
-      ) : (
-      <>
-      <button className="btn btn-outlined state mt-3 w-full md:w-auto" data-testid="open-report" onClick={() => setView('history')}><TableView size={20} />{t('Cosa ho mangiato · report Excel')}</button>
-      <RecurrenceCard memberId={member.id} memberName={member.name} />
+      <button type="button" className="btn btn-outlined state mt-3 w-full justify-between px-4 md:w-auto" data-testid="plan-settings-btn" onClick={() => setSettingsOpen(true)}>
+        <span className="flex items-center gap-2"><Tune size={20} className="text-primary" /><span>{t('Impostazioni del piano')}</span></span>
+        <span className="flex items-center gap-1 text-body-small text-on-surface-variant">
+          {recurring ? t('Ogni settimana') : t('Una alla volta')}
+          <ChevronRight size={18} />
+        </span>
+      </button>
+
       {state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
       {state === 'ended' && <EndedNotice memberId={member.id} />}
 
@@ -101,10 +94,12 @@ export function WeekView() {
           </div>
         </MascotPeek>
       </div>}
-      </>
-      )}
 
       {copyFrom !== null && <CopyDaySheet open onClose={() => setCopyFrom(null)} memberId={member.id} from={copyFrom} />}
+
+      <Sheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title={t('Impostazioni del piano')}>
+        <RecurrenceCard bare memberId={member.id} memberName={member.name} />
+      </Sheet>
 
       <Sheet open={actionsOpen} onClose={() => setActionsOpen(false)} title={t('Azioni piano')}>
         <div className="space-y-2">

@@ -88,3 +88,83 @@ export function foodTotals(meals: EatenMeal[]): FoodTotal[] {
   }
   return [...acc.values()].map((x) => ({ ...x, quantity: round2(x.quantity) })).sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name, 'it'))
 }
+
+export interface EatenSupplement {
+  date: string
+  day: DayIndex
+  memberId: string
+  memberName: string
+  supplementId: string
+  name: string
+  dose?: string
+  time: string | null
+  taken: boolean
+  takenAt?: string
+  extra: boolean
+}
+
+/** Storico degli integratori presi in un periodo (e, con `includeUnticked`, anche le dosi previste ma non prese). */
+export function supplementHistoryBetween(db: AppDatabase, o: HistoryOptions): EatenSupplement[] {
+  const members = db.members.filter((m) => !m.deleted && (!o.memberIds || o.memberIds.includes(m.id)))
+  const order = new Map(members.map((m, i) => [m.id, i]))
+  const memberName = (id: string) => db.members.find((m) => m.id === id)?.name ?? '?'
+  const out: EatenSupplement[] = []
+  const seen = new Set<string>()
+
+  for (const log of Object.values(db.supplementLogs ?? {})) {
+    if (!log.taken || log.deleted || log.date < o.from || log.date > o.to || !order.has(log.memberId)) continue
+    const supp = db.supplements?.[log.supplementId]
+    const idx = /^\d+$/.test(log.slot) ? Number(log.slot) : -1
+    const time = idx >= 0 && supp?.times[idx] ? supp.times[idx] : null
+    out.push({
+      date: log.date,
+      day: dayIndexOf(log.date),
+      memberId: log.memberId,
+      memberName: memberName(log.memberId),
+      supplementId: log.supplementId,
+      name: supp?.name ?? '?',
+      dose: supp?.dose,
+      time,
+      taken: true,
+      takenAt: log.takenAt,
+      extra: log.slot.startsWith('x'),
+    })
+    seen.add(`${log.supplementId}|${log.date}|${log.slot}`)
+  }
+
+  if (o.includeUnticked) {
+    const last = o.to < todayIso() ? o.to : todayIso()
+    for (const date of eachDay(o.from, last)) {
+      const day = dayIndexOf(date)
+      for (const m of members) {
+        for (const s of Object.values(db.supplements ?? {})) {
+          if (s.deleted || s.paused || s.memberId !== m.id || date < s.since) continue
+          if (s.days.length > 0 && !s.days.includes(day)) continue
+          const slots = s.times.length ? s.times.map((time, i) => ({ slot: String(i), time })) : [{ slot: '0', time: null }]
+          for (const { slot, time } of slots) {
+            if (seen.has(`${s.id}|${date}|${slot}`)) continue
+            out.push({
+              date,
+              day,
+              memberId: m.id,
+              memberName: m.name,
+              supplementId: s.id,
+              name: s.name,
+              dose: s.dose,
+              time,
+              taken: false,
+              extra: false,
+            })
+          }
+        }
+      }
+    }
+  }
+
+  return out.sort((a, b) =>
+    a.date.localeCompare(b.date)
+    || (order.get(a.memberId) ?? 0) - (order.get(b.memberId) ?? 0)
+    || (a.time ?? '99:99').localeCompare(b.time ?? '99:99')
+    || a.name.localeCompare(b.name, 'it'),
+  )
+}

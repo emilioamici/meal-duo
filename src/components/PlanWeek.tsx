@@ -45,13 +45,13 @@ export function WeekNav() {
 }
 
 /** Come vale il piano: ogni settimana (con una data di fine facoltativa) oppure una settimana alla volta. */
-export function RecurrenceCard({ memberId, memberName }: { memberId: string; memberName: string }) {
+export function RecurrenceCard({ memberId, memberName, bare = false }: { memberId: string; memberName: string; bare?: boolean }) {
   const { db, commit } = useStore()
   const { showToast } = useUi()
   const s = planSettings(db, memberId)
   const [ending, setEnding] = useState(!!s.endDate)
-  return (
-    <div className="card card-filled mt-3 space-y-3 p-4" data-testid="recurrence-card">
+  const body = (
+    <div className="space-y-3" data-testid="recurrence-card">
       <div>
         <p className="text-title-medium">{t('Come vale il piano di {name}', { name: memberName })}</p>
         <p className="mt-0.5 text-body-medium text-on-surface-variant">{s.mode === 'recurring'
@@ -75,6 +75,8 @@ export function RecurrenceCard({ memberId, memberName }: { memberId: string; mem
       )}
     </div>
   )
+  if (bare) return body
+  return <div className="card card-filled mt-3 p-4">{body}</div>
 }
 
 /** Settimana senza piano (modalità «una settimana alla volta»): si parte dal piano ricorrente, da una settimana passata o da zero. */
