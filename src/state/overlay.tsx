@@ -6,6 +6,6 @@ import { createContext, useContext } from 'react'
  * Sono nello stato di Shell (ref callback) così i consumatori si ri-renderizzano appena il nodo esiste.
  * Fogli e dialog non li usano: vanno in un portal su document.body, come in MoneyDuo.
  */
-export interface OverlayHosts { overlay: HTMLElement | null; appbar: HTMLElement | null; side: HTMLElement | null }
-export const OverlayCtx = createContext<OverlayHosts>({ overlay: null, appbar: null, side: null })
+export interface OverlayHosts { overlay: HTMLElement | null; appbar: HTMLElement | null; side: HTMLElement | null; navHidden?: boolean }
+export const OverlayCtx = createContext<OverlayHosts>({ overlay: null, appbar: null, side: null, navHidden: false })
 export const useOverlay = (): OverlayHosts => useContext(OverlayCtx)

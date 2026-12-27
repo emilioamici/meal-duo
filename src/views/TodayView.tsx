@@ -12,9 +12,10 @@ import { ItemSheet, MealSheet } from '../components/Sheets'
 import { SPATIAL, SPATIAL_FAST } from '../lib/motion'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
+import { useOverlay } from '../state/overlay'
 import { useActiveMember } from '../state/hooks'
 import { DAY_INDEXES, type MealItem } from '../types'
-import { foodById, removeItem, setMealDone } from '../services/dbOps'
+import { foodById, removeItem, setMealDone, startEmptyWeek } from '../services/dbOps'
 import { mealKey } from '../services/pantry'
 import { afterEnd, buildSharedDayMeals, dayPlan, weekState } from '../services/planning'
 import { EndedNotice, WeekTitle, WeekSetup } from '../components/PlanWeek'
@@ -31,6 +32,7 @@ const EMPTY_DAY: Mascot[] = ['zenitsu-pizza', 'mochi-chef', 'zenitsu-fish', 'moc
 export function TodayView() {
   const { db, members, commit } = useStore()
   const { day, setDay, setMemberId, showToast, celebrate, weekStart, addFood, setAddFood } = useUi()
+  const { navHidden } = useOverlay()
   const member = useActiveMember()
   const plan = dayPlan(db, member.id, weekStart, day)
   const state = weekState(db, member.id, weekStart) === 'ok' && afterEnd(db, member.id, weekStart, day) ? 'ended' : weekState(db, member.id, weekStart)
@@ -54,8 +56,9 @@ export function TodayView() {
   useEffect(() => {
     if (!addFood) return
     setAddFood(false)
-    if (state === 'ok') setItemSheet({ mealId: firstMeal })
-  }, [addFood, setAddFood, state, firstMeal])
+    if (state === 'no-week-plan') commit((d) => startEmptyWeek(d, member.id, weekStart))
+    if (state !== 'ended') setItemSheet({ mealId: firstMeal })
+  }, [addFood, setAddFood, state, firstMeal, commit, member.id, weekStart])
 
   const isDone = (mealId: string) => !!db.pantry.meals[mealKey(member.id, dateIso, mealId)]?.done
   const doneCount = meals.filter((m) => isDone(m.id)).length
@@ -212,14 +215,18 @@ export function TodayView() {
       {createPortal(
         <AnimatePresence>
           {addMenu && (
-            <motion.div className="fixed inset-0 z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+            <motion.div data-nav-hidden={navHidden || undefined} className="fixed inset-0 z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
               <div className="absolute inset-0 bg-scrim/35" onClick={() => setAddMenu(false)} />
               <div role="menu" aria-label={t('Cosa vuoi aggiungere?')}
-                className="fixed bottom-24 right-4 flex flex-col items-end gap-2.5 md:bottom-auto md:left-6 md:right-auto md:top-20 md:items-start">
-                {state === 'ok' && (
+                className="fab-menu fixed right-4 flex flex-col items-end gap-2.5 md:left-6 md:right-auto md:top-20 md:items-start">
+                {state !== 'ended' && (
                   <motion.button type="button" role="menuitem" initial={{ opacity: 0, y: 10, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.92 }} transition={SPATIAL_FAST}
                     className="state flex min-h-[48px] items-center gap-3 rounded-full bg-primary-container px-5 py-2.5 text-label-large text-on-primary-container shadow-2"
-                    onClick={() => { setAddMenu(false); setItemSheet({ mealId: meals[0]?.id }) }}>
+                    onClick={() => {
+                      setAddMenu(false)
+                      if (state === 'no-week-plan') commit((d) => startEmptyWeek(d, member.id, weekStart))
+                      setItemSheet({ mealId: meals[0]?.id })
+                    }}>
                     <Restaurant size={20} />{t('Alimento')}
                   </motion.button>
                 )}
@@ -228,7 +235,7 @@ export function TodayView() {
                   onClick={() => { setAddMenu(false); setSuppOpen(true) }}>
                   <Pill size={20} />{t('Integratore')}
                 </motion.button>
-                {state === 'ok' && (
+                {state !== 'ended' && (
                   <motion.button type="button" role="menuitem" initial={{ opacity: 0, y: 10, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.92 }} transition={{ ...SPATIAL_FAST, delay: 0.06 }}
                     className="state flex min-h-[48px] items-center gap-3 rounded-full bg-primary-container px-5 py-2.5 text-label-large text-on-primary-container shadow-2"
                     onClick={() => { setAddMenu(false); setMealSheet({}) }}>
@@ -236,6 +243,10 @@ export function TodayView() {
                   </motion.button>
                 )}
               </div>
+              <button type="button" onClick={() => setAddMenu(false)} aria-label={t('Chiudi')}
+                className="fab fab-float state !fixed right-4 md:hidden">
+                <Close />
+              </button>
             </motion.div>
           )}
         </AnimatePresence>,
