@@ -92,14 +92,16 @@ b { font-weight: 600; }
   .sync-check path { stroke: currentColor; stroke-width: 90; }
 
   /* ---------- Telefono: scorrendo in giù la barra in basso esce, e FAB e snackbar scendono con lei ---------- */
-  .nav-bar, .fab-float, .snackbar-host { transition: transform 400ms var(--md-sys-motion-easing-emphasized), translate 400ms var(--md-sys-motion-easing-emphasized); }
+  .nav-bar, .fab-float, .fab-menu, .snackbar-host { transition: transform 400ms var(--md-sys-motion-easing-emphasized), translate 400ms var(--md-sys-motion-easing-emphasized); }
   .fab-float { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .fab-menu { bottom: calc(164px + env(safe-area-inset-bottom)); }
   .snackbar-host { bottom: calc(168px + env(safe-area-inset-bottom)); }
   [data-nav-hidden] .nav-bar:not(:has(:focus-visible)) { transform: translateY(100%); }
-  [data-nav-hidden] :is(.fab-float, .snackbar-host) { translate: 0 80px; }
+  [data-nav-hidden] :is(.fab-float, .fab-menu, .snackbar-host) { translate: 0 80px; }
   @media (min-width: 600px) {
     .fab-float, .snackbar-host { bottom: 24px; }
-    [data-nav-hidden] :is(.fab-float, .snackbar-host) { translate: none; }
+    .fab-menu { bottom: auto; }
+    [data-nav-hidden] :is(.fab-float, .fab-menu, .snackbar-host) { translate: none; }
   }
 
   /* ---------- Card: piena in tinta piatta, senza ombra (la norma), o con contorno (avvisi e scelte) ---------- */

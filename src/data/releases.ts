@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.2',
+    date: '2026-12-27',
+    title: { it: 'Menu + sempre allineato e aggiunta pasti/alimenti immediata', en: 'Aligned + menu and instant meal/food creation' },
+    items: [
+      { it: 'Sistemato il menu del tasto + su telefono: non si sovrappone più al pulsante di chiusura quando si scorre la pagina', en: 'Fixed the + button menu on mobile so it never overlaps the close button when scrolling' },
+      { it: 'Dal tasto + in Oggi ora puoi aggiungere subito un pasto o un alimento anche quando la settimana è ancora vuota', en: 'From the + button in Today, you can now add a meal or food right away even before setting up the week plan' },
+    ],
+  },
+  {
     version: '3.0.1',
     date: '2026-12-26',
     title: { it: 'Nuova icona dell’app', en: 'New app icon' },

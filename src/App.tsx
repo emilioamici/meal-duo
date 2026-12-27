@@ -35,7 +35,7 @@ function AppShell() {
   const [side, setSide] = useState<HTMLElement | null>(null)
   const [navHidden, setNavHidden] = useState(false) // telefono: scorrendo in giù la barra in basso si nasconde, risalendo torna
   const lastY = useRef(0)
-  const hosts = useMemo(() => ({ overlay, appbar, side }), [overlay, appbar, side])
+  const hosts = useMemo(() => ({ overlay, appbar, side, navHidden }), [overlay, appbar, side, navHidden])
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); lastY.current = 0; setNavHidden(false) }, [tab])
   const onScroll = (e: UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget

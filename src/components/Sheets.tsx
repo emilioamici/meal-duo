@@ -42,6 +42,9 @@ export function ItemSheet({ open, onClose, memberId, day, mealId, item }: {
     setTargetMeal(mealId ?? meals[0]?.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, item?.id, mealId])
+  useEffect(() => {
+    if (open && !targetMeal && meals[0]?.id) setTargetMeal(meals[0].id)
+  }, [open, targetMeal, meals])
 
   const qn = Number(qty.replace(',', '.'))
   const valid = name.trim().length > 0 && qty.trim() !== '' && Number.isFinite(qn) && qn > 0 && !!targetMeal
