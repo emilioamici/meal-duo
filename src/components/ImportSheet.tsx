@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, UploadFile } from './icons'
+import { ContentCopy, Download, UploadFile } from './icons'
 import { Sheet, TextArea } from './ui'
 import { MemberPills } from './MemberPills'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { planSettings } from '../services/planning'
 import { weekLabel } from '../lib/weeks'
-import { applyImport, parsePlanJson, planTemplate } from '../services/planIO'
-import { downloadJson, readFileText } from '../lib/files'
+import { aiPlanPrompt, applyImport, parsePlanJson, planTemplate } from '../services/planIO'
+import { copyText, downloadJson, readFileText } from '../lib/files'
 import { tb } from '../i18n/rich'
 import { t, tp } from '../i18n'
 
@@ -47,6 +47,7 @@ export function ImportSheet({ open, onClose, initialMemberId }: { open: boolean;
           <button className="btn btn-tonal state" onClick={() => { downloadJson('meal-duo-esempio.json', planTemplate('example')); showToast(t('Tracciato di esempio scaricato')) }}><Download size={20} />{t('Tracciato di esempio')}</button>
           <button className="btn btn-tonal state" onClick={() => { downloadJson('meal-duo-tracciato-vuoto.json', planTemplate('empty')); showToast(t('Tracciato vuoto scaricato')) }}><Download size={20} />{t('Tracciato vuoto')}</button>
         </div>
+        <button type="button" className="btn btn-tonal state mt-2 w-full" onClick={async () => showToast((await copyText(aiPlanPrompt(target?.name))) ? t('Prompt AI copiato negli appunti') : t('Copia non riuscita'))}><ContentCopy size={20} />{t('Copia prompt per AI')}</button>
       </div>
 
       <div className="mt-4" />

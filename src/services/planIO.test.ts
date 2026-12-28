@@ -174,4 +174,13 @@ describe('varianti nel JSON', () => {
     expect(parsePlanJson(JSON.stringify(planTemplate('empty'))).plan!.variants).toEqual([])
     expect(JSON.stringify(planTemplate('empty'))).toContain('variants')
   })
+  it('aiPlanPrompt genera un prompt con il formato importabile e il nome del membro', async () => {
+    const { aiPlanPrompt } = await import('./planIO')
+    const p = aiPlanPrompt('Emilio')
+    expect(p).toContain('"format": "meal-duo-plan"')
+    expect(p).toContain('"member": "Emilio"')
+    const jsonStart = p.indexOf('{\n')
+    const jsonEnd = p.lastIndexOf('}') + 1
+    expect(parsePlanJson(p.slice(jsonStart, jsonEnd)).ok).toBe(true)
+  })
 })

@@ -712,4 +712,6 @@ export const EN: Record<string, string> = {
   "Ora assunzione": "Time taken",
   "Integratori presi": "Supplements taken",
   "Integratori non segnati": "Supplements not ticked",
+  "Copia prompt per AI": "Copy AI prompt",
+  "Prompt AI copiato negli appunti": "AI prompt copied to the clipboard",
 }

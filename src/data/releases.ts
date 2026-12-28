@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.3',
+    date: '2026-12-28',
+    title: { it: 'Prompt AI per importare il piano', en: 'AI prompt for plan import' },
+    items: [
+      { it: 'Nel modulo «Importa piano JSON» ora c’è il tasto «Copia prompt per AI» per far convertire subito a un assistente AI il proprio piano nel formato importabile', en: 'The “Import JSON plan” form now has a “Copy AI prompt” button to let an AI assistant convert your meal plan into the importable format' },
+    ],
+  },
+  {
     version: '3.0.2',
     date: '2026-12-27',
     title: { it: 'Menu + sempre allineato e aggiunta pasti/alimenti immediata', en: 'Aligned + menu and instant meal/food creation' },
