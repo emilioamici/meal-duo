@@ -20,7 +20,7 @@ import { cleanUnit, round2, toBase } from '../lib/units'
 import { nowIso, uid } from '../lib/ids'
 import { currentWeekStart } from '../lib/weeks'
 import { planRecord } from './planning'
-import { t } from '../i18n'
+import { lang, t } from '../i18n'
 
 export const PLAN_FORMAT = 'meal-duo-plan'
 
@@ -280,4 +280,57 @@ export function planTemplate(kind: 'empty' | 'example'): unknown {
       })),
     })),
   }
+}
+
+/** Prompt pronto da copiare per far convertire a un assistente AI una dieta o un piano nel formato JSON importabile. */
+export function aiPlanPrompt(memberName?: string): string {
+  const member = memberName?.trim() || (lang() === 'en' ? 'Name' : 'Nome')
+  if (lang() === 'en') {
+    return [
+      'Convert my meal plan below into valid JSON for the Meal Duo app.',
+      'Reply ONLY with a valid JSON code block (no extra text or comments).',
+      '',
+      'Rules:',
+      `- Root object: "format": "${PLAN_FORMAT}", "version": 1, "member": "${member}"`,
+      '- "days": array of 7 days from "Monday" to "Sunday", each with "day" and "meals".',
+      '- Each meal has "name" (e.g. "Breakfast", "Morning snack", "Lunch", "Afternoon snack", "Dinner") and "items".',
+      '- Each item has "name" (clean, consistent food name across days), "quantity" (number > 0; if a range is given, pick the midpoint), and "unit" ("g", "kg", "ml", "l", "pz", "cucchiaio", "cucchiaino").',
+      '- Optional "variants": list of food swaps/equivalences like {"from": {"name": "Whole wheat pasta", "quantity": 100, "unit": "g"}, "to": {"name": "Basmati rice", "quantity": 120, "unit": "g"}}.',
+      '',
+      'Example structure:',
+      JSON.stringify({
+        format: PLAN_FORMAT,
+        version: 1,
+        member,
+        days: [{ day: 'Monday', meals: [{ name: 'Breakfast', items: [{ name: 'Greek yogurt', quantity: 170, unit: 'g' }] }] }],
+        variants: [{ from: { name: 'Pasta', quantity: 100, unit: 'g' }, to: { name: 'Rice', quantity: 120, unit: 'g' } }],
+      }, null, 2),
+      '',
+      'Here is my meal plan to convert:',
+      '[PASTE YOUR MEAL PLAN HERE]',
+    ].join('\n')
+  }
+  return [
+    'Converti il mio piano alimentare qui sotto in JSON valido per l’app Meal Duo.',
+    'Rispondi SOLO con un blocco JSON valido (senza testo extra né commenti).',
+    '',
+    'Regole:',
+    `- Oggetto radice: "format": "${PLAN_FORMAT}", "version": 1, "member": "${member}"`,
+    '- "days": array di 7 giorni da "Lunedì" a "Domenica", ciascuno con "day" e "meals".',
+    '- Ogni pasto ha "name" (es. "Colazione", "Spuntino mattina", "Pranzo", "Merenda", "Cena") e "items".',
+    '- Ogni alimento ha "name" (nome semplice e coerente tra i giorni), "quantity" (numero > 0; se c’è un intervallo usa il valore medio) e "unit" ("g", "kg", "ml", "l", "pz", "cucchiaio", "cucchiaino").',
+    '- "variants" (facoltativo): sostituzioni/equivalenze tra alimenti, es. {"from": {"name": "Pasta", "quantity": 100, "unit": "g"}, "to": {"name": "Riso", "quantity": 120, "unit": "g"}}.',
+    '',
+    'Esempio di struttura:',
+    JSON.stringify({
+      format: PLAN_FORMAT,
+      version: 1,
+      member,
+      days: [{ day: 'Lunedì', meals: [{ name: 'Colazione', items: [{ name: 'Yogurt greco', quantity: 170, unit: 'g' }] }] }],
+      variants: [{ from: { name: 'Pasta', quantity: 100, unit: 'g' }, to: { name: 'Riso', quantity: 120, unit: 'g' } }],
+    }, null, 2),
+    '',
+    'Ecco il mio piano alimentare da convertire:',
+    '[INCOLLA QUI IL TUO PIANO / DIETA]',
+  ].join('\n')
 }
