@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.4',
+    date: '2026-12-30',
+    title: { it: 'Integratori sulla schermata Home', en: 'Supplements on your Home Screen' },
+    items: [
+      { it: 'Con il widget per iPhone vedi gli integratori di oggi e li spunti senza aprire l’app: le spunte arrivano anche qui. Si collega con un codice da Impostazioni → Integratori', en: 'With the iPhone widget you see today’s supplements and tick them without opening the app: the ticks show up here too. Connect it with a code from Settings → Supplements' },
+    ],
+  },
+  {
     version: '3.0.3',
     date: '2026-12-28',
     title: { it: 'Prompt AI per importare il piano', en: 'AI prompt for plan import' },

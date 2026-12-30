@@ -24,7 +24,7 @@ interface House { rt: string; email: string }
 export interface Perm { emailAddress?: string; role: string }
 
 /** Ruoli Drive che possono modificare il file (reader e commenter possono solo leggere). */
-const WRITE_ROLES = new Set(['owner', 'organizer', 'fileOrganizer', 'writer'])
+export const WRITE_ROLES = new Set(['owner', 'organizer', 'fileOrganizer', 'writer'])
 
 export const bridgeEnabled = (env: Env): boolean => authConfigured(env)
 
@@ -147,11 +147,27 @@ async function asHouse(env: Env, req: Request, fileId: unknown, write = false): 
   return { token, id: fileId }
 }
 
-const getMeta = async (env: Env, token: string, id: string) => {
+export const getMeta = async (env: Env, token: string, id: string) => {
   const r = await fetch(`${google(env)}/drive/v3/files/${encodeURIComponent(id)}?fields=${FIELDS}&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } })
   if (r.status === 404) throw new HttpError(404, 'File non trovato')
   if (!r.ok) throw new HttpError(502, 'Google non risponde')
   return (await r.json()) as { id: string; name: string; version: string; modifiedTime: string }
+}
+
+/** Il database così com'è su Drive. */
+export async function readDb(env: Env, token: string, id: string): Promise<any> {
+  const r = await fetch(`${google(env)}/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } })
+  if (!r.ok) throw new HttpError(r.status === 404 ? 404 : 502, 'Impossibile leggere il database')
+  return r.json()
+}
+
+/** Scrive il database: chi chiama ha già controllato permessi e versione. */
+export async function writeDb(env: Env, token: string, id: string, db: unknown): Promise<unknown> {
+  const r = await fetch(`${google(env)}/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media&fields=${FIELDS}&supportsAllDrives=true`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(db),
+  })
+  if (!r.ok) throw new HttpError(502, 'Impossibile scrivere il database')
+  return r.json()
 }
 
 /** POST /db/read {fileId} → {meta, db} */
@@ -159,9 +175,7 @@ export async function dbRead(env: Env, req: Request): Promise<unknown> {
   const body = await readJson(req)
   const { token, id } = await asHouse(env, req, body.fileId)
   const meta = await getMeta(env, token, id) // prima i metadati: una scrittura nel frattempo farà scattare il conflitto
-  const r = await fetch(`${google(env)}/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } })
-  if (!r.ok) throw new HttpError(r.status === 404 ? 404 : 502, 'Impossibile leggere il database')
-  return { meta, db: await r.json() }
+  return { meta, db: await readDb(env, token, id) }
 }
 
 /** POST /db/write {fileId, db, expectedVersion}: scrive solo se la versione coincide (altrimenti 409 e l'app fa il merge). */
@@ -174,11 +188,7 @@ export async function dbWrite(env: Env, req: Request): Promise<unknown> {
   const { token, id } = await asHouse(env, req, body.fileId, true)
   const current = await getMeta(env, token, id)
   if (current.version !== body.expectedVersion) throw new HttpError(409, 'Versione cambiata')
-  const r = await fetch(`${google(env)}/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media&fields=${FIELDS}&supportsAllDrives=true`, {
-    method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(db),
-  })
-  if (!r.ok) throw new HttpError(502, 'Impossibile scrivere il database')
-  return { meta: await r.json() }
+  return { meta: await writeDb(env, token, id, db) }
 }
 
 /** POST /db/meta {fileId} → {meta}: solo i metadati (versione), senza scaricare il database. */

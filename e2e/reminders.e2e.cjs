@@ -8,7 +8,7 @@ const http = require('http')
 let failures = 0
 const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++ }
 
-const W = { reminders: true, lastRunAt: null, doc: null, hasToken: false, token: null, saved: null, calls: [], sent: 1 }
+const W = { reminders: true, lastRunAt: null, doc: null, hasToken: false, token: null, saved: null, calls: [], sent: 1, widgets: 1, claimed: null }
 const FILE = { folders: [], content: null, id: 'file1234567890abcdef12' }
 
 const worker = http.createServer((req, res) => {
@@ -19,7 +19,7 @@ const worker = http.createServer((req, res) => {
     const b = body ? JSON.parse(body) : {}
     W.calls.push(req.url)
     switch (req.url) {
-      case '/health': return send(200, { ok: true, auth: true, push: true, bridge: true, ...(W.reminders ? { reminders: true } : {}) })
+      case '/health': return send(200, { ok: true, auth: true, push: true, bridge: true, ...(W.reminders ? { reminders: true, widget: true } : {}) })
       case '/auth/refresh': return send(200, { access_token: 'tok-anna@x.it', expires_in: 3600, email: 'anna@x.it' })
       case '/house/register': return send(200, { ok: true })
       case '/subscribe': return send(200, { ok: true })
@@ -27,6 +27,9 @@ const worker = http.createServer((req, res) => {
       case '/reminders/save': W.saved = b; W.doc = { rules: b.rules }; return send(200, { ok: true })
       case '/reminders/token': if (W.hasToken && b.rotate !== true) return send(200, { ok: true, exists: true }); W.hasToken = true; W.token = 'TOK' + 'x'.repeat(30); return send(200, { ok: true, exists: false, token: W.token })
       case '/reminders/revoke': W.hasToken = false; W.token = null; return send(200, { ok: true })
+      case '/widget/status': return send(200, { ok: true, widgets: W.widgets, house: true })
+      case '/widget/claim': W.claimed = b.code; return send(200, { ok: true })
+      case '/widget/revoke': W.widgets = 0; return send(200, { ok: true })
       case '/reminders/test': return send(200, { ok: true, sent: W.sent, failed: 0, removed: 0, preview: { title: 'È ora di ' + (b.meal || ''), body: 'Riso basmati 90g · Petto di pollo 150g' }, personalised: true })
     }
     if (req.url.startsWith('/reminder/in/')) return W.token && req.url.includes(W.token) ? send(200, { ok: true, sent: 1, failed: 0, removed: 0 }) : send(404, { error: 'Token non valido o revocato' })
@@ -121,6 +124,20 @@ const openCard = async (page) => {
   W.sent = 0
   await a.page.getByRole('button', { name: 'Invia un promemoria di prova' }).click(); await a.page.waitForTimeout(700)
   ok(await a.page.getByText(/nessun dispositivo iscritto/).count() === 1, 'prova con 0 dispositivi: lo dice (non finge)')
+
+  // ----- widget dell'iPhone (sezione Integratori) -----
+  await a.page.getByText('Integratori', { exact: true }).last().click(); await a.page.waitForTimeout(900)
+  const card = a.page.getByTestId('widget-card')
+  ok(await card.count() === 1 && await card.getByText('1 widget collegato').count() === 1, 'widget: la scheda compare e dice quanti sono collegati')
+  await card.getByLabel('Codice del widget').fill('ABCD-EFG0')
+  ok(await card.getByRole('button', { name: 'Collega il widget' }).isDisabled(), 'widget: un codice impossibile non si può inviare')
+  await card.getByLabel('Codice del widget').fill('abcd-efgh')
+  if (process.env.SHOT) await card.screenshot({ path: process.env.SHOT })
+  await card.getByRole('button', { name: 'Collega il widget' }).click(); await a.page.waitForTimeout(500)
+  ok(W.claimed === 'ABCDEFGH' && await card.getByText(/Torna al widget/).count() === 1, 'widget: il codice arriva al server e l\'app dice cosa fare')
+  await card.getByRole('button', { name: 'Scollega i widget' }).click(); await a.page.waitForTimeout(400)
+  await a.page.getByRole('dialog').or(a.page.getByRole('alertdialog')).getByRole('button').last().click(); await a.page.waitForTimeout(500)
+  ok(W.widgets === 0 && await card.getByText('Widget scollegati.').count() === 1, 'widget: si scollegano')
 
   // ----- revoca -----
   await a.page.getByRole('button', { name: 'Disattiva', exact: true }).click(); await a.page.waitForTimeout(600)
