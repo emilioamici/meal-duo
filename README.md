@@ -188,6 +188,8 @@ In *Impostazioni → Integratori* ogni membro ha i suoi integratori: nome, dose,
 
 **Promemoria.** Con il promemoria acceso arriva una notifica a ogni orario, **solo se quella dose non è già stata presa**; le regole le aggiorna l'app da sola sul Worker quando cambiano gli integratori. Dall'**automazione di Comandi** dell'iPhone si usa lo stesso indirizzo personale dei pasti con `?supp=<nome>` (lo si copia dai dettagli dell'integratore o da *Promemoria pasti*). Dettagli: `worker/README.md`.
 
+**Widget per iPhone.** Mostra le dosi di oggi e le spunta dalla schermata Home (è un widget dell'app Claude, con i dati presi dal Worker). Si collega una volta: il widget mostra un codice, lo si scrive in *Impostazioni → Integratori → Widget per iPhone*. La sezione compare solo se il Worker dichiara `widget` in `/health`. Dettagli e sicurezza: `worker/README.md`.
+
 > I dati degli integratori stanno nel file della famiglia. Un dispositivo con una versione precedente alla 1.0.44 non li vede e, se salva, li toglie dal file; tornano alla sincronizzazione successiva di un dispositivo aggiornato (il merge unisce i record). Basta che tutti aprano l'app aggiornata.
 
 ### Telefono, tablet e PC

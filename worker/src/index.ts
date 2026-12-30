@@ -1,6 +1,7 @@
 import { bridgeAccess, bridgeEnabled, dbMeta, dbRead, dbWrite, houseMine, houseRegister } from './bridge'
 import { bearerOf, verifyToken } from './identity'
 import { remindersGet, remindersIngest, remindersRevoke, remindersSave, remindersTest, remindersToken, runScheduled } from './reminders'
+import { widgetClaim, widgetNew, widgetRevoke, widgetStatus, widgetTake, widgetToday } from './widget'
 import { authCallback, authConfigured, authLogout, authRefresh, authStart } from './auth'
 import { sendWebPush, type PushSubscriptionData, type VapidKeys } from './webpush'
 
@@ -183,13 +184,19 @@ export default {
     const json = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } })
     const { pathname } = new URL(req.url)
     if (req.method === 'OPTIONS') return new Response(null, { status: headers['Access-Control-Allow-Origin'] ? 204 : 403, headers })
-    if (pathname === '/health') return json(200, { ok: true, auth: authConfigured(env), push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY), bridge: bridgeEnabled(env), reminders: true })
+    if (pathname === '/health') return json(200, { ok: true, auth: authConfigured(env), push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY), bridge: bridgeEnabled(env), reminders: true, widget: bridgeEnabled(env) })
     // l'accesso persistente passa da due pagine aperte nel browser (GET): Google rimanda qui dopo il consenso
     if (req.method === 'GET' && pathname === '/auth/start') return authStart(env, req)
     if (req.method === 'GET' && pathname === '/auth/callback') return authCallback(env, req)
     // l'automazione dell'iPhone chiama qui con il token personale nell'indirizzo (GET o POST): nessuna origine del browser
     const trigger = /^\/reminder\/in\/([\w-]{20,100})$/.exec(pathname)
     if (trigger && (req.method === 'POST' || req.method === 'GET')) { const r = await remindersIngest(env, req, trigger[1]); return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }) }
+    // il widget dell'iPhone chiama da fuori dal browser: nessuna origine, il suo token personale è l'unica credenziale
+    const widget = pathname === '/widget/today' && req.method === 'GET' ? widgetToday : pathname === '/widget/take' && req.method === 'POST' ? widgetTake : pathname === '/widget/new' && req.method === 'POST' ? widgetNew : null
+    if (widget && bridgeEnabled(env)) {
+      const reply = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
+      try { return reply(200, await widget(env, req)) } catch (e) { return e instanceof HttpError ? reply(e.status, { error: e.message }) : reply(500, { error: 'Errore interno' }) }
+    }
     if (req.method !== 'POST') return json(404, { error: 'Non trovato' })
     // le chiamate dal browser devono arrivare da un'origine autorizzata
     if (!headers['Access-Control-Allow-Origin']) return json(403, { error: 'Origine non autorizzata' })
@@ -203,6 +210,9 @@ export default {
       if (pathname === '/reminders/test') return json(200, await remindersTest(env, req))
       if (pathname === '/reminders/token') return json(200, await remindersToken(env, req))
       if (pathname === '/reminders/revoke') return json(200, await remindersRevoke(env, req))
+      if (pathname === '/widget/status') return json(200, await widgetStatus(env, req))
+      if (pathname === '/widget/claim') return json(200, await widgetClaim(env, req))
+      if (pathname === '/widget/revoke') return json(200, await widgetRevoke(env, req))
       if (pathname === '/house/mine') return json(200, await houseMine(env, req))
       if (pathname === '/db/meta') return json(200, await dbMeta(env, req))
       if (pathname === '/db/read') return json(200, await dbRead(env, req))

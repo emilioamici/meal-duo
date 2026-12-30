@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Add, Check, Close, ContentCopy, Delete, Pill, Send, Undo, Warning } from './icons'
 import { Chip, ConfirmButton, Sheet, TextField, Toggle } from './ui'
 import { MemberPills } from './MemberPills'
+import { WidgetCard } from './WidgetCard'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { useActiveMember } from '../state/hooks'
@@ -190,6 +191,7 @@ export function SupplementsSection() {
         <summary className="cursor-pointer font-medium">{t('Promemoria dalle automazioni dell\'iPhone')}</summary>
         <p className="mt-2 text-on-surface-variant">{t('Puoi far arrivare il promemoria di un integratore quando succede qualcosa (fine dell\'allenamento, sveglia spenta, arrivo a casa…): nella sezione «Promemoria pasti» crea il tuo indirizzo personale, poi in «Pasto di questa automazione» scegli l\'integratore e usa quell\'indirizzo in un\'automazione dell\'app Comandi. Lo trovi anche nei dettagli di ogni integratore.')}</p>
       </details>
+      {mine && <WidgetCard />}
       <SupplementSheet open={!!sheet} onClose={() => setSheet(null)} memberId={member.id} supplement={sheet?.s} />
     </div>
   )
