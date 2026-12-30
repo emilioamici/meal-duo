@@ -192,7 +192,7 @@ export default {
     const trigger = /^\/reminder\/in\/([\w-]{20,100})$/.exec(pathname)
     if (trigger && (req.method === 'POST' || req.method === 'GET')) { const r = await remindersIngest(env, req, trigger[1]); return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }) }
     // il widget dell'iPhone chiama da fuori dal browser: nessuna origine, il suo token personale è l'unica credenziale
-    const widget = pathname === '/widget/today' && req.method === 'GET' ? widgetToday : pathname === '/widget/take' && req.method === 'POST' ? widgetTake : pathname === '/widget/new' && req.method === 'POST' ? widgetNew : null
+    const widget = pathname === '/widget/today' && req.method === 'GET' ? widgetToday : pathname === '/widget/take' && req.method === 'POST' ? widgetTake : pathname === '/widget/new' && req.method === 'GET' ? widgetNew : null
     if (widget && bridgeEnabled(env)) {
       const reply = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
       try { return reply(200, await widget(env, req)) } catch (e) { return e instanceof HttpError ? reply(e.status, { error: e.message }) : reply(500, { error: 'Errore interno' }) }

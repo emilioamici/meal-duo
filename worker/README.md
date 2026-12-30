@@ -182,13 +182,13 @@ Il widget legge le dosi del giorno e le segna come prese passando dal ponte: ser
 
 | Rotta | Chi | Cosa fa |
 |---|---|---|
-| `POST /widget/new` | il widget | restituisce un token casuale e il codice di 8 caratteri ricavato dalla sua impronta; non salva nulla |
+| `GET /widget/new` | il widget | restituisce un token casuale e il codice di 8 caratteri ricavato dalla sua impronta; non salva nulla |
 | `POST /widget/claim {fileId, code}` | l'app (token Google) | associa quel codice all'account; se non viene usato scade dopo un'ora |
-| `GET /widget/today?date=AAAA-MM-GG` | il widget (`Authorization: Bearer <token>`) | le dosi di quel giorno di chi l'ha collegato; un token sconosciuto riceve `200 {connected:false}`, perché iOS rifiuta un widget la cui lettura risponde 4xx |
+| `GET /widget/today?date=AAAA-MM-GG` | il widget (`Authorization: Bearer <token>`) | di chi l'ha collegato: le dosi di quel giorno, quelle del giorno dopo e quante prese negli ultimi 14 giorni; un token sconosciuto riceve `200 {connected:false}`, perché iOS rifiuta un widget la cui lettura risponde 4xx |
 | `POST /widget/take {date, id, slot, taken}` | il widget | segna o annulla una dose con lo stesso record dell'app; se il file cambia nel frattempo rilegge e riprova |
 | `/widget/status`, `/widget/revoke {fileId}` | l'app (token Google) | quanti widget sono collegati; li scollega tutti |
 
-**Sicurezza.** Il token non passa dall'app né finisce nel codice del widget: lo conserva solo l'iPhone, e nel KV ne resta l'hash (`wt:`; `wc:` è il codice in attesa, `wu:` l'elenco per account, al massimo 5 widget). Vale solo per leggere gli integratori di ieri, oggi e domani di quella persona e per segnarne le dosi. A ogni chiamata si riverifica che l'account sia ancora tra le condivisioni del file (per segnare, con ruolo Editor): chi viene tolto dalla famiglia perde il widget. Va inserito solo il codice mostrato dal **proprio** widget.
+**Sicurezza.** Il token non passa dall'app né finisce nel codice del widget: lo conserva solo l'iPhone, e nel KV ne resta l'hash (`wt:`; `wc:` è il codice appena inserito, che scade dopo un'ora, `wu:` l'elenco per account, al massimo 5 widget). Vale solo per leggere gli integratori di quella persona e segnarne le dosi del giorno (ieri, oggi o domani in UTC, per coprire tutti i fusi). A ogni chiamata si riverifica che l'account sia ancora tra le condivisioni del file (per segnare, con ruolo Editor): chi viene tolto dalla famiglia perde il widget. Va inserito solo il codice mostrato dal **proprio** widget.
 
 ## Se qualcosa non va
 - **«Origine non autorizzata» (403):** `ALLOWED_ORIGINS` non coincide con l'indirizzo del sito. Correggi `wrangler.toml` e rifai `npx wrangler deploy`.

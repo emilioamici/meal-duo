@@ -57,7 +57,7 @@ const app = (path: string, body: object, who = 'anna', origin: string | null = O
 const today = (token: string, date = TODAY) => worker.fetch(new Request(`https://w.example/widget/today?date=${date}`, { headers: { Authorization: `Bearer ${token}` } }), env)
 const take = (token: string, id: string, slot = '0', taken: unknown = true, date = TODAY) =>
   worker.fetch(new Request('https://w.example/widget/take', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ date, id, slot, taken }) }), env)
-const fresh = () => json(worker.fetch(new Request('https://w.example/widget/new', { method: 'POST' }), env)) as Promise<{ token: string; code: string }>
+const fresh = () => json(worker.fetch(new Request('https://w.example/widget/new'), env)) as Promise<{ token: string; code: string }>
 const connect = async (who = 'anna') => { const n = await fresh(); expect((await app('/widget/claim', { code: n.code }, who)).status).toBe(200); return n.token }
 
 describe('collegamento del widget', () => {
@@ -70,7 +70,8 @@ describe('collegamento del widget', () => {
     expect((await json(today(n.token))).connected).toBe(true)
     expect((await json(app('/widget/status', {}))).widgets).toBe(1)
     expect([...kv.data].flat().some((x) => x.includes(n.token))).toBe(false) // sul server resta solo l'hash
-    expect([...kv.data.keys()].some((k) => k.startsWith('wc:'))).toBe(false) // il codice è usa e getta
+    kv.data.delete(`wc:${n.code}`) // scaduto: da qui vale solo l'hash intero
+    expect((await json(today(n.token))).connected).toBe(true)
   })
   it('il codice lo inserisce solo chi ha accesso al file, dall\'app; codici sbagliati rifiutati', async () => {
     const { code } = await fresh()
@@ -113,6 +114,8 @@ describe('integratori di oggi', () => {
   it('risponde solo con le dosi di chi ha collegato il widget', async () => {
     const r = await json(today(await connect()))
     expect(r.doses.map((d: any) => [d.name, d.time, d.taken])).toEqual([['Magnesio', '08:00', false], ['Vitamina D', '08:00', false], ['Magnesio', '21:30', true], ['Creatina', null, false]])
+    expect(r.next.date).toBe('2026-12-31'); expect(r.next.doses.every((d: any) => !d.taken)).toBe(true); expect(r.next.doses).toHaveLength(4)
+    expect(r.history).toHaveLength(14); expect(r.history[13]).toEqual({ due: 4, taken: 1 })
     expect(JSON.stringify(r)).not.toMatch(/Bruno|example\.com/)
   })
   it('date lontane o malformate: 400; Google giù: 502; famiglia scollegata: lo dice senza errore', async () => {

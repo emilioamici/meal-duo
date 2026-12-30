@@ -37,7 +37,7 @@ export function WidgetCard() {
   const connect = () => run(async () => {
     await claimWidget(fileId, auth(), parsed!)
     setCode('')
-    setMsg({ text: t('Fatto. Torna al widget e tocca «Ho inserito il codice»: può servire un minuto.') })
+    setMsg({ text: t('Fatto. Torna al widget e tocca «Fatto»: può servire un minuto.') })
   })
   const disconnect = () => run(async () => {
     await revokeWidgets(fileId, auth())
@@ -48,7 +48,7 @@ export function WidgetCard() {
   return (
     <section className="box" data-testid="widget-card">
       <h3 className="text-title-medium">{t('Widget per iPhone')}</h3>
-      <p className="mt-1 text-on-surface-variant">{t('I tuoi integratori di oggi sulla schermata Home, da spuntare senza aprire l\'app. Tocca «Collega» nel widget e scrivi qui il codice che compare.')}</p>
+      <p className="mt-1 text-on-surface-variant">{t('I tuoi integratori di oggi sulla schermata Home, da spuntare senza aprire l\'app. Aggiungi il widget e scrivi qui il codice che mostra.')}</p>
       {state && !state.house && <p className="note mt-2">{t('La famiglia non è collegata al server: chi l\'ha creata deve aprire l\'app con l\'accesso persistente attivo.')}</p>}
       <form className="mt-3" onSubmit={(e) => { e.preventDefault(); if (parsed && !busy) void connect() }}>
         <TextField label={t('Codice del widget')} value={code} placeholder="ABCD-EFGH" maxLength={12} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} onChange={(e) => setCode(e.target.value)} />
