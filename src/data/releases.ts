@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.6',
+    date: '2026-12-31',
+    title: { it: 'Info sull’app più complete', en: 'A fuller “About the app”' },
+    items: [
+      { it: 'In Impostazioni → Info sull’app ora trovi anche la guida all’uso, come aggiungere Meal Duo alla schermata Home di iPhone, Android o computer, e chi ha creato l’app, come nelle altre app Duo', en: 'Settings → About the app now also has the user guide, how to add Meal Duo to the home screen on iPhone, Android or computer, and who made the app, as in the other Duo apps' },
+    ],
+  },
+  {
     version: '3.0.5',
     date: '2026-12-31',
     title: { it: 'Info sull’app e le altre app Duo', en: 'About the app and the other Duo apps' },
