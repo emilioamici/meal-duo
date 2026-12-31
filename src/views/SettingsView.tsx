@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import { APP_VERSION, DUOAPPS_URL, ISSUES_URL } from '../lib/version'
-import { Add, Alarm, Campaign, ChevronRight, Cloud, DataObject, Database, Delete, ExpandMore, Group, Info, Link, Notifications, OpenInNew, Palette, Pill, Restaurant, VerifiedUser } from '../components/icons'
+import { APP_VERSION, ISSUES_URL } from '../lib/version'
+import { Add, Alarm, Cloud, DataObject, Database, Delete, ExpandMore, Group, Info, Notifications, Palette, Pill, Restaurant, VerifiedUser } from '../components/icons'
 import { Accordion, Chip, ConfirmButton, PageHeader, Sheet, TextField } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
@@ -20,6 +20,7 @@ import { COMMON_UNITS } from '../lib/units'
 import { downloadJson, readFileText } from '../lib/files'
 import { THEME_NAME, getTheme } from '../lib/theme'
 import { FamilyCard } from '../components/FamilyCard'
+import { AppInfo } from '../components/AppInfo'
 import { AppearanceCard } from '../components/AppearanceCard'
 import { MemberPills } from '../components/MemberPills'
 import { PlanJsonCard } from '../components/PlanJsonCard'
@@ -34,7 +35,7 @@ export function SettingsView() {
   useLang()
   const [, refresh] = useState(0) // il riepilogo di Aspetto legge tema e lingua dal dispositivo: si ridisegna a ogni cambio
   const { db, members, sync, prefs } = useStore()
-  const { setMemberId, setWhatsNew, setTab, settingsFrom, syncDetails, setSyncDetails } = useUi()
+  const { setMemberId, setTab, settingsFrom, syncDetails, setSyncDetails } = useUi()
   const member = useActiveMember()
   const foods = liveFoods(db)
   const lp = getLangPref()
@@ -87,7 +88,7 @@ export function SettingsView() {
 
         <div className="lg:col-span-2">
           <Accordion id="about" mascot="pair" title={t('Info sull’app')} icon={<Info />} summary={t('Versione {v}', { v: APP_VERSION })}>
-            <AboutSection onWhatsNew={() => setWhatsNew('all')} />
+            <AppInfo />
           </Accordion>
         </div>
 
@@ -98,31 +99,6 @@ export function SettingsView() {
 }
 
 const SYNC_LABEL: Record<string, string> = { off: 'Non collegato', auth: 'Riconnessione necessaria', pending: 'Da sincronizzare', syncing: 'Sincronizzazione…', synced: 'Sincronizzato', offline: 'Offline', error: 'Errore' }
-
-/* =============== Info sull'app =============== */
-const ABOUT_ROW = 'state flex min-h-[72px] w-full items-center gap-4 px-4 py-2 text-left'
-
-/** Versione, novità e pagina delle app Duo: stessa sezione di Money Duo e Clean Duo. */
-function AboutSection({ onWhatsNew }: { onWhatsNew: () => void }) {
-  return (
-    <div data-testid="app-info">
-      <p className="text-title-medium">Meal Duo</p>
-      <p className="text-body-medium text-on-surface-variant" data-testid="app-version">{t('Versione {v}', { v: APP_VERSION })}</p>
-      <div className="-mx-4 -mb-4 mt-2">
-        <button type="button" className={ABOUT_ROW} onClick={onWhatsNew}>
-          <Campaign className="text-on-surface-variant" />
-          <span className="min-w-0 flex-1"><span className="block text-body-large">{t('Novità')}</span><span className="block text-body-medium text-on-surface-variant">{t('Cosa è cambiato negli ultimi aggiornamenti')}</span></span>
-          <ChevronRight className="text-on-surface-variant" />
-        </button>
-        <a className={ABOUT_ROW} href={DUOAPPS_URL} target="_blank" rel="noopener noreferrer" data-testid="duoapps-link">
-          <Link className="text-on-surface-variant" />
-          <span className="min-w-0 flex-1"><span className="block text-body-large">{new URL(DUOAPPS_URL).host}</span><span className="block text-body-medium text-on-surface-variant">{t('Zenitsu, Mochi e tutte le app Duo')}</span></span>
-          <OpenInNew className="text-on-surface-variant" />
-        </a>
-      </div>
-    </div>
-  )
-}
 
 /* =============== Catalogo alimenti =============== */
 function CatalogSection() {

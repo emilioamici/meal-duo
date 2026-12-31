@@ -18,3 +18,12 @@ export const ISSUES_URL = 'https://github.com/emilioamici/meal-duo/issues'
 
 /** Pagina iniziale delle app Duo (Zenitsu, Mochi e le loro app), aperta da Impostazioni → Info sull'app. */
 export const DUOAPPS_URL = 'https://duoapps.it'
+
+/** Chi ha creato l'app e dove trovarlo: gli stessi riferimenti delle altre app Duo e di info.html. */
+export const AUTHOR = 'Emilio Amici'
+export type AboutLinkId = 'linkedin' | 'instagram' | 'github'
+export const ABOUT_LINKS: { id: AboutLinkId; label: string; url: string }[] = [
+  { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/emilioamici' },
+  { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/emilioamici' },
+  { id: 'github', label: 'GitHub', url: 'https://github.com/emilioamici' },
+]
