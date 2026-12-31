@@ -15,3 +15,6 @@ export function compareVersions(a: string, b: string): number {
 
 /** Contatto per privacy e segnalazioni: la pagina delle issue su GitHub (lo stesso indicato in privacy.html). */
 export const ISSUES_URL = 'https://github.com/emilioamici/meal-duo/issues'
+
+/** Pagina iniziale delle app Duo (Zenitsu, Mochi e le loro app), aperta da Impostazioni → Info sull'app. */
+export const DUOAPPS_URL = 'https://duoapps.it'

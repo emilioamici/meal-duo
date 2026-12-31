@@ -38,9 +38,11 @@ const seen = (page) => page.evaluate(() => localStorage.getItem('mealduo:seenVer
 
   // versione e cronologia dalle Impostazioni
   await a.page.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await a.page.waitForTimeout(500)
-  ok((await a.page.getByTestId('app-version').innerText()).includes(`v${version}`), 'in fondo alle Impostazioni c\'è il numero di versione')
-  await a.page.getByTestId('app-version').getByRole('button', { name: 'Novità' }).click(); await a.page.waitForTimeout(600)
-  ok(await a.page.getByRole('dialog', { name: 'Novità' }).count() === 1 && await a.page.getByText(`Versione ${version}`).count() === 1, '«Novità» riapre la cronologia')
+  await a.page.getByRole('button', { name: /Info sull’app/ }).click(); await a.page.waitForTimeout(500)
+  ok((await a.page.getByTestId('app-version').innerText()).includes(version), 'in «Info sull’app» c\'è il numero di versione')
+  ok(await a.page.getByTestId('duoapps-link').getAttribute('href') === 'https://duoapps.it', 'e il link a duoapps.it')
+  await a.page.getByTestId('app-info').getByRole('button', { name: 'Novità' }).click(); await a.page.waitForTimeout(600)
+  ok(await a.page.getByRole('dialog', { name: 'Novità' }).count() === 1 && await a.page.getByRole('dialog', { name: 'Novità' }).getByText(`Versione ${version}`).count() === 1, '«Novità» riapre la cronologia')
   ok(a.errs.length === 0, 'nessun errore di pagina')
   await a.ctx.close()
 
