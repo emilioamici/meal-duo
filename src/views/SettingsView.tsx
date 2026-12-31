@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import { APP_VERSION, ISSUES_URL } from '../lib/version'
-import { Add, Alarm, Cloud, DataObject, Database, Delete, ExpandMore, Group, Notifications, Palette, Pill, Restaurant, VerifiedUser } from '../components/icons'
+import { APP_VERSION, DUOAPPS_URL, ISSUES_URL } from '../lib/version'
+import { Add, Alarm, Campaign, ChevronRight, Cloud, DataObject, Database, Delete, ExpandMore, Group, Info, Link, Notifications, OpenInNew, Palette, Pill, Restaurant, VerifiedUser } from '../components/icons'
 import { Accordion, Chip, ConfirmButton, PageHeader, Sheet, TextField } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
@@ -85,10 +85,11 @@ export function SettingsView() {
           <DataSection />
         </Accordion>
 
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-body-small text-on-surface-variant lg:col-span-2" data-testid="app-version">
-          <span>Meal Duo v{APP_VERSION}</span>
-          <button type="button" className="btn btn-text state" onClick={() => setWhatsNew('all')}>{t('Novità')}</button>
-        </p>
+        <div className="lg:col-span-2">
+          <Accordion id="about" mascot="pair" title={t('Info sull’app')} icon={<Info />} summary={t('Versione {v}', { v: APP_VERSION })}>
+            <AboutSection onWhatsNew={() => setWhatsNew('all')} />
+          </Accordion>
+        </div>
 
         <p className="flex gap-2 px-1 pb-4 text-body-small text-on-surface-variant lg:col-span-2"><VerifiedUser size={20} className="shrink-0" /><span>{t('I dati restano nel tuo Google Drive e su questo dispositivo. Il server della famiglia (il tuo Cloudflare Worker) li fa solo transitare per gli invitati e non li conserva.')} · Meal Duo · <a className="font-medium text-primary underline" href={import.meta.env.BASE_URL + 'privacy.html'}>{t('Informativa sulla privacy')}</a> · <a className="font-medium text-primary underline" href={import.meta.env.BASE_URL + 'termini.html'}>{t('Condizioni d’uso')}</a> · <a className="font-medium text-primary underline" href={ISSUES_URL} target="_blank" rel="noopener noreferrer" data-testid="privacy-contact">{t('Contatti e segnalazioni')}</a></span></p>
       </div>
@@ -97,6 +98,31 @@ export function SettingsView() {
 }
 
 const SYNC_LABEL: Record<string, string> = { off: 'Non collegato', auth: 'Riconnessione necessaria', pending: 'Da sincronizzare', syncing: 'Sincronizzazione…', synced: 'Sincronizzato', offline: 'Offline', error: 'Errore' }
+
+/* =============== Info sull'app =============== */
+const ABOUT_ROW = 'state flex min-h-[72px] w-full items-center gap-4 px-4 py-2 text-left'
+
+/** Versione, novità e pagina delle app Duo: stessa sezione di Money Duo e Clean Duo. */
+function AboutSection({ onWhatsNew }: { onWhatsNew: () => void }) {
+  return (
+    <div data-testid="app-info">
+      <p className="text-title-medium">Meal Duo</p>
+      <p className="text-body-medium text-on-surface-variant" data-testid="app-version">{t('Versione {v}', { v: APP_VERSION })}</p>
+      <div className="-mx-4 -mb-4 mt-2">
+        <button type="button" className={ABOUT_ROW} onClick={onWhatsNew}>
+          <Campaign className="text-on-surface-variant" />
+          <span className="min-w-0 flex-1"><span className="block text-body-large">{t('Novità')}</span><span className="block text-body-medium text-on-surface-variant">{t('Cosa è cambiato negli ultimi aggiornamenti')}</span></span>
+          <ChevronRight className="text-on-surface-variant" />
+        </button>
+        <a className={ABOUT_ROW} href={DUOAPPS_URL} target="_blank" rel="noopener noreferrer" data-testid="duoapps-link">
+          <Link className="text-on-surface-variant" />
+          <span className="min-w-0 flex-1"><span className="block text-body-large">{new URL(DUOAPPS_URL).host}</span><span className="block text-body-medium text-on-surface-variant">{t('Zenitsu, Mochi e tutte le app Duo')}</span></span>
+          <OpenInNew className="text-on-surface-variant" />
+        </a>
+      </div>
+    </div>
+  )
+}
 
 /* =============== Catalogo alimenti =============== */
 function CatalogSection() {

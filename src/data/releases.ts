@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.5',
+    date: '2026-12-31',
+    title: { it: 'Info sull’app e le altre app Duo', en: 'About the app and the other Duo apps' },
+    items: [
+      { it: 'In Impostazioni c’è la sezione «Info sull’app», con la versione, le novità e il link a duoapps.it, la pagina di Zenitsu, Mochi e di tutte le app Duo', en: 'Settings now has an “About the app” section with the version, what’s new and a link to duoapps.it, the page of Zenitsu, Mochi and all the Duo apps' },
+    ],
+  },
+  {
     version: '3.0.4',
     date: '2026-12-30',
     title: { it: 'Integratori sulla schermata Home', en: 'Supplements on your Home Screen' },
