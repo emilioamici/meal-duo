@@ -8,7 +8,7 @@ import { capitalize, findCanonical, findExact, guessCategory, normalizeName } fr
 import { cleanUnit, round2 } from '../lib/units'
 import { getActor } from '../lib/actor'
 import { mealKey, pantryStock, planConsumption, stockKey } from './pantry'
-import { allPlansOf, dayPlan, planRecord, planSettings, weekPlanKey } from './planning'
+import { allPlansOf, dayPlan, hasOverride, planRecord, planSettings, weekPlanKey } from './planning'
 import { currentWeekStart, dateOfDay, isIso, todayIso } from '../lib/weeks'
 import { withVariant, withoutVariant } from './variants'
 
@@ -213,11 +213,11 @@ export function removeMember(db: AppDatabase, id: string): AppDatabase {
 
 /**
  * Il posto dove sta il piano che si sta modificando: la settimana tipo (piano ricorrente) o il piano della singola settimana
- * (modalità «una settimana alla volta», creato vuoto se non c'è ancora). `weekStart` è il lunedì della settimana guardata.
+ * (modalità «una settimana alla volta», creato vuoto se non c'è ancora; oppure l'eccezione al piano ricorrente, se quella settimana ce l'ha). `weekStart` è il lunedì della settimana guardata.
  */
 function writePlan(db: AppDatabase, memberId: string, weekStart: string, fn: (p: WeeklyPlan, at: string) => WeeklyPlan): AppDatabase {
   const at = nowIso()
-  if (planSettings(db, memberId).mode === 'weekly') {
+  if (planSettings(db, memberId).mode === 'weekly' || hasOverride(db, memberId, weekStart)) {
     const key = weekPlanKey(memberId, weekStart)
     const cur = db.weekPlans?.[key]
     const base = cur && !cur.deleted ? cur : emptyPlan(memberId, at)
@@ -384,13 +384,17 @@ export function clearWeekPlan(db: AppDatabase, memberId: string, weekStart: stri
     by,
   })
   let next = db
-  if (planSettings(db, memberId).mode === 'weekly') {
+  const recurring = planSettings(db, memberId).mode === 'recurring'
+  const override = hasOverride(db, memberId, weekStart)
+  if (!recurring || override) {
     const key = weekPlanKey(memberId, weekStart)
     const cur = db.weekPlans?.[key]
     if (cur && !cur.deleted) {
       next = touch({ ...next, weekPlans: { ...(next.weekPlans ?? {}), [key]: clearDays(cur) } }, at)
     }
-  } else {
+  }
+  // il piano ricorrente si svuota se è quello della settimana guardata, o se si svuotano anche le settimane successive
+  if (recurring && (!override || includeFuture)) {
     const cur = db.plans[memberId]
     if (cur && !cur.deleted) {
       next = touch({ ...next, plans: { ...next.plans, [memberId]: clearDays(cur) } }, at)
@@ -413,13 +417,41 @@ export function clearWeekPlan(db: AppDatabase, memberId: string, weekStart: stri
   return next
 }
 
-/** Sostituisce l'intero piano che vale per quella settimana (usato dall'import JSON). */
-export function replacePlan(db: AppDatabase, memberId: string, days: DayPlan[], weekStart?: string): AppDatabase {
-  return writePlan(db, memberId, weekStart ?? currentWeekStart(), (_p, at) => {
-    const by = getActor()
-    const stamped = DAY_INDEXES.map((i) => ({ ...(days[i] ?? emptyDay(at, [])), updatedAt: at, by }))
-    return { memberId, updatedAt: at, by, days: stamped }
+/** Sostituisce l'intera settimana tipo, cioè il piano ricorrente (usato dall'import JSON). */
+export function replaceRecurringPlan(db: AppDatabase, memberId: string, days: DayPlan[]): AppDatabase {
+  const at = nowIso(), by = getActor()
+  const stamped = DAY_INDEXES.map((i) => ({ ...(days[i] ?? emptyDay(at, [])), updatedAt: at, by }))
+  return touch({ ...db, plans: { ...db.plans, [memberId]: { memberId, updatedAt: at, by, days: stamped } } }, at)
+}
+
+/**
+ * Sostituisce solo i giorni indicati di una precisa settimana (usato dall'import JSON): gli altri giorni restano quelli che valevano
+ * e le altre settimane non si toccano. Con il piano ricorrente la settimana diventa un'eccezione (`override`), copiata dalla settimana tipo.
+ */
+export function replaceWeekDays(db: AppDatabase, memberId: string, weekStart: string, days: Partial<Record<DayIndex, DayPlan>>): AppDatabase {
+  const at = nowIso(), by = getActor()
+  const key = weekPlanKey(memberId, weekStart)
+  const own = planSettings(db, memberId).mode === 'weekly' || hasOverride(db, memberId, weekStart)
+  const cur = own ? planRecord(db, memberId, weekStart) : null
+  const next = DAY_INDEXES.map((i): DayPlan => {
+    const d = days[i]
+    if (d) return { ...d, updatedAt: at, by }
+    if (cur) return cur.days[i]
+    // gli id dei pasti restano gli stessi: i pasti già completati in questa settimana restano completati. La data è quella di adesso
+    // perché nel merge non riemerga un vecchio piano di questa settimana.
+    const src = own ? undefined : dayPlan(db, memberId, weekStart, i)
+    return src ? { ...src, updatedAt: at } : emptyDay(at)
   })
+  const override = planSettings(db, memberId).mode === 'recurring' || cur?.override ? true : undefined
+  return touch({ ...db, weekPlans: { ...(db.weekPlans ?? {}), [key]: { memberId, updatedAt: at, by, days: next, override } } }, at)
+}
+
+/** Toglie il piano proprio di quella settimana: torna a valere il piano ricorrente. */
+export function removeOverride(db: AppDatabase, memberId: string, weekStart: string): AppDatabase {
+  if (!hasOverride(db, memberId, weekStart)) return db
+  const at = nowIso()
+  const key = weekPlanKey(memberId, weekStart)
+  return touch({ ...db, weekPlans: { ...db.weekPlans, [key]: { ...db.weekPlans[key], deleted: true, by: getActor(), updatedAt: at } } }, at)
 }
 
 /* ---------------- Ricorrenza del piano ---------------- */

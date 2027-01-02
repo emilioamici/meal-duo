@@ -129,7 +129,7 @@ export function parseDb(raw: unknown): AppDatabase {
       }))
       return { meals, updatedAt: iso(d.updatedAt), by: by(d.by), deleted: d.deleted === true ? true : undefined }
     })
-    return { memberId, days, updatedAt: iso(p.updatedAt), by: by(p.by), deleted: p.deleted === true ? true : undefined }
+    return { memberId, days, updatedAt: iso(p.updatedAt), by: by(p.by), deleted: p.deleted === true ? true : undefined, override: p.override === true ? true : undefined }
   }
   const plans: Record<string, WeeklyPlan> = {}
   if (isObj(raw.plans)) for (const [memberId, p] of Object.entries(raw.plans)) if (isObj(p)) plans[memberId] = parsePlan(memberId, p)

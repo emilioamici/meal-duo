@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ChevronRight, ContentCopy, DataObject, DeleteSweep, MoreVert, Tune } from '../components/icons'
-import { CheckRow, PageHeader, Sheet } from '../components/ui'
+import { CheckRow, ConfirmButton, PageHeader, Sheet } from '../components/ui'
 import { HeaderActions } from '../components/Chrome'
 import { MascotPeek } from '../components/Mascots'
 import { MemberPills } from '../components/MemberPills'
 import { CopyDaySheet } from '../components/Sheets'
 import { PlanJsonCard } from '../components/PlanJsonCard'
 import { RecurrenceCard, WeekNav, WeekSetup, EndedNotice } from '../components/PlanWeek'
-import { afterEnd, dayPlan, planSettings, weekState } from '../services/planning'
-import { clearWeekPlan } from '../services/dbOps'
+import { afterEnd, dayPlan, hasOverride, planSettings, weekState } from '../services/planning'
+import { clearWeekPlan, removeOverride } from '../services/dbOps'
 import { currentWeekStart } from '../lib/weeks'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
@@ -33,6 +33,8 @@ export function WeekView() {
   const [clearFuture, setClearFuture] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const recurring = planSettings(db, member.id).mode === 'recurring'
+
+  const override = hasOverride(db, member.id, weekStart)
 
   const doClear = () => {
     commit((d) => clearWeekPlan(d, member.id, weekStart, clearFuture))
@@ -64,6 +66,15 @@ export function WeekView() {
 
       {state === 'no-week-plan' && <WeekSetup memberId={member.id} weekStart={weekStart} />}
       {state === 'ended' && <EndedNotice memberId={member.id} />}
+
+      {override && (
+        <div className="box mt-3 space-y-2" data-testid="week-override">
+          <p className="text-title-small">{t('Questa settimana ha un piano suo')}</p>
+          <p className="text-body-small text-on-surface-variant">{t('È stato importato solo per queste date: le modifiche che fai qui non toccano il piano ricorrente.')}</p>
+          <ConfirmButton className="btn btn-tonal" label={t('Torna al piano ricorrente')} title={t('Tornare al piano ricorrente?')} text={t('Il piano di questa settimana verrà tolto e varrà di nuovo quello ricorrente.')}
+            onConfirm={() => { commit((d) => removeOverride(d, member.id, weekStart)); showToast(t('Piano ricorrente ripristinato')) }} />
+        </div>
+      )}
 
       {state === 'ok' && <div className="mt-3">
         <MascotPeek kind="zenitsu" side="left">
@@ -127,7 +138,7 @@ export function WeekView() {
       <Sheet open={clearOpen} onClose={() => setClearOpen(false)} title={t('Svuotare il piano?')}
         footer={<button type="button" className="btn btn-danger state w-full" onClick={doClear}>{t('Svuota piano')}</button>}>
         <p className="text-body-medium text-on-surface-variant">
-          {recurring
+          {recurring && (!override || clearFuture)
             ? t('Verranno rimossi tutti gli alimenti dai pasti del piano ricorrente di {name}.', { name: member.name })
             : t('Verranno rimossi tutti gli alimenti dai pasti di questa settimana per {name}.', { name: member.name })}
         </p>

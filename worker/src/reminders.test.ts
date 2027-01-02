@@ -324,4 +324,11 @@ describe('dayOfPlan: stesso piano dell\'app', () => {
     expect(dayOfPlan(db, 'm', { date: '2026-11-29', dow: 6 }).meals[0].name).toBe('w6')
     expect(dayOfPlan(db, 'm', { date: '2026-11-30', dow: 0 })).toBeUndefined()
   })
+  it('ricorrente con una settimana importata a parte: quella settimana ha il suo piano, anche dopo la data di fine', () => {
+    const week = { days: [day('w0'), day('w1'), day('w2'), day('w3'), day('w4'), day('w5'), day('w6')] }
+    const db = { ...base, planSettings: { m: { mode: 'recurring', endDate: '2026-11-24' } }, weekPlans: { 'm|2026-11-30': { ...week, override: true }, 'm|2026-11-23': week } }
+    expect(dayOfPlan(db, 'm', { date: '2026-12-01', dow: 1 }).meals[0].name).toBe('w1')
+    expect(dayOfPlan(db, 'm', { date: '2026-11-23', dow: 0 }).meals[0].name).toBe('ricorrente') // rimasta da «una alla volta»: non conta
+    expect(dayOfPlan({ ...db, weekPlans: { 'm|2026-11-30': { ...week, override: true, deleted: true } } }, 'm', { date: '2026-12-01', dow: 1 })).toBeUndefined()
+  })
 })

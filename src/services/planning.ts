@@ -16,17 +16,26 @@ export const planSettings = (db: AppDatabase, memberId: string): Pick<PlanSettin
   return s && !s.deleted ? { mode: s.mode, endDate: s.endDate } : { mode: 'recurring' }
 }
 
+/**
+ * Con il piano ricorrente, quella settimana ha un piano tutto suo (importato per date precise)? I piani settimanali rimasti dalla
+ * modalità «una settimana alla volta» non hanno `override` e non contano.
+ */
+export function hasOverride(db: AppDatabase, memberId: string, weekStart: string): boolean {
+  const p = db.weekPlans?.[weekPlanKey(memberId, weekStart)]
+  return planSettings(db, memberId).mode === 'recurring' && !!p && !p.deleted && !!p.override
+}
+
 /** Il record del piano che vale per quella settimana (null se in «una settimana alla volta» non c'è ancora). */
 export function planRecord(db: AppDatabase, memberId: string, weekStart: string): WeeklyPlan | null {
   const { mode } = planSettings(db, memberId)
-  const p = mode === 'weekly' ? db.weekPlans?.[weekPlanKey(memberId, weekStart)] : db.plans[memberId]
+  const p = mode === 'weekly' || hasOverride(db, memberId, weekStart) ? db.weekPlans?.[weekPlanKey(memberId, weekStart)] : db.plans[memberId]
   return p && !p.deleted ? p : null
 }
 
-/** La data del giorno `day` è dopo la fine del piano ricorrente? (la fine è compresa: l'ultimo giorno vale) */
+/** La data del giorno `day` è dopo la fine del piano ricorrente? (la fine è compresa: l'ultimo giorno vale; una settimana con un piano suo non finisce) */
 export function afterEnd(db: AppDatabase, memberId: string, weekStart: string, day: DayIndex): boolean {
   const { mode, endDate } = planSettings(db, memberId)
-  return mode === 'recurring' && !!endDate && dateOfDay(weekStart, day) > endDate
+  return mode === 'recurring' && !!endDate && dateOfDay(weekStart, day) > endDate && !hasOverride(db, memberId, weekStart)
 }
 
 /** Il giorno del piano che vale (con i suoi pasti), o undefined: nessun piano per quella settimana, o piano terminato. */

@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { applyImport, exportPlan, parseDayName, parsePlanJson, planTemplate } from './planIO'
+import { mergeDatabases } from './merge'
+import { parseDb } from './dbSchema'
+import { dayPlan, hasOverride, weekState } from './planning'
+import { currentWeekStart, dateOfDay, shiftWeek } from '../lib/weeks'
 import { createDemoDb } from '../data/demo'
-import { fixtureDb } from '../test-helpers'
-import { setVariant } from './dbOps'
+import { fixtureDb, put } from '../test-helpers'
+import { clearWeekPlan, removeOverride, setMealDone, setPlanEndDate, setPlanMode, setVariant, upsertItem } from './dbOps'
 import { variantsOf } from './variants'
 import { buildShoppingList } from './shoppingListEngine'
 
@@ -182,5 +186,86 @@ describe('varianti nel JSON', () => {
     const jsonStart = p.indexOf('{\n')
     const jsonEnd = p.lastIndexOf('}') + 1
     expect(parsePlanJson(p.slice(jsonStart, jsonEnd)).ok).toBe(true)
+  })
+})
+
+describe('date precise e scelta della settimana', () => {
+  const W0 = currentWeekStart(), W1 = shiftWeek(W0, 1), W2 = shiftWeek(W0, 2)
+  const meals = (q: number) => [{ name: 'Pranzo', items: [{ name: 'Riso basmati', quantity: q, unit: 'g' }] }]
+  const parse = (o: unknown) => parsePlanJson(JSON.stringify(o))
+  const plan = (o: unknown) => { const r = parse(o); expect(r.errors).toEqual([]); return r.plan! }
+  const qty = (db: ReturnType<typeof fixtureDb>, w: string, d: 0 | 1 | 2 | 6) => dayPlan(db, 'a', w, d)?.meals.flatMap((m) => m.items.map((i) => i.quantity))
+  const base = () => put(put(fixtureDb(), 'a', 0, 'riso', 10, 'g'), 'a', 1, 'riso', 11, 'g')
+
+  it('legge "date" sui giorni (array o chiavi) e "week" in cima al file', () => {
+    expect(plan({ days: [{ date: '2027-01-12', meals: meals(1) }, { day: 'Lunedì', date: '2027-01-04', meals: meals(2) }] }).dated.map((d) => d.date)).toEqual(['2027-01-04', '2027-01-12'])
+    expect(plan({ days: { '2027-01-05': { meals: meals(1) } } }).dated[0].date).toBe('2027-01-05')
+    expect(plan({ week: '2027-01-07', days: [{ day: 'Lunedì', meals: [] }, { day: 'dom', meals: [] }] }).dated.map((d) => d.date)).toEqual(['2027-01-04', '2027-01-10'])
+    expect(plan({ days: [{ day: 'Lunedì', meals: [] }] }).dated).toEqual([])
+  })
+  it('segnala date sbagliate, incoerenti, mancanti o ripetute', () => {
+    expect(parse({ days: [{ date: '05/01/2027', meals: [] }] }).errors.join()).toMatch(/days\[0\]: data non valida/)
+    expect(parse({ days: [{ date: '2027-02-30', meals: [] }] }).ok).toBe(false)
+    expect(parse({ week: 'prossima', days: [{ day: 'lun', meals: [] }] }).errors.join()).toMatch(/"week"/)
+    expect(parse({ days: [{ day: 'Lunedì', date: '2027-01-05', meals: [] }] }).errors.join()).toMatch(/è Martedì, non Lunedì/)
+    expect(parse({ days: [{ date: '2027-01-05', meals: [] }, { day: 'Lunedì', meals: [] }] }).errors.join()).toMatch(/manca "date"/)
+    expect(parse({ days: [{ date: '2027-01-05', meals: [] }, { date: '2027-01-05', meals: [] }] }).errors.join()).toMatch(/più volte/)
+  })
+  it('piano ricorrente: cambiano solo le date del file, non questa settimana né le altre', () => {
+    const db = base()
+    const out = applyImport(db, 'a', plan({ days: [{ date: dateOfDay(W1, 0), meals: meals(99) }, { date: dateOfDay(W2, 1), meals: meals(77) }] })).db
+    expect(out.plans).toEqual(db.plans)
+    expect([qty(out, W0, 0), qty(out, W0, 1)]).toEqual([[10], [11]])
+    expect([qty(out, W1, 0), qty(out, W1, 1)]).toEqual([[99], [11]])
+    expect([qty(out, W2, 0), qty(out, W2, 1)]).toEqual([[10], [77]])
+    expect(qty(out, shiftWeek(W0, 3), 0)).toEqual([10])
+  })
+  it('una alla volta: cambiano solo le date del file, gli altri giorni della settimana restano', () => {
+    let db = applyImport(setPlanMode(base(), 'a', 'weekly'), 'a', plan({ days: [{ day: 'lun', meals: meals(1) }, { day: 'mar', meals: meals(2) }] }), W1).db
+    db = applyImport(db, 'a', plan({ days: [{ date: dateOfDay(W1, 1), meals: meals(5) }] })).db
+    expect([qty(db, W1, 0), qty(db, W1, 1)]).toEqual([[1], [5]])
+    expect(weekState(db, 'a', W0)).toBe('no-week-plan')
+  })
+  it('file senza date: nella settimana scelta, oppure (come sempre) sul piano ricorrente', () => {
+    const p = plan({ days: [{ day: 'lun', meals: meals(50) }] })
+    const one = applyImport(base(), 'a', p, W1).db
+    expect([qty(one, W0, 0), qty(one, W1, 0), qty(one, W1, 1), qty(one, W2, 0)]).toEqual([[10], [50], [], [10]])
+    const all = applyImport(one, 'a', p).db
+    expect([qty(all, W0, 0), qty(all, W0, 1), qty(all, W2, 0)]).toEqual([[50], [], [50]])
+  })
+  it('i pasti già completati in questa settimana restano completati', () => {
+    const db = base()
+    const meal = dayPlan(db, 'a', W0, 0)!.meals[2].id
+    const done = setMealDone(db, 'a', 0, meal, true, W0)
+    const out = applyImport(done, 'a', plan({ days: [{ date: dateOfDay(W0, 6), meals: meals(3) }] })).db
+    expect(dayPlan(out, 'a', W0, 0)!.meals[2].id).toBe(meal)
+  })
+  it('le modifiche a quella settimana non toccano il ricorrente, e si può tornare indietro', () => {
+    const db = applyImport(base(), 'a', plan({ days: [{ date: dateOfDay(W1, 0), meals: meals(99) }] })).db
+    const edited = upsertItem(db, 'a', 1, dayPlan(db, 'a', W1, 1)!.meals[2].id, { id: 'n', foodId: 'riso', quantity: 5, unit: 'g' }, W1)
+    expect([qty(edited, W1, 1), qty(edited, W0, 1)]).toEqual([[11, 5], [11]])
+    vi.useFakeTimers({ now: Date.now() + 1000 }) // dopo la modifica: nel merge vince la più recente
+    const back = removeOverride(edited, 'a', W1)
+    vi.useRealTimers()
+    expect(hasOverride(back, 'a', W1)).toBe(false)
+    expect(qty(back, W1, 0)).toEqual([10])
+    expect(qty(mergeDatabases(edited, back), W1, 0)).toEqual([10])
+    expect([qty(clearWeekPlan(db, 'a', W1), W1, 0), qty(clearWeekPlan(db, 'a', W1), W0, 0)]).toEqual([[], [10]])
+    expect(qty(clearWeekPlan(db, 'a', W1, true), W2, 0)).toEqual([])
+  })
+  it('vale anche dopo la data di fine, senza far tornare i pasti scaduti', () => {
+    const db = applyImport(setPlanEndDate(base(), 'a', dateOfDay(W0, 6)), 'a', plan({ days: [{ date: dateOfDay(W1, 0), meals: meals(99) }] })).db
+    expect([weekState(db, 'a', W1), weekState(db, 'a', W2)]).toEqual(['ok', 'ended'])
+    expect([qty(db, W1, 0), qty(db, W1, 1)]).toEqual([[99], []])
+  })
+  it('un vecchio piano rimasto da «una alla volta» non riemerge; il segno sopravvive a salvataggio e merge', () => {
+    const old = setPlanMode(applyImport(setPlanMode(base(), 'a', 'weekly'), 'a', plan({ days: [{ day: 'mar', meals: meals(1) }] }), W1).db, 'a', 'recurring')
+    expect(qty(old, W1, 1)).toEqual([11])
+    const out = parseDb(JSON.parse(JSON.stringify(applyImport(old, 'a', plan({ days: [{ date: dateOfDay(W1, 0), meals: meals(99) }] })).db)))!
+    expect([qty(out, W1, 0), qty(out, W1, 1)]).toEqual([[99], [11]])
+    // una versione vecchia dell'app riscrive lo stesso record senza il segno
+    const k = `a|${W1}`, stripped = { ...out, weekPlans: { ...out.weekPlans, [k]: { ...out.weekPlans[k], override: undefined } } }
+    expect(hasOverride(mergeDatabases(out, stripped), 'a', W1)).toBe(true)
+    expect(hasOverride(mergeDatabases(stripped, out), 'a', W1)).toBe(true)
   })
 })
