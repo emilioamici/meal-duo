@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Add, Delete, Remove, ShoppingCart, Warning } from './icons'
+import { Add, Delete, DeleteSweep, Remove, ShoppingCart, Warning } from './icons'
 import { ConfirmButton, EmptyCard, Sheet, TextField } from './ui'
 import { FoodInput } from './FoodInput'
 import { Fab } from './Chrome'
 import { MascotImg } from './Mascots'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
-import { addExtra, ensureFood, foodById, liveFoods, setPantryQuantity, updateFood } from '../services/dbOps'
+import { addExtra, emptyPantryStock, ensureFood, foodById, liveFoods, setPantryQuantity, updateFood } from '../services/dbOps'
 import { lowPantryItems, pantryList, type PantryEntry } from '../services/pantry'
 import { COMMON_UNITS, cleanUnit, formatQuantity, round2, toBase } from '../lib/units'
 import { normalizeName } from '../lib/foodMatch'
@@ -71,6 +71,10 @@ export function PantryPanel({ fabOpen }: { fabOpen: boolean }) {
             </li>
           ))}
         </ul>
+        {list.length > 0 && (
+          <ConfirmButton className="btn btn-danger w-full" title={t('Svuotare la dispensa?')} text={t('Tutte le quantità in dispensa verranno azzerate, per tutta la famiglia. Non si può annullare.')}
+            label={<><DeleteSweep size={20} />{t('Svuota dispensa')}</>} onConfirm={() => { commit(emptyPantryStock); showToast(t('Dispensa svuotata')) }} />
+        )}
       </div>
       {fabOpen && <Fab label={t('Aggiungi alla dispensa')} onClick={() => setAdding(true)} />}
       <EditSheet entry={edit} onClose={() => setEdit(null)} />

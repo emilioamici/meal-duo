@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.8',
+    date: '2027-01-02',
+    title: { it: 'Svuota dispensa e svuota lista', en: 'Empty pantry and empty list' },
+    items: [
+      { it: 'In Spesa → Dispensa, «Svuota dispensa» azzera in un colpo tutto quello che c’è in casa', en: 'In Shopping → Pantry, “Empty pantry” clears everything you have at home in one go' },
+      { it: 'In fondo alla lista della spesa, «Svuota lista» toglie tutti gli articoli e gli extra: quello che hai già preso resta in dispensa e gli articoli del piano si possono ripristinare', en: 'At the bottom of the shopping list, “Empty list” removes all items and extras: what you already bought stays in the pantry, and items from the plan can be restored' },
+    ],
+  },
+  {
     version: '3.0.7',
     date: '2027-01-02',
     title: { it: 'Importa il piano della settimana che vuoi', en: 'Import a plan for the week you want' },

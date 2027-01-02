@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowDownward, ArrowUpward, Check, RestartAlt, ShoppingCart, Storefront, Tune } from '../components/icons'
+import { ArrowDownward, ArrowUpward, Check, DeleteSweep, RestartAlt, ShoppingCart, Storefront, Tune } from '../components/icons'
 import { Accordion, Avatar, Chip, ConfirmButton, EmptyCard, LinearProgress, PageHeader, Segmented, Sheet, Stats, TextArea, TextField } from '../components/ui'
 import { Fab, HeaderActions } from '../components/Chrome'
 import { MascotImg, MascotPeek } from '../components/Mascots'
@@ -8,8 +8,8 @@ import { SPATIAL } from '../lib/motion'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { DAY_INDEXES, type DayIndex, type ExtraItem, type FoodCategory, type ShoppingLine } from '../types'
-import { buildShoppingList, extraChecked, groupByCategory, liveExtras, parseExtraLines, shoppingProgress } from '../services/shoppingListEngine'
-import { addExtra, addExtras, checkLine, hideLine, removeExtra, resetShopping, restoreLines, setPurchaseQuantity, toggleExtra, uncheckLine } from '../services/dbOps'
+import { NO_FILTERS, buildShoppingList, extraChecked, groupByCategory, liveExtras, parseExtraLines, shoppingProgress } from '../services/shoppingListEngine'
+import { addExtra, addExtras, checkLine, emptyShoppingList, hideLine, removeExtra, resetShopping, restoreLines, setPurchaseQuantity, toggleExtra, uncheckLine } from '../services/dbOps'
 import { FOOD_CATEGORIES } from '../lib/foodMatch'
 import { ListRow } from '../components/ListRow'
 import { PantryPanel } from '../components/PantryPanel'
@@ -123,6 +123,12 @@ export function ShoppingView() {
     if (n !== null) commit((d) => setPurchaseQuantity(d, l, n))
     dropDraft(l.key)
   }
+  /** tutta la settimana guardata, anche le righe che i filtri nascondono */
+  const onEmptyList = () => {
+    commit((d) => emptyShoppingList(d, buildShoppingList(d, NO_FILTERS, true, weekStart).map((l) => l.key)))
+    setDrafts({})
+    showToast(t('Lista svuotata'))
+  }
   const onToggleExtra = (e: React.MouseEvent, x: ExtraItem) => {
     const was = extraChecked(db, x)
     commit((d) => toggleExtra(d, x.id, !was))
@@ -202,7 +208,7 @@ export function ShoppingView() {
       <div className="mt-3 space-y-3">
         {lines.length === 0 && (
           <EmptyCard mascot={<MascotImg kind="mochi-list" className="mx-auto h-24 w-auto" />} title={t('Niente da comprare')}
-            text={excludedCount > 0 ? t('I filtri attuali escludono tutti i piani: riattiva qualche membro o giorno.') : t('Aggiungi alimenti ai piani per generare la spesa.')} />
+            text={hiddenKeys.length > 0 ? t('Gli articoli del piano sono stati eliminati da questa lista: con «Ripristina» tornano.') : excludedCount > 0 ? t('I filtri attuali escludono tutti i piani: riattiva qualche membro o giorno.') : t('Aggiungi alimenti ai piani per generare la spesa.')} />
         )}
         {sections.map((s) => (
           <section key={s.category || 'all'} className="card card-filled overflow-hidden">
@@ -269,6 +275,10 @@ export function ShoppingView() {
         {progress.total > 0 && (
           <ConfirmButton className="btn btn-outlined w-full" title={t('Iniziare una nuova spesa?')} text={t('Le spunte e gli extra già presi verranno azzerati.')} label={<><RestartAlt size={20} />{t('Nuova spesa · resetta spunte')}</>}
             onConfirm={() => commit(resetShopping)} />
+        )}
+        {progress.total > 0 && (
+          <ConfirmButton className="btn btn-danger w-full" title={t('Svuotare la lista?')} text={t('Toglie tutti gli articoli e gli extra, per tutta la famiglia, anche quelli nascosti dai filtri. Ciò che hai già preso resta in dispensa e il piano non cambia. Gli articoli del piano si possono ripristinare, gli extra no.')}
+            label={<><DeleteSweep size={20} />{t('Svuota lista')}</>} onConfirm={onEmptyList} />
         )}
       </div>
 
