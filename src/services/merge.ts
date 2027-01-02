@@ -27,7 +27,9 @@ function mergePlan(a: WeeklyPlan | undefined, b: WeeklyPlan | undefined): Weekly
   if (!a || !b) return a ?? b
   const days: DayPlan[] = DAY_INDEXES.map((i) => pick(a.days[i], b.days[i]))
   const head = pick(a, b)
-  return { ...head, days, updatedAt: [a.updatedAt, b.updatedAt, ...days.map((d) => d.updatedAt)].sort().at(-1)! }
+  // a parità di data vince chi ha `override`: un dispositivo con una versione vecchia dell'app lo perde riscrivendo lo stesso record
+  const override = (a.updatedAt === b.updatedAt ? a.override || b.override : head.override) || undefined
+  return { ...head, override, days, updatedAt: [a.updatedAt, b.updatedAt, ...days.map((d) => d.updatedAt)].sort().at(-1)! }
 }
 
 export function mergeDatabases(a: AppDatabase, b: AppDatabase): AppDatabase {

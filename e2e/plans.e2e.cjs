@@ -21,6 +21,38 @@ const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++
   await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   ok(await page.getByTestId('week-setup').count() === 0, 'di base il piano è ricorrente: nessuna impostazione settimana')
 
+  // import JSON della settimana prossima con il piano ricorrente: questa settimana non cambia
+  const openImport = async () => {
+    await page.getByRole('button', { name: 'Azioni piano' }).click(); await page.waitForTimeout(400)
+    await page.getByRole('button', { name: /Piano in JSON/ }).click(); await page.waitForTimeout(500)
+    await page.getByRole('button', { name: 'Importa piano', exact: true }).click(); await page.waitForTimeout(500)
+  }
+  const pad = (n) => String(n).padStart(2, '0')
+  const mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) + 7)
+  const next = `${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`
+  const days = page.getByRole('button', { name: /^Lun/ })
+  const before = await days.first().innerText()
+  await openImport()
+  ok(await page.getByTestId('import-week').locator('select').inputValue() === 'recurring', 'guardando questa settimana, un file senza date va sul piano ricorrente')
+  await page.getByLabel('JSON del piano').fill(JSON.stringify({ days: [{ date: next, meals: [{ name: 'Pranzo', items: [{ name: 'Riso basmati', quantity: 99, unit: 'g' }] }] }] })); await page.waitForTimeout(400)
+  ok(await page.getByTestId('import-week').count() === 0 && /Lun/.test(await page.getByTestId('import-dates').innerText()), 'con le date nel file l\'anteprima elenca solo quei giorni')
+  if (process.env.SHOTS) { await page.getByTestId('import-dates').scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOTS}/import-date.png` }) }
+  await page.getByRole('button', { name: /Importa piano di/ }).click(); await page.waitForTimeout(700)
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500)
+  ok(await page.getByTestId('week-override').count() === 1 && /1 pasti · 1 alimenti/.test(await days.first().innerText()), 'dopo l\'import si vede la settimana prossima con il suo piano')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/settimana-importata.png` })
+  await openImport()
+  ok(await page.getByTestId('import-week').locator('select').inputValue() === next, 'guardando un\'altra settimana, un file senza date va in quella')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-settimana.png` })
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'Settimana precedente' }).click(); await page.waitForTimeout(400)
+  ok(await page.getByTestId('week-override').count() === 0 && await days.first().innerText() === before, 'questa settimana è rimasta com\'era')
+  await page.getByRole('button', { name: 'Settimana successiva' }).click(); await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'Torna al piano ricorrente' }).click(); await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'Conferma' }).click(); await page.waitForTimeout(500)
+  ok(await page.getByTestId('week-override').count() === 0 && await days.first().innerText() === before, '«Torna al piano ricorrente» toglie il piano di quella settimana')
+  await page.getByRole('button', { name: 'Settimana precedente' }).click(); await page.waitForTimeout(400)
+
   // data di fine: ieri → oggi non c'è più piano
   await page.getByTestId('plan-settings-btn').click(); await page.waitForTimeout(300)
   await page.getByRole('checkbox', { name: 'Imposta una data di fine' }).check()

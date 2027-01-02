@@ -265,8 +265,9 @@ Ogni notifica compare nella **campanella** dell'app (anche senza Worker, ricevut
 - **Data di fine** (solo ricorrente): ultimo giorno incluso in cui il piano vale; dopo, niente pasti, spesa né promemoria. Si può togliere o cambiare.
 - **Storico**: *Settimana → Storico* mostra, per la settimana scelta, i pasti spuntati con gli alimenti. Al completamento si salva un'istantanea (nome e alimenti), quindi modificare il piano dopo non altera lo storico. I pasti spuntati prima della 1.0.32 sono ricostruiti dal piano (marcati «ricostruito»).
 - **Report Excel**: periodo da–a, persona o famiglia, opzione per includere i pasti previsti ma non spuntati. File `.xlsx` generato nel browser (nessuna dipendenza) con fogli *Pasti*, *Totali per alimento* e *Info*.
-- **Import/export JSON**: agiscono sul piano della settimana guardata (in modalità ricorrente, sul piano ricorrente).
-- **Worker**: i promemoria seguono le stesse regole (modalità e data di fine): dopo l'aggiornamento serve ridistribuire il Worker.
+- **Import/export JSON**: l'export prende il piano che vale nella settimana guardata; l'import va nella settimana scelta nel foglio, sul piano ricorrente o sulle date scritte nel file (§6).
+- **Settimana con un piano suo**: importando date precise mentre il piano è ricorrente, quella settimana diventa un'eccezione (record in `weekPlans` con `override: true`, copiato dalla settimana tipo per i giorni non importati). Vale anche dopo la data di fine, le modifiche fatte lì non toccano il ricorrente e *Torna al piano ricorrente* la toglie. I piani rimasti dalla modalità *Una alla volta* non hanno `override` e nel ricorrente non contano.
+- **Worker**: i promemoria seguono le stesse regole (modalità, data di fine e settimane con un piano suo): dopo l'aggiornamento serve ridistribuire il Worker.
 
 ## 6. Import / export del piano in JSON
 
@@ -277,7 +278,7 @@ Dalla schermata **Settimana → Piano in JSON** oppure da **Impostazioni → Pia
 | **Esporta piano** | scarica il piano attuale del membro selezionato |
 | **Tracciato vuoto** | tutti i giorni e i pasti standard, nessun alimento (da compilare esternamente) |
 | **Esempio** | stesso tracciato con alcuni alimenti di esempio |
-| **Importa piano** | carica un `.json` o incolla il testo, **valida** lo schema, mostra un'**anteprima** (alimenti associati al catalogo / nuovi) e sostituisce il piano del membro scelto |
+| **Importa piano** | carica un `.json` o incolla il testo, **valida** lo schema, mostra un'**anteprima** (alimenti associati al catalogo / nuovi) e sostituisce il piano del membro scelto, nella settimana scelta (o in tutte, con il piano ricorrente) |
 
 Formato (`meal-duo-plan` v1):
 
@@ -303,8 +304,9 @@ Formato (`meal-duo-plan` v1):
 }
 ```
 
+- **Date precise** (facoltative): aggiungi `"date": "2027-01-05"` a ogni giorno (il `day` si può omettere), oppure `"week": "2027-01-04"` in cima al file (un giorno qualsiasi di quella settimana) e lascia i giorni col nome. Si sostituiscono **solo i giorni presenti nel file**, anche di più settimane; il resto della settimana, le altre settimane e il piano ricorrente non cambiano. Formato `AAAA-MM-GG`; se `day` e `date` non coincidono l'import lo segnala come errore. Senza date la settimana si sceglie nel foglio di importazione (di partenza quella guardata; se è quella corrente e il piano è ricorrente, *Tutte le settimane*).
 - **Varianti degli alimenti** (facoltative): `"variants": [ { "from": { "name": "Pasta", "quantity": 100, "unit": "g" }, "to": { "name": "Riso", "quantity": 120, "unit": "g" } } ]` significa «100 g di pasta = 120 g di riso» e vale nei due sensi. I due lati possono avere unità diverse (es. `1 pz` di uova = `50 g` di albume). L'unità indicata per ciascun alimento può differire da quella del catalogo solo se confrontabile (kg → g): il fattore viene salvato nell'unità del catalogo di ognuno; se non lo è (es. «100 g» per un alimento che nel catalogo è in pz) la variante viene saltata. Una variante sbagliata non blocca l'import: viene saltata con un avviso (`Variante saltata · variants[2].to: …`) e le altre entrano. I nomi si associano al catalogo come per gli alimenti del piano (i mancanti vengono creati). Le varianti sono del catalogo condiviso, non del membro: valgono per tutta la famiglia. Si possono importare **anche da sole** (file senza `days`): il piano del membro non viene toccato. L'esportazione le include tutte; il tracciato di esempio ne contiene una.
-- `days` può essere un array (`day`: «Lunedì», «lun», «monday»…) oppure un oggetto indicizzato per nome del giorno. I giorni mancanti restano vuoti.
+- `days` può essere un array (`day`: «Lunedì», «lun», «monday»…) oppure un oggetto indicizzato per nome del giorno. Senza date, i giorni mancanti restano vuoti.
 - `quantity`: numero > 0 (accetta anche `"1,5"`). `unit`: `g`, `kg`, `ml`, `l`, `pz`, `cucchiaio`… (se manca → `g` con avviso).
 - Gli errori indicano il percorso preciso (`days[2].meals[1].items[0]: …`).
 - **Inserimento a mano:** quello che scrivi è un alimento nuovo, a meno che tu non scelga un suggerimento o scriva un nome identico (o un sinonimo). «Caffè» non diventa «Caffè e latte di avena» solo perché ne contiene le parole. L'abbinamento furbo qui sotto vale solo per l'import.

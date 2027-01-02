@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.7',
+    date: '2027-01-02',
+    title: { it: 'Importa il piano della settimana che vuoi', en: 'Import a plan for the week you want' },
+    items: [
+      { it: 'In «Importa piano JSON» scegli per quale settimana vale il piano: quella di adesso e le altre restano come sono, anche se usi il piano ricorrente', en: 'In “Import JSON plan” you choose which week the plan is for: the current one and the others stay as they are, even with a recurring plan' },
+      { it: 'Il file può contenere date precise, anche di più settimane: cambiano solo quei giorni. Il tracciato e il prompt per AI spiegano come scriverle', en: 'The file can contain specific dates, even across several weeks: only those days change. The template and the AI prompt explain how to write them' },
+      { it: 'Nella scheda Piano, una settimana importata a parte si riconosce e con un tocco torna al piano ricorrente', en: 'In the Plan tab, a week imported on its own is marked, and one tap takes it back to the recurring plan' },
+    ],
+  },
+  {
     version: '3.0.6',
     date: '2026-12-31',
     title: { it: 'Info sull’app più complete', en: 'A fuller “About the app”' },

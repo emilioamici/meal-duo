@@ -204,11 +204,12 @@ const fmtQty = (q: number, unit: string): string => {
 
 const isoMinusDays = (iso: string, n: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10)
 
-/** Il giorno di piano valido in quella data locale: come l'app (piano ricorrente fino alla data di fine inclusa, oppure piano della singola settimana). */
+/** Il giorno di piano valido in quella data locale: come l'app (piano ricorrente fino alla data di fine inclusa, oppure piano della singola settimana, anche come eccezione al ricorrente). */
 export function dayOfPlan(db: any, memberId: string, local: { date: string; dow: number }): any {
   const s = db.planSettings?.[memberId]
-  if (s && !s.deleted && s.mode === 'weekly') {
-    const w = db.weekPlans?.[`${memberId}|${isoMinusDays(local.date, local.dow)}`]
+  const w = db.weekPlans?.[`${memberId}|${isoMinusDays(local.date, local.dow)}`]
+  // `override`: settimana con un piano suo anche se il piano è ricorrente (import di date precise)
+  if ((s && !s.deleted && s.mode === 'weekly') || (w && !w.deleted && w.override)) {
     return w && !w.deleted ? w.days?.[local.dow] : undefined
   }
   if (s && !s.deleted && typeof s.endDate === 'string' && local.date > s.endDate) return undefined

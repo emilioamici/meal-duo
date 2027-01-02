@@ -9,27 +9,34 @@
  *   "variants": [ { "from": { "name": "Pasta", "quantity": 100, "unit": "g" },
  *                   "to":   { "name": "Riso",  "quantity": 120, "unit": "g" } } ]   // facoltativo: 100 g di pasta = 120 g di riso
  * }
+ * Date precise (facoltative): un giorno può avere "date": "2027-01-05" (con o senza "day"), oppure la radice può avere
+ * "week": "2027-01-04" (una data qualsiasi di quella settimana) per tutti i giorni indicati col nome. In questo caso si sostituiscono
+ * solo i giorni presenti nel file e il resto, compreso il piano ricorrente, non si tocca. Un file può contenere più settimane.
  * `variants` è del catalogo condiviso (non del membro) e si può importare anche da solo, senza `days`.
  */
 import type { AppDatabase, DayIndex, DayPlan, Meal } from '../types'
 import { DAY_INDEXES, DAY_LONG } from '../types'
-import { DEFAULT_MEALS, emptyDay, ensureFood, foodById, replacePlan, setVariant } from './dbOps'
+import { DEFAULT_MEALS, emptyDay, ensureFood, foodById, replaceRecurringPlan, replaceWeekDays, setVariant } from './dbOps'
 import { variantsOf } from './variants'
 import { normalizeName } from '../lib/foodMatch'
 import { cleanUnit, round2, toBase } from '../lib/units'
 import { nowIso, uid } from '../lib/ids'
-import { currentWeekStart } from '../lib/weeks'
-import { planRecord } from './planning'
-import { lang, t } from '../i18n'
+import { currentWeekStart, dateOfDay, dayIndexOf, isIso, weekStartOf } from '../lib/weeks'
+import { planRecord, planSettings } from './planning'
+import { dayLong, lang, t } from '../i18n'
 
 export const PLAN_FORMAT = 'meal-duo-plan'
 
 export interface ParsedItem { name: string; quantity: number; unit: string }
 export interface ParsedMeal { name: string; items: ParsedItem[] }
 export interface ParsedVariant { from: ParsedItem; to: ParsedItem }
+export interface ParsedDate { date: string; meals: ParsedMeal[] }
 export interface ParsedPlan {
   member?: string
+  /** settimana senza date (vuota se il file indica le date: vedi `dated`) */
   days: ParsedMeal[][]
+  /** i giorni con una data precisa, in ordine; vuoto = file senza date */
+  dated: ParsedDate[]
   /** false se il file contiene solo varianti: il piano del membro non si tocca */
   hasDays: boolean
   variants: ParsedVariant[]
@@ -105,22 +112,46 @@ export function parsePlanJson(text: string): ParseResult {
     })
   }
 
-  // days: array di {day, meals} oppure oggetto { lunedì: {meals} | [meals] }
+  // days: array di {day | date, meals} oppure oggetto { lunedì | data: {meals} | [meals] }
   const entries: [unknown, unknown, string][] = []
-  if (Array.isArray(raw.days)) raw.days.forEach((d, i) => entries.push([isObj(d) ? d.day ?? i : i, d, `days[${i}]`]))
+  const hasDate = (d: unknown): d is Record<string, unknown> => isObj(d) && d.date !== undefined && d.date !== null && d.date !== ''
+  // un giorno con la sola data non ha un nome: il giorno della settimana viene dalla data, non dalla posizione nell'array
+  if (Array.isArray(raw.days)) raw.days.forEach((d, i) => entries.push([isObj(d) ? d.day ?? (hasDate(d) ? undefined : i) : i, d, `days[${i}]`]))
   else if (isObj(raw.days)) Object.entries(raw.days).forEach(([k, d]) => entries.push([k, d, `days.${k}`]))
   else if (raw.days === undefined && variants.length > 0) {
     // solo varianti: il piano resta com'è
-    return { ok: errors.length === 0, errors, warnings, plan: errors.length ? undefined : { member: typeof raw.member === 'string' ? raw.member : undefined, days: DAY_INDEXES.map(() => []), hasDays: false, variants } }
+    return { ok: errors.length === 0, errors, warnings, plan: errors.length ? undefined : { member: typeof raw.member === 'string' ? raw.member : undefined, days: DAY_INDEXES.map(() => []), dated: [], hasDays: false, variants } }
   } else return { ok: false, errors: [...errors, t('Manca il campo "days" (array di 7 giorni oppure oggetto indicizzato per nome del giorno).')], warnings }
+
+  let week: string | undefined
+  if (raw.week !== undefined && raw.week !== null && raw.week !== '') {
+    if (isIso(raw.week)) week = weekStartOf(raw.week)
+    else errors.push(t('"week": data non valida ({v}). Usa AAAA-MM-GG, es. 2027-01-04.', { v: JSON.stringify(raw.week) }))
+  }
+  const byDate = week !== undefined || entries.some(([k, d]) => hasDate(d) || isIso(k))
+  const dated = new Map<string, ParsedMeal[]>()
 
   const days: ParsedMeal[][] = DAY_INDEXES.map(() => [])
   const seen = new Set<DayIndex>()
   for (const [dayKey, d, path] of entries) {
-    const idx = parseDayName(dayKey)
-    if (idx === undefined) { errors.push(t('{path}: giorno non riconosciuto ({day}). Usa Lunedì…Domenica.', { path, day: JSON.stringify(dayKey) })); continue }
-    if (seen.has(idx)) { errors.push(t('{path}: il giorno {day} compare più volte.', { path, day: DAY_LONG[idx] })); continue }
-    seen.add(idx)
+    let meals: ParsedMeal[]
+    const dateRaw = hasDate(d) ? d.date : isIso(dayKey) ? dayKey : undefined
+    const idx = dateRaw !== undefined && (dayKey === undefined || isIso(dayKey)) ? undefined : parseDayName(dayKey)
+    if (dateRaw !== undefined) {
+      if (!isIso(dateRaw)) { errors.push(t('{path}: data non valida ({v}). Usa AAAA-MM-GG, es. 2027-01-04.', { path, v: JSON.stringify(dateRaw) })); continue }
+      if (idx !== undefined && idx !== dayIndexOf(dateRaw)) { errors.push(t('{path}: il {date} è {actual}, non {day}.', { path, date: dateRaw, actual: dayLong(dayIndexOf(dateRaw)), day: dayLong(idx) })); continue }
+    }
+    if (dateRaw === undefined && idx === undefined) { errors.push(t('{path}: giorno non riconosciuto ({day}). Usa Lunedì…Domenica.', { path, day: JSON.stringify(dayKey) })); continue }
+    if (byDate) {
+      const date = (dateRaw as string | undefined) ?? (week ? dateOfDay(week, idx!) : undefined)
+      if (!date) { errors.push(t('{path}: manca "date" (gli altri giorni del file ce l\'hanno). Aggiungila, oppure indica "week" in cima al file.', { path })); continue }
+      if (dated.has(date)) { errors.push(t('{path}: il giorno {day} compare più volte.', { path, day: date })); continue }
+      dated.set(date, meals = [])
+    } else {
+      if (seen.has(idx!)) { errors.push(t('{path}: il giorno {day} compare più volte.', { path, day: DAY_LONG[idx!] })); continue }
+      seen.add(idx!)
+      meals = days[idx!]
+    }
     const mealsRaw = Array.isArray(d) ? d : isObj(d) ? d.meals : undefined
     if (!Array.isArray(mealsRaw)) { errors.push(t('{path}: manca "meals" (array di pasti).', { path })); continue }
     mealsRaw.forEach((m, mi) => {
@@ -138,14 +169,14 @@ export function parsePlanJson(text: string): ParseResult {
         else warnings.push(t('{path} ({name}): unità mancante, uso "g".', { path: ip, name: String(it.name) }))
         items.push({ name: it.name.trim(), quantity: q, unit })
       })
-      days[idx].push({ name: m.name.trim(), items })
+      meals.push({ name: m.name.trim(), items })
     })
   }
-  if (seen.size === 0 && errors.length === 0) errors.push(t('Il piano non contiene alcun giorno.'))
+  if (entries.length === 0 && errors.length === 0) errors.push(t('Il piano non contiene alcun giorno.'))
   const missing = DAY_INDEXES.filter((i) => !seen.has(i)).map((i) => DAY_LONG[i])
   if (missing.length && seen.size > 0) warnings.push(t('Giorni non presenti (resteranno vuoti): {days}.', { days: missing.join(', ') }))
 
-  return { ok: errors.length === 0, errors, warnings, plan: errors.length ? undefined : { member: typeof raw.member === 'string' ? raw.member : undefined, days, hasDays: true, variants } }
+  return { ok: errors.length === 0, errors, warnings, plan: errors.length ? undefined : { member: typeof raw.member === 'string' ? raw.member : undefined, days, dated: [...dated].map(([date, meals]) => ({ date, meals })).sort((a, b) => a.date.localeCompare(b.date)), hasDays: true, variants } }
 }
 
 export interface ImportReport {
@@ -158,14 +189,20 @@ export interface ImportReport {
   variantsSkipped: string[]
 }
 
-/** Sostituisce il piano che vale per `weekStart` (in modalità «una settimana alla volta» solo quella settimana, altrimenti la settimana tipo). */
-export function applyImport(db: AppDatabase, memberId: string, parsed: ParsedPlan, weekStart: string = currentWeekStart()): { db: AppDatabase; report: ImportReport } {
+/** Dove va un file senza date: il piano ricorrente (tutte le settimane) oppure una sola settimana (il suo lunedì). */
+export type ImportTarget = 'recurring' | string
+
+/**
+ * Applica il piano importato. I giorni con una data sostituiscono solo quelle date. Un file senza date sostituisce `target`:
+ * l'intera settimana indicata, oppure il piano ricorrente. In modalità «una settimana alla volta» il ricorrente non vale: si usa la settimana corrente.
+ */
+export function applyImport(db: AppDatabase, memberId: string, parsed: ParsedPlan, target: ImportTarget = 'recurring'): { db: AppDatabase; report: ImportReport } {
   let next = db
   const report: ImportReport = { matched: [], created: [], items: 0, variants: 0, variantsSkipped: [] }
   const resolved = new Map<string, string>() // nome normalizzato → foodId
   const at = nowIso()
 
-  const dayPlans: DayPlan[] = !parsed.hasDays ? [] : parsed.days.map((meals, di) => {
+  const toDayPlan = (meals: ParsedMeal[]): DayPlan => {
     if (meals.length === 0) return emptyDay(at, DEFAULT_MEALS)
     return {
       updatedAt: at,
@@ -188,9 +225,19 @@ export function applyImport(db: AppDatabase, memberId: string, parsed: ParsedPla
         }),
       })),
     }
-    void di
-  })
-  if (parsed.hasDays) next = replacePlan(next, memberId, dayPlans, weekStart)
+  }
+  if (parsed.dated.length > 0) {
+    const weeks = new Map<string, Partial<Record<DayIndex, DayPlan>>>()
+    for (const { date, meals } of parsed.dated) {
+      const w = weekStartOf(date)
+      weeks.set(w, { ...weeks.get(w), [dayIndexOf(date)]: toDayPlan(meals) })
+    }
+    for (const [w, days] of weeks) next = replaceWeekDays(next, memberId, w, days)
+  } else if (parsed.hasDays) {
+    const days = parsed.days.map(toDayPlan)
+    const week = target !== 'recurring' ? target : planSettings(db, memberId).mode === 'weekly' ? currentWeekStart() : null
+    next = week ? replaceWeekDays(next, memberId, week, Object.fromEntries(days.map((d, i) => [i, d]))) : replaceRecurringPlan(next, memberId, days)
+  }
 
   // varianti: si associano (o creano) gli alimenti e si salva il fattore nell'unità del catalogo di ciascuno
   const resolve = (name: string, unit: string) => {
@@ -220,6 +267,7 @@ const instructions = () => [
   t('Ogni alimento: "name" (testo), "quantity" (numero > 0) e "unit" (g, kg, ml, l, pz, cucchiaio, …).'),
   t('I nomi vengono associati al catalogo alimenti della famiglia (es. "pollo" → "Petto di pollo"), così la spesa somma le quantità correttamente.'),
   t('Puoi aggiungere pasti extra: basta un nuovo elemento in "meals". I campi che iniziano con "_" sono ignorati.'),
+  t('Senza date, all\'importazione scegli tu la settimana. Per date precise aggiungi "date": "AAAA-MM-GG" ai giorni, oppure "week": "AAAA-MM-GG" in cima al file (un giorno qualsiasi di quella settimana): cambiano solo i giorni presenti nel file, anche di più settimane.'),
   t('"variants" (facoltativo) elenca gli alimenti che si sostituiscono con il fattore di conversione: {"from": {"name": "Pasta", "quantity": 100, "unit": "g"}, "to": {"name": "Riso", "quantity": 120, "unit": "g"}} significa 100 g di pasta = 120 g di riso (vale nei due sensi). Si può importare anche da solo, senza "days".'),
 ]
 
@@ -293,6 +341,7 @@ export function aiPlanPrompt(memberName?: string): string {
       'Rules:',
       `- Root object: "format": "${PLAN_FORMAT}", "version": 1, "member": "${member}"`,
       '- "days": array of 7 days from "Monday" to "Sunday", each with "day" and "meals".',
+      '- Only if the plan names specific dates: add "date": "YYYY-MM-DD" to every day, and list only the days that are in the plan (several weeks are fine). Never make dates up.',
       '- Each meal has "name" (e.g. "Breakfast", "Morning snack", "Lunch", "Afternoon snack", "Dinner") and "items".',
       '- Each item has "name" (clean, consistent food name across days), "quantity" (number > 0; if a range is given, pick the midpoint), and "unit" ("g", "kg", "ml", "l", "pz", "cucchiaio", "cucchiaino").',
       '- Optional "variants": list of food swaps/equivalences like {"from": {"name": "Whole wheat pasta", "quantity": 100, "unit": "g"}, "to": {"name": "Basmati rice", "quantity": 120, "unit": "g"}}.',
@@ -317,6 +366,7 @@ export function aiPlanPrompt(memberName?: string): string {
     'Regole:',
     `- Oggetto radice: "format": "${PLAN_FORMAT}", "version": 1, "member": "${member}"`,
     '- "days": array di 7 giorni da "Lunedì" a "Domenica", ciascuno con "day" e "meals".',
+    '- Solo se il piano indica date precise: aggiungi "date": "AAAA-MM-GG" a ogni giorno ed elenca solo i giorni presenti nel piano (anche più settimane). Non inventare date.',
     '- Ogni pasto ha "name" (es. "Colazione", "Spuntino mattina", "Pranzo", "Merenda", "Cena") e "items".',
     '- Ogni alimento ha "name" (nome semplice e coerente tra i giorni), "quantity" (numero > 0; se c’è un intervallo usa il valore medio) e "unit" ("g", "kg", "ml", "l", "pz", "cucchiaio", "cucchiaino").',
     '- "variants" (facoltativo): sostituzioni/equivalenze tra alimenti, es. {"from": {"name": "Pasta", "quantity": 100, "unit": "g"}, "to": {"name": "Riso", "quantity": 120, "unit": "g"}}.',

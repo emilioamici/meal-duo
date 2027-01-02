@@ -75,6 +75,8 @@ export interface WeeklyPlan extends Versioned {
   memberId: string
   /** sempre 7 elementi: Lunedì → Domenica */
   days: DayPlan[]
+  /** solo nei piani di una singola settimana: vale anche se il piano del membro è ricorrente (import di date o di una settimana precisa) */
+  override?: boolean
 }
 
 export interface ShoppingCheck extends Versioned {
@@ -223,7 +225,7 @@ export interface AppDatabase {
   plans: Record<string, WeeklyPlan>
   /** impostazioni di ricorrenza per membro (assenti = ricorrente, senza fine) */
   planSettings: Record<string, PlanSettings>
-  /** piani per singola settimana (modalità «una settimana alla volta»): chiave `${memberId}|${lunedì AAAA-MM-GG}` */
+  /** piani per singola settimana (modalità «una settimana alla volta», oppure eccezioni al piano ricorrente con `override`): chiave `${memberId}|${lunedì AAAA-MM-GG}` */
   weekPlans: Record<string, WeeklyPlan>
   /** pasti salvati / ricette riutilizzabili della famiglia, per id */
   mealTemplates?: Record<string, MealTemplate>
