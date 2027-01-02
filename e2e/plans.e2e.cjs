@@ -105,6 +105,8 @@ const ok = (c, m) => { console.log(c ? 'ok  :' : 'FAIL:', m); if (!c) failures++
   await btn('Svuota dispensa').click(); await page.waitForTimeout(500)
   await btn('Conferma').click(); await page.waitForTimeout(700); await shot('dispensa-vuota')
   ok(await inPantry.count() === 0 && await btn('Svuota dispensa').count() === 0, '«Svuota dispensa» azzera tutte le giacenze')
+  await page.evaluate(() => window.scrollTo(0, 0)); await btn('Lista').click(); await page.waitForTimeout(600); await shot('lista-ricalcolata')
+  ok(await page.getByRole('checkbox', { name: /: preso$/ }).count() === 1, 'svuotata la dispensa, l’articolo già preso torna da comprare')
   ok(errs.length === 0, 'nessun errore di pagina: ' + errs.join(' | '))
   await browser.close()
   process.exit(failures ? 1 : 0)

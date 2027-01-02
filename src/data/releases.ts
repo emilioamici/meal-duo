@@ -16,6 +16,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.0.9',
+    date: '2027-01-02',
+    title: { it: 'La spesa si ricalcola sempre', en: 'The shopping list always recalculates' },
+    items: [
+      { it: 'La lista mostra sempre quanto manca: ciò che serve per i pasti ancora da fare meno ciò che hai in dispensa', en: 'The list always shows what is missing: what your remaining meals need minus what is in the pantry' },
+      { it: 'Se cambi il piano o la dispensa, un articolo già spuntato o eliminato torna da solo in lista quando ne serve altro', en: 'If the plan or the pantry changes, an item you already ticked or removed comes back by itself when you need more' },
+      { it: 'Se prendi meno di quanto serve, in lista resta la parte che manca', en: 'If you buy less than you need, the rest stays on the list' },
+      { it: 'La spesa della prossima settimana tiene da parte ciò che in dispensa serve per questa', en: 'Next week’s list sets aside what the pantry needs for this week' },
+    ],
+  },
+  {
     version: '3.0.8',
     date: '2027-01-02',
     title: { it: 'Svuota dispensa e svuota lista', en: 'Empty pantry and empty list' },

@@ -80,11 +80,15 @@ export interface WeeklyPlan extends Versioned {
 }
 
 export interface ShoppingCheck extends Versioned {
-  /** chiave riga: `${foodId}|${unitBase}` oppure `extra:${id}` */
+  /** `${foodId}|${unitBase}|${lunedì della settimana}` (senza la settimana nelle spunte fatte prima della 3.0.9) */
   key: string
   checked: boolean
   /** riga eliminata dalla lista (swipe) per questa spesa; «Nuova spesa» la riporta */
   hidden?: boolean
+  /** quanto mancava ancora quando si è scelto di spuntare o eliminare la riga: se poi manca di più (piano o dispensa cambiati), la riga torna da comprare */
+  gap?: number
+  /** acquisto in dispensa nato da questa spunta (chiave in `pantry.purchases`) */
+  purchase?: string
 }
 
 export interface ExtraItem extends Versioned {
@@ -101,7 +105,7 @@ export interface ShoppingCheckState {
   resetAt: string
 }
 
-/** Acquisto in dispensa: nasce dalla spunta di una riga della spesa (chiave `${lineKey}|${resetAt}`), si annulla togliendo la spunta. */
+/** Acquisto in dispensa: nasce dalla spunta di una riga della spesa (chiave `${lineKey}|${resetAt}`, poi `…|2`, `…|3` se la riga torna da comprare e si riprende), si annulla togliendo la spunta. */
 export interface PantryPurchase extends Versioned {
   key: string
   foodId: string
@@ -255,10 +259,15 @@ export interface ShoppingLine {
   category: FoodCategory
   /** unità base della riga (g, ml, pz o personalizzata) */
   unit: string
+  /** quanto serve per i pasti della settimana non ancora completati */
   total: number
   perMember: ShoppingMemberShare[]
   /** quanto ce n'è già in dispensa (stessa unità base della riga) */
   inPantry: number
+  /** parte di `inPantry` che serve prima, ai pasti delle settimane precedenti a quella guardata */
+  reserved: number
+  /** quanto manca: `total` meno ciò che in dispensa è libero */
+  toBuy: number
   checked: boolean
   hidden: boolean
 }

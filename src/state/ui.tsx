@@ -27,8 +27,6 @@ interface Ui {
   setFilters: (f: ShoppingFilters) => void
   grouped: boolean
   setGrouped: (g: boolean) => void
-  netPantry: boolean
-  setNetPantry: (n: boolean) => void
   categoryOrder: FoodCategory[]
   setCategoryOrder: (o: FoodCategory[]) => void
   /** richiesta «Aggiungi alimento» dal menu del PC: la soddisfa la schermata Oggi, che apre il foglio */
@@ -70,7 +68,6 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [day, setDay] = useState<DayIndex>(todayIndex())          // focus automatico sul giorno corrente
   const [filters, setFilters] = usePersisted<ShoppingFilters>('mealduo:filters', { excludedMemberIds: [], excludedDays: [] })
   const [grouped, setGrouped] = usePersisted<boolean>('mealduo:grouped', false)
-  const [netPantry, setNetPantry] = usePersisted<boolean>('mealduo:netPantry', false)
   const [categoryOrder, setCategoryOrder] = usePersisted<FoodCategory[]>('mealduo:catOrder', [...FOOD_CATEGORIES])
   const [addFood, setAddFood] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -98,7 +95,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [celebration])
 
-  const value = useMemo<Ui>(() => ({ tab, setTab, settingsFrom, syncDetails, setSyncDetails, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, netPantry, setNetPantry, categoryOrder, setCategoryOrder, addFood, setAddFood, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
-    [tab, setTab, settingsFrom, syncDetails, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, netPantry, setNetPantry, categoryOrder, setCategoryOrder, addFood, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
+  const value = useMemo<Ui>(() => ({ tab, setTab, settingsFrom, syncDetails, setSyncDetails, memberId, setMemberId, day, setDay, weekStart, setWeekStart, filters, setFilters, grouped, setGrouped, categoryOrder, setCategoryOrder, addFood, setAddFood, toast, showToast, celebration, celebrate, connectOpen, setConnectOpen, whatsNew, setWhatsNew }),
+    [tab, setTab, settingsFrom, syncDetails, memberId, setMemberId, day, weekStart, filters, setFilters, grouped, setGrouped, categoryOrder, setCategoryOrder, addFood, toast, showToast, celebration, celebrate, connectOpen, whatsNew])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

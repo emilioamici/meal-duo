@@ -7,19 +7,19 @@ import { MascotImg, MascotPeek } from '../components/Mascots'
 import { SPATIAL } from '../lib/motion'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
-import { DAY_INDEXES, type DayIndex, type ExtraItem, type FoodCategory, type ShoppingLine } from '../types'
-import { NO_FILTERS, buildShoppingList, extraChecked, groupByCategory, liveExtras, parseExtraLines, shoppingProgress } from '../services/shoppingListEngine'
+import { DAY_INDEXES, type AppDatabase, type DayIndex, type ExtraItem, type FoodCategory, type ShoppingLine } from '../types'
+import { buildShoppingList, extraChecked, groupByCategory, isSettled, liveExtras, parseExtraLines, purchaseKeyOf, shoppingProgress } from '../services/shoppingListEngine'
 import { addExtra, addExtras, checkLine, emptyShoppingList, hideLine, removeExtra, resetShopping, restoreLines, setPurchaseQuantity, toggleExtra, uncheckLine } from '../services/dbOps'
 import { FOOD_CATEGORIES } from '../lib/foodMatch'
 import { ListRow } from '../components/ListRow'
 import { PantryPanel } from '../components/PantryPanel'
-import { formatCompact, formatQuantity, round2 } from '../lib/units'
+import { formatCompact, formatQuantity } from '../lib/units'
 import { currentWeekStart, shiftWeek } from '../lib/weeks'
 import { t, dayShort, tp } from '../i18n'
 
 export function ShoppingView() {
   const { db, members, commit } = useStore()
-  const { filters, setFilters, grouped, setGrouped, netPantry, setNetPantry, categoryOrder, setCategoryOrder, celebrate, showToast } = useUi()
+  const { filters, setFilters, grouped, setGrouped, categoryOrder, setCategoryOrder, celebrate, showToast } = useUi()
   const [extraOpen, setExtraOpen] = useState(false)
   const [aisleOpen, setAisleOpen] = useState(false)
   const [marketMode, setMarketMode] = useState(false)
@@ -55,25 +55,24 @@ export function ShoppingView() {
   const progress = shoppingProgress(db, lines)
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
   // da comprare in alto; già prese o già coperte dalla dispensa in fondo, come gli articoli da ripristinare
-  const settled = (l: ShoppingLine) => l.checked || l.inPantry >= l.total
-  const active = lines.filter((l) => !settled(l))
-  const done = lines.filter(settled)
+  const active = lines.filter((l) => !isSettled(l))
+  const done = lines.filter(isSettled)
   const useGrouped = grouped || marketMode
   const sections = (useGrouped ? groupByCategory(active, categoryOrder) : [{ category: '', lines: active }]).filter((x) => x.lines.length > 0)
 
   const renderLine = (l: ShoppingLine) => {
-    const netNeed = round2(Math.max(0, l.total - l.inPantry))
-    const subtitle = netPantry && l.inPantry > 0
-      ? [t('Da comprare: {qty}', { qty: formatQuantity(netNeed, l.unit) }), t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].join(' · ')
-      : [t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })].filter(Boolean).join(' · ')
+    const pantry = l.reserved > 0
+      ? t('In dispensa: {qty}, {used} per questa settimana', { qty: formatQuantity(l.inPantry, l.unit), used: formatQuantity(l.reserved, l.unit) })
+      : l.inPantry > 0 && t('In dispensa: {qty}', { qty: formatQuantity(l.inPantry, l.unit) })
+    const subtitle = [t('Servono {qty}', { qty: formatQuantity(l.total, l.unit) }), pantry].filter(Boolean).join(' · ')
     return (
                   <motion.li key={l.key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90 }} transition={SPATIAL}>
-                    <ListRow label={t('Rimuovi {name}', { name: l.name })} onDelete={() => commit((d) => hideLine(d, l.key))}>
+                    <ListRow label={t('Rimuovi {name}', { name: l.name })} onDelete={() => commit((d) => hideLine(d, l.key, weekStart, filters))}>
                       <div className={`flex min-h-[72px] items-center gap-4 px-4 py-2 ${l.checked ? 'opacity-70' : ''}`}>
                         <CheckBubble checked={l.checked} label={t(l.checked ? '{name}: da comprare' : '{name}: preso', { name: l.name })} onClick={(e) => onToggleLine(e, l)} />
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-body-large ${l.checked ? 'line-through' : ''}`}>{l.name}</span>
-                          <span className="block truncate text-body-small text-on-surface-variant">{subtitle}</span>
+                          <span className="block text-body-small text-on-surface-variant">{subtitle}</span>
                           {l.perMember.length > 1 && (
                             <span className="mt-0.5 flex flex-wrap gap-1">
                               {l.perMember.map((p) => <span key={p.memberId} className="inline-block rounded-full bg-surface-container-highest px-2 py-0.5 text-label-small text-on-surface-variant">{memberMap.get(p.memberId)?.name ?? '?'} {formatCompact(p.quantity, l.unit)}</span>)}
@@ -101,31 +100,36 @@ export function ShoppingView() {
   const celebrateIfDone = (e: React.MouseEvent, willBeDone: number) => {
     if (progress.total > 0 && willBeDone === progress.total) celebrate(e.clientX, e.clientY, t('Spesa completata!'), 'zenitsu-cart')
   }
-  /** quantità proposta: quanto serve, o quanto manca se in casa ce n'è già un po' */
-  const proposed = (l: ShoppingLine) => (l.inPantry > 0 && l.total > l.inPantry ? round2(l.total - l.inPantry) : l.total)
-  const purchaseOf = (l: ShoppingLine) => db.pantry.purchases[`${l.key}|${db.shopping.resetAt}`]
-  const shownQty = (l: ShoppingLine) => drafts[l.key] ?? String(l.checked ? purchaseOf(l)?.quantity ?? '' : proposed(l))
+  const purchaseOf = (l: ShoppingLine) => {
+    const p = db.pantry.purchases[purchaseKeyOf(db, l.key, weekStart) ?? '']
+    return p && !p.deleted ? p : undefined
+  }
+  const shownQty = (l: ShoppingLine) => drafts[l.key] ?? String(l.checked ? purchaseOf(l)?.quantity ?? '' : l.toBuy)
   const parseQty = (v: string | undefined): number | null => {
     const n = Number((v ?? '').replace(',', '.'))
     return v !== undefined && v.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null
   }
   const dropDraft = (key: string) => setDrafts((d) => { const { [key]: _gone, ...rest } = d; return rest })
   const onToggleLine = (e: React.MouseEvent, l: ShoppingLine) => {
-    if (l.checked) { dropDraft(l.key); return commit((d) => uncheckLine(d, l.key)) }
-    const qty = parseQty(drafts[l.key]) ?? proposed(l) // quanto scritto in lista, altrimenti quanto propone l'app: entra in dispensa
-    commit((d) => checkLine(d, l, qty > 0 ? qty : null))
+    if (l.checked) { dropDraft(l.key); return commit((d) => uncheckLine(d, l.key, weekStart)) }
+    const qty = parseQty(drafts[l.key]) ?? l.toBuy // quanto scritto in lista, altrimenti quanto manca: entra in dispensa
+    const take = (d: AppDatabase) => checkLine(d, l, qty > 0 ? qty : null, weekStart)
+    const after = buildShoppingList(take(db), filters, false, weekStart)
+    commit(take)
     dropDraft(l.key)
-    celebrateIfDone(e, progress.done + 1)
+    const left = after.find((x) => x.key === l.key)
+    if (left && !isSettled(left)) return showToast(t('{name}: mancano ancora {qty}', { name: l.name, qty: formatQuantity(left.toBuy, l.unit) }))
+    if (!isSettled(l)) celebrateIfDone(e, progress.done + 1)
   }
   const onQtyBlur = (l: ShoppingLine) => {
     if (!l.checked || drafts[l.key] === undefined) return
     const n = parseQty(drafts[l.key])
-    if (n !== null) commit((d) => setPurchaseQuantity(d, l, n))
+    if (n !== null) commit((d) => setPurchaseQuantity(d, l, n, weekStart, filters))
     dropDraft(l.key)
   }
   /** tutta la settimana guardata, anche le righe che i filtri nascondono */
   const onEmptyList = () => {
-    commit((d) => emptyShoppingList(d, buildShoppingList(d, NO_FILTERS, true, weekStart).map((l) => l.key)))
+    commit((d) => emptyShoppingList(d, weekStart))
     setDrafts({})
     showToast(t('Lista svuotata'))
   }
@@ -151,7 +155,7 @@ export function ShoppingView() {
       <MascotPeek kind="zenitsu" side="left">
         <Stats items={[
           { label: t('Da comprare'), value: <>{remaining}{excludedCount > 0 && <span className="text-primary">*</span>}</> },
-          { label: t('Presi'), value: progress.done },
+          { label: t('In casa'), value: progress.done },
           { label: t('Totale'), value: progress.total },
         ]}>
           {progress.total > 0 && <LinearProgress className="mt-3" value={progress.done} total={progress.total} label={t('Articoli presi')} />}
@@ -185,7 +189,6 @@ export function ShoppingView() {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Segmented value={grouped ? 'cat' : 'az'} onChange={(v) => setGrouped(v === 'cat')} options={[{ id: 'az', label: t('A–Z') }, { id: 'cat', label: t('Per categoria') }]} />
-          <Chip selected={netPantry} onClick={() => setNetPantry(!netPantry)}>{t('Al netto della dispensa')}</Chip>
           <Chip selected={marketMode} onClick={() => setMarketMode((m) => !m)} leading={<Storefront size={18} />}>{marketMode ? t('Supermercato · schermo acceso') : t('Modalità supermercato')}</Chip>
           {useGrouped && (
             <button type="button" className="btn btn-text state" onClick={() => setAisleOpen(true)}>{t('Ordina corsie')}</button>
@@ -267,7 +270,7 @@ export function ShoppingView() {
         )}
 
         {hiddenKeys.length > 0 && (
-          <button className="btn btn-tonal state w-full" onClick={() => commit((d) => restoreLines(d, hiddenKeys))}>
+          <button className="btn btn-tonal state w-full" onClick={() => commit((d) => restoreLines(d, hiddenKeys, weekStart))}>
             <RestartAlt size={20} />{tp(hiddenKeys.length, '{n} articolo eliminato · Ripristina', '{n} articoli eliminati · Ripristina', { n: hiddenKeys.length })}
           </button>
         )}
@@ -277,7 +280,7 @@ export function ShoppingView() {
             onConfirm={() => commit(resetShopping)} />
         )}
         {progress.total > 0 && (
-          <ConfirmButton className="btn btn-danger w-full" title={t('Svuotare la lista?')} text={t('Toglie tutti gli articoli e gli extra, per tutta la famiglia, anche quelli nascosti dai filtri. Ciò che hai già preso resta in dispensa e il piano non cambia. Gli articoli del piano si possono ripristinare, gli extra no.')}
+          <ConfirmButton className="btn btn-danger w-full" title={t('Svuotare la lista?')} text={t('Toglie tutti gli articoli e gli extra, per tutta la famiglia, anche quelli nascosti dai filtri. Ciò che hai già preso resta in dispensa e il piano non cambia. Gli articoli del piano si possono ripristinare, e tornano da soli se ne serve di più o ne resta di meno in dispensa; gli extra no.')}
             label={<><DeleteSweep size={20} />{t('Svuota lista')}</>} onConfirm={onEmptyList} />
         )}
       </div>
