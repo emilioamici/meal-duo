@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fixtureDb, put } from '../test-helpers'
 import { addExtra, checkLine, emptyPantryStock, emptyShoppingList, hideLine, mergeFoods, removeVariant, resetShopping, restoreLines, setMealDone, setPantryQuantity, setPurchaseQuantity, setVariant, uncheckLine } from './dbOps'
 import { pantryList, pantryStock } from './pantry'
-import { currentWeekStart, dateOfDay, weekStartOf } from '../lib/weeks'
+import { currentWeekStart, dateOfDay, shiftWeek, weekStartOf } from '../lib/weeks'
 import { variantQuantities, variantsOf } from './variants'
 import { buildShoppingList } from './shoppingListEngine'
 import { mergeDatabases, sameState } from './merge'
@@ -33,7 +33,7 @@ describe('dispensa: acquisti dalla spesa', () => {
     const l = line(db, 'riso|g')
     db = checkLine(db, l, 500)
     expect(stock(db, 'riso')).toBe(500)
-    expect(db.shopping.checks['riso|g'].checked).toBe(true)
+    expect(line(db, 'riso|g').checked).toBe(true)
     db = uncheckLine(db, 'riso|g')
     expect(stock(db, 'riso')).toBe(0)
     db = checkLine(db, l, 300)
@@ -94,7 +94,7 @@ describe('lista: elimina con lo swipe e quantità modificabile', () => {
   })
   it('«Svuota lista» toglie righe ed extra, lascia in dispensa ciò che è già preso e si può ripristinare', () => {
     let db = checkLine(addExtra(withRice(), 'Carta forno'), line(withRice(), 'riso|g'), 500)
-    db = emptyShoppingList(db, ['riso|g'])
+    db = emptyShoppingList(db)
     expect([buildShoppingList(db), db.shopping.extras.filter((e) => !e.deleted), stock(db, 'riso')]).toEqual([[], [], 500])
     db = restoreLines(db, ['riso|g'])
     expect(line(db, 'riso|g')).toMatchObject({ checked: false, inPantry: 500 })
@@ -102,7 +102,7 @@ describe('lista: elimina con lo swipe e quantità modificabile', () => {
     expect(stock(checkLine(db, line(db, 'riso|g'), 100), 'riso')).toBe(600)
   })
   it('«Svuota lista» non fa ricomparire le righe già eliminate', () => {
-    expect(buildShoppingList(emptyShoppingList(hideLine(withRice(), 'riso|g'), []))).toEqual([])
+    expect(buildShoppingList(emptyShoppingList(hideLine(withRice(), 'riso|g')))).toEqual([])
   })
   it('«Svuota dispensa» azzera tutto, anche acquisti vecchi e correzioni; togliere dopo la spunta non va sotto zero', () => {
     let db = resetShopping(checkLine(withRice(), line(withRice(), 'riso|g'), 500))
@@ -115,7 +115,7 @@ describe('lista: elimina con lo swipe e quantità modificabile', () => {
     expect(emptyPantryStock(db)).toBe(db)
     db = uncheckLine(db, 'riso|g')
     expect(pantryStock(db).get('riso|g')).toBe(0)
-    expect(stock(checkLine(db, line(db, 'riso|g'), 400), 'riso')).toBe(400)
+    expect(stock(checkLine(db, { key: 'riso|g', foodId: 'riso', unit: 'g' }, 400), 'riso')).toBe(400)
   })
   it('due dispositivi che svuotano la stessa dispensa: conta una volta sola', async () => {
     const base = setPantryQuantity(withRice(), 'riso', 'g', 300)
@@ -163,6 +163,72 @@ describe('lista della spesa e dispensa', () => {
   })
 })
 
+describe('la spesa si ricalcola sempre da piano e dispensa', () => {
+  const next = shiftWeek(currentWeekStart(), 1)
+  const lineOf = (db: AppDatabase, week: string) => buildShoppingList(db, undefined, true, week).find((l) => l.key === 'riso|g')!
+
+  it('da comprare = quanto serve meno quanto c\'è', () => {
+    expect(line(setPantryQuantity(withRice(), 'riso', 'g', 60), 'riso|g').toBuy).toBe(90)
+    expect(line(setPantryQuantity(withRice(), 'riso', 'g', 900), 'riso|g').toBuy).toBe(0)
+  })
+  it('una riga già presa torna da comprare se il piano cresce, e il nuovo acquisto si somma', () => {
+    let db = checkLine(withRice(), line(withRice(), 'riso|g'), 150)
+    db = put(db, 'a', 3, 'riso', 200, 'g')
+    expect(line(db, 'riso|g')).toMatchObject({ checked: false, toBuy: 200 })
+    db = checkLine(db, line(db, 'riso|g'), 200)
+    expect(stock(db, 'riso')).toBe(350)
+    expect(line(db, 'riso|g').checked).toBe(true)
+    // togliere la spunta annulla solo l'ultimo acquisto
+    db = uncheckLine(db, 'riso|g')
+    expect(stock(db, 'riso')).toBe(150)
+    expect(line(db, 'riso|g')).toMatchObject({ checked: false, toBuy: 200 })
+  })
+  it('una riga già presa torna da comprare se la dispensa cala o si svuota', () => {
+    const db = checkLine(withRice(), line(withRice(), 'riso|g'), 150)
+    expect(line(setPantryQuantity(db, 'riso', 'g', 50), 'riso|g')).toMatchObject({ checked: false, toBuy: 100 })
+    expect(line(emptyPantryStock(db), 'riso|g')).toMatchObject({ checked: false, toBuy: 150 })
+  })
+  it('se si prende meno di quanto serve, il resto rimane da comprare', () => {
+    const db = checkLine(withRice(), line(withRice(), 'riso|g'), 100)
+    expect(line(db, 'riso|g')).toMatchObject({ checked: false, toBuy: 50, inPantry: 100 })
+    // eliminare il resto non toglie ciò che si è preso
+    const gone = hideLine(db, 'riso|g')
+    expect([buildShoppingList(gone), stock(gone, 'riso')]).toEqual([[], 100])
+  })
+  it('spuntata senza quantità resta presa finché non ne serve di più', () => {
+    const db = parseDb(JSON.parse(JSON.stringify(checkLine(withRice(), line(withRice(), 'riso|g'), null))))
+    expect(line(db, 'riso|g').checked).toBe(true)
+    expect(line(put(db, 'b', 1, 'riso', 10, 'g'), 'riso|g')).toMatchObject({ checked: false, toBuy: 160 })
+  })
+  it('dopo «Svuota lista» le righe tornano da sole se cambia il piano o si svuota la dispensa', () => {
+    const empty = emptyShoppingList(withRice())
+    expect(buildShoppingList(empty)).toEqual([])
+    expect(line(put(empty, 'a', 2, 'riso', 80, 'g'), 'riso|g').toBuy).toBe(230)
+    const full = emptyShoppingList(setPantryQuantity(withRice(), 'riso', 'g', 500))
+    expect(buildShoppingList(full)).toEqual([])
+    expect(line(emptyPantryStock(full), 'riso|g').toBuy).toBe(150)
+  })
+  it('spunte ed eliminazioni valgono solo per la loro settimana', () => {
+    const db = emptyShoppingList(withRice())
+    expect(lineOf(db, next)).toMatchObject({ hidden: false, toBuy: 150 })
+    const both = emptyShoppingList(db, next)
+    expect([lineOf(both, next).hidden, lineOf(both, currentWeekStart()).hidden]).toEqual([true, true])
+  })
+  it('la prossima settimana non conta ciò che in dispensa serve prima', () => {
+    let db = setPantryQuantity(withRice(), 'riso', 'g', 200)
+    expect(lineOf(db, next)).toMatchObject({ inPantry: 200, reserved: 150, toBuy: 100 })
+    db = setMealDone(db, 'a', 0, mealId(db), true)
+    expect(lineOf(db, next)).toMatchObject({ inPantry: 50, reserved: 0, toBuy: 100 })
+  })
+  it('spunte ed eliminazioni salvate da una versione precedente non nascondono ciò che manca', () => {
+    const at = new Date().toISOString()
+    const old = (c: object) => ({ ...withRice(), shopping: { ...withRice().shopping, checks: { 'riso|g': { key: 'riso|g', checked: false, updatedAt: at, ...c } } } })
+    expect(line(old({ hidden: true }), 'riso|g').toBuy).toBe(150)
+    expect(line(old({ checked: true }), 'riso|g').checked).toBe(false)
+    expect(line(setPantryQuantity(old({ checked: true }), 'riso', 'g', 150), 'riso|g').checked).toBe(true)
+  })
+})
+
 describe('pasto completato', () => {
   it('scala gli alimenti dalla dispensa e riaprendolo li rimette', () => {
     let db = checkLine(withRice(), line(withRice(), 'riso|g'), 500)
@@ -202,9 +268,11 @@ describe('pasto completato', () => {
     const b = setMealDone(base, 'a', 0, mealId(base), true)
     expect(stock(mergeDatabases(a, b), 'riso')).toBe(350)
   })
-  it('un pasto completato non influisce sulla lista della spesa', () => {
-    const db = checkLine(withRice(), line(withRice(), 'riso|g'), 500)
-    expect(line(setMealDone(db, 'a', 0, mealId(db), true), 'riso|g').total).toBe(150)
+  it('un pasto completato non chiede di ricomprare ciò che si è mangiato', () => {
+    const base = put(withRice(), 'a', 6, 'riso', 100, 'g')
+    let db = checkLine(base, line(base, 'riso|g'), 250)
+    db = setMealDone(db, 'a', 0, mealId(db), true)
+    expect(line(db, 'riso|g')).toMatchObject({ total: 100, inPantry: 100, toBuy: 0, checked: true })
   })
 })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildShoppingList, dayTotals, groupByCategory, isChecked, lineKey, shoppingProgress } from './shoppingListEngine'
 import { fixtureDb, put } from '../test-helpers'
-import { addExtra, resetShopping, toggleCheck, toggleExtra } from './dbOps'
+import { addExtra, checkLine, resetShopping, toggleCheck, toggleExtra } from './dbOps'
 
 function sample() {
   let db = fixtureDb()
@@ -104,7 +104,7 @@ describe('buildShoppingList — filtri', () => {
 describe('spunte, extra e progresso', () => {
   it('le spunte sopravvivono al cambio di filtri (chiave stabile)', () => {
     let db = sample()
-    db = toggleCheck(db, lineKey('riso', 'g'), true)
+    db = checkLine(db, byName(buildShoppingList(db), 'Riso basmati'), null)
     expect(byName(buildShoppingList(db), 'Riso basmati').checked).toBe(true)
     expect(byName(buildShoppingList(db, { excludedMemberIds: ['b'], excludedDays: [] }), 'Riso basmati').checked).toBe(true)
   })
@@ -120,7 +120,7 @@ describe('spunte, extra e progresso', () => {
   it('progresso = spuntati / (righe + extra)', () => {
     let db = sample()
     db = addExtra(db, 'Sale')
-    db = toggleCheck(db, lineKey('latte', 'ml'), true)
+    db = checkLine(db, byName(buildShoppingList(db), 'Latte'), null)
     const lines = buildShoppingList(db)
     expect(shoppingProgress(db, lines)).toEqual({ done: 1, total: 4, pct: 25 })
   })

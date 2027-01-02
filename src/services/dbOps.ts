@@ -1,6 +1,6 @@
 /** Operazioni pure (immutabili) sul database: ogni mutazione aggiorna `updatedAt` dei record toccati. */
 import type {
-  AppDatabase, PantryState, DayIndex, DayPlan, ExtraItem, FoodCatalogItem, FoodCategory, Meal, MealItem, MealTemplate, Member, WeeklyPlan,
+  AppDatabase, PantryState, DayIndex, DayPlan, ExtraItem, FoodCatalogItem, FoodCategory, Meal, MealItem, MealTemplate, Member, ShoppingCheck, ShoppingFilters, WeeklyPlan,
 } from '../types'
 import { DAY_INDEXES } from '../types'
 import { nowIso, uid } from '../lib/ids'
@@ -10,6 +10,7 @@ import { getActor } from '../lib/actor'
 import { mealKey, pantryStock, planConsumption, stockKey } from './pantry'
 import { allPlansOf, dayPlan, hasOverride, planRecord, planSettings, weekPlanKey } from './planning'
 import { currentWeekStart, dateOfDay, isIso, todayIso } from '../lib/weeks'
+import { buildShoppingList, checkKey, purchaseKeyOf } from './shoppingListEngine'
 import { withVariant, withoutVariant } from './variants'
 
 export const DEFAULT_MEALS = ['Colazione', 'Spuntino mattina', 'Pranzo', 'Merenda', 'Cena']
@@ -498,50 +499,76 @@ export function toggleCheck(db: AppDatabase, key: string, checked: boolean, by?:
   return touch({ ...db, shopping: { ...db.shopping, checks: { ...db.shopping.checks, [key]: { key, checked, by: by ?? getActor(), updatedAt: at } } } }, at)
 }
 
-/** Spunta una riga della spesa: con `quantity` (unità base della riga) il preso entra anche in dispensa. */
-export function checkLine(db: AppDatabase, line: { key: string; foodId: string; unit: string }, quantity: number | null): AppDatabase {
-  const at = nowIso()
-  const next = toggleCheck(db, line.key, true)
-  if (quantity === null || !(quantity > 0)) return next
-  const key = `${line.key}|${db.shopping.resetAt}`
-  const purchase = { key, foodId: line.foodId, unit: line.unit, quantity, by: getActor(), updatedAt: at }
-  return { ...next, pantry: { ...next.pantry, purchases: { ...next.pantry.purchases, [key]: purchase } } }
+type LineRef = { key: string; foodId: string; unit: string; toBuy?: number }
+
+const putCheck = (db: AppDatabase, lineKey: string, weekStart: string, value: Pick<ShoppingCheck, 'checked' | 'hidden' | 'gap' | 'purchase'>): AppDatabase => {
+  const at = nowIso(), key = checkKey(lineKey, weekStart)
+  return touch({ ...db, shopping: { ...db.shopping, checks: { ...db.shopping.checks, [key]: { key, ...value, by: getActor(), updatedAt: at } } } }, at)
 }
 
-/** Elimina una riga dalla lista (swipe): sparisce per questa spesa e l'eventuale acquisto esce dalla dispensa. */
-export function hideLine(db: AppDatabase, lineKey: string): AppDatabase {
-  const next = uncheckLine(db, lineKey)
+const putPurchase = (db: AppDatabase, key: string, line: LineRef, quantity: number): AppDatabase => {
   const at = nowIso()
-  return touch({ ...next, shopping: { ...next.shopping, checks: { ...next.shopping.checks, [lineKey]: { key: lineKey, checked: false, hidden: true, by: getActor(), updatedAt: at } } } }, at)
+  return touch({ ...db, pantry: { ...db.pantry, purchases: { ...db.pantry.purchases, [key]: { key, foodId: line.foodId, unit: line.unit, quantity, by: getActor(), updatedAt: at } } } }, at)
+}
+
+const dropPurchase = (db: AppDatabase, key: string | undefined): AppDatabase => {
+  const p = key ? db.pantry.purchases[key] : undefined
+  if (!p || p.deleted) return db
+  const at = nowIso()
+  return touch({ ...db, pantry: { ...db.pantry, purchases: { ...db.pantry.purchases, [p.key]: { ...p, deleted: true, by: getActor(), updatedAt: at } } } }, at)
+}
+
+/** Chiave libera per un nuovo acquisto: se la riga era già stata presa in questa spesa, il nuovo si somma. Due dispositivi che spuntano la stessa riga scelgono la stessa. */
+const freePurchaseKey = (db: AppDatabase, lineKey: string): string => {
+  const base = `${lineKey}|${db.shopping.resetAt}`
+  const live = (k: string) => !!db.pantry.purchases[k] && !db.pantry.purchases[k].deleted
+  let key = base
+  for (let n = 2; live(key); n++) key = `${base}|${n}`
+  return key
+}
+
+const missingNow = (db: AppDatabase, lineKey: string, weekStart: string, filters?: ShoppingFilters): number =>
+  buildShoppingList(db, filters, true, weekStart).find((l) => l.key === lineKey)?.toBuy ?? 0
+
+/**
+ * Spunta una riga della spesa: con `quantity` (unità base della riga) il preso entra anche in dispensa, e se non basta la riga resta
+ * da comprare per ciò che manca. Senza quantità la riga conta come presa così com'è.
+ */
+export function checkLine(db: AppDatabase, line: LineRef, quantity: number | null, weekStart: string = currentWeekStart()): AppDatabase {
+  if (quantity === null || !(quantity > 0)) return putCheck(db, line.key, weekStart, { checked: true, gap: line.toBuy })
+  const purchase = freePurchaseKey(db, line.key)
+  return putPurchase(putCheck(db, line.key, weekStart, { checked: true, purchase }), purchase, line, quantity)
+}
+
+/** Elimina una riga dalla lista (swipe): sparisce per questa spesa e, se era spuntata, l'acquisto esce dalla dispensa. Torna se poi ne manca di più. */
+export function hideLine(db: AppDatabase, lineKey: string, weekStart: string = currentWeekStart(), filters?: ShoppingFilters): AppDatabase {
+  const checked = buildShoppingList(db, filters, true, weekStart).find((l) => l.key === lineKey)?.checked
+  const next = checked ? uncheckLine(db, lineKey, weekStart) : db
+  return putCheck(next, lineKey, weekStart, { checked: false, hidden: true, gap: missingNow(next, lineKey, weekStart, filters) })
 }
 
 /** Riporta in lista le righe eliminate. */
-export function restoreLines(db: AppDatabase, lineKeys: string[]): AppDatabase {
-  return lineKeys.reduce((d, k) => toggleCheck(d, k, false), db)
+export function restoreLines(db: AppDatabase, lineKeys: string[], weekStart: string = currentWeekStart()): AppDatabase {
+  return lineKeys.reduce((d, k) => putCheck(d, k, weekStart, { checked: false }), db)
 }
 
 /** Cambia la quantità presa di una riga già spuntata (la dispensa si aggiorna di conseguenza). */
-export function setPurchaseQuantity(db: AppDatabase, line: { key: string; foodId: string; unit: string }, quantity: number): AppDatabase {
-  const at = nowIso()
-  const key = `${line.key}|${db.shopping.resetAt}`
-  const cur = db.pantry.purchases[key]
+export function setPurchaseQuantity(db: AppDatabase, line: LineRef, quantity: number, weekStart: string = currentWeekStart(), filters?: ShoppingFilters): AppDatabase {
+  const key = purchaseKeyOf(db, line.key, weekStart)
+  const cur = key ? db.pantry.purchases[key] : undefined
   if (!(quantity > 0)) {
     if (!cur || cur.deleted) return db
-    return touch({ ...db, pantry: { ...db.pantry, purchases: { ...db.pantry.purchases, [key]: { ...cur, deleted: true, by: getActor(), updatedAt: at } } } }, at)
+    const next = dropPurchase(db, key)
+    return putCheck(next, line.key, weekStart, { checked: true, purchase: key, gap: missingNow(next, line.key, weekStart, filters) })
   }
   if (cur && !cur.deleted && cur.quantity === quantity) return db
-  const purchase = { key, foodId: line.foodId, unit: line.unit, quantity, by: getActor(), updatedAt: at }
-  return touch({ ...db, pantry: { ...db.pantry, purchases: { ...db.pantry.purchases, [key]: purchase } } }, at)
+  const purchase = key ?? freePurchaseKey(db, line.key)
+  return putPurchase(putCheck(db, line.key, weekStart, { checked: true, purchase }), purchase, line, quantity)
 }
 
 /** Toglie la spunta: l'acquisto corrispondente esce dalla dispensa. */
-export function uncheckLine(db: AppDatabase, lineKey: string): AppDatabase {
-  const at = nowIso()
-  const key = `${lineKey}|${db.shopping.resetAt}`
-  const next = toggleCheck(db, lineKey, false)
-  const p = next.pantry.purchases[key]
-  if (!p || p.deleted) return next
-  return { ...next, pantry: { ...next.pantry, purchases: { ...next.pantry.purchases, [key]: { ...p, deleted: true, by: getActor(), updatedAt: at } } } }
+export function uncheckLine(db: AppDatabase, lineKey: string, weekStart: string = currentWeekStart()): AppDatabase {
+  return putCheck(dropPurchase(db, purchaseKeyOf(db, lineKey, weekStart)), lineKey, weekStart, { checked: false })
 }
 
 /** Porta la giacenza di `foodId` (unità base `unit`) a `target` con una correzione manuale. */
@@ -564,9 +591,8 @@ export function emptyPantryStock(db: AppDatabase): AppDatabase {
   if (!full.length) return db
   const at = nowIso(), by = getActor()
   const keys = new Set(full)
-  const current = `|${db.shopping.resetAt}`
   const purchases = Object.fromEntries(Object.entries(db.pantry.purchases).map(([k, p]) =>
-    [k, !p.deleted && k.endsWith(current) && keys.has(stockKey(p.foodId, p.unit)) ? { ...p, deleted: true, by, updatedAt: at } : p]))
+    [k, !p.deleted && k.includes(`|${db.shopping.resetAt}`) && keys.has(stockKey(p.foodId, p.unit)) ? { ...p, deleted: true, by, updatedAt: at } : p]))
   const next = { ...db, pantry: { ...db.pantry, purchases } }
   const rest = pantryStock(next)
   const adjustments = { ...db.pantry.adjustments }
@@ -638,19 +664,21 @@ export function resetShopping(db: AppDatabase): AppDatabase {
 }
 
 /**
- * «Svuota lista»: toglie dalla lista le righe `lineKeys` (si riportano con «Ripristina»), quelle già eliminate e tutti gli extra.
- * Chiude anche la spesa in corso, come «Nuova spesa»: ciò che è già stato preso resta in dispensa.
+ * «Svuota lista»: toglie dalla lista tutte le righe di quella settimana (si riportano con «Ripristina», e tornano da sole se piano o
+ * dispensa cambiano e ne manca di più) e tutti gli extra. Chiude anche la spesa in corso, come «Nuova spesa»: ciò che è già stato
+ * preso resta in dispensa. Le righe già eliminate in altre settimane restano eliminate.
  */
-export function emptyShoppingList(db: AppDatabase, lineKeys: string[]): AppDatabase {
+export function emptyShoppingList(db: AppDatabase, weekStart: string = currentWeekStart()): AppDatabase {
   const at = nowIso(), by = getActor()
-  const gone = Object.values(db.shopping.checks).filter((c) => c.hidden && !c.deleted && c.updatedAt >= db.shopping.resetAt).map((c) => c.key)
+  const checks: AppDatabase['shopping']['checks'] = {}
+  for (const c of Object.values(db.shopping.checks)) if (c.hidden && !c.deleted && c.updatedAt >= db.shopping.resetAt) checks[c.key] = { ...c, updatedAt: at }
+  for (const l of buildShoppingList(db, undefined, true, weekStart)) {
+    const key = checkKey(l.key, weekStart)
+    checks[key] = { key, checked: false, hidden: true, gap: l.toBuy, by, updatedAt: at }
+  }
   return touch({
     ...db,
-    shopping: {
-      checks: Object.fromEntries([...new Set([...lineKeys, ...gone])].map((key) => [key, { key, checked: false, hidden: true, by, updatedAt: at }])),
-      resetAt: at,
-      extras: db.shopping.extras.map((e) => (e.deleted ? e : { ...e, deleted: true, updatedAt: at })),
-    },
+    shopping: { checks, resetAt: at, extras: db.shopping.extras.map((e) => (e.deleted ? e : { ...e, deleted: true, updatedAt: at })) },
   }, at)
 }
 

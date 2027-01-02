@@ -46,7 +46,7 @@ export function diffNotifications(prev: AppDatabase, next: AppDatabase, me: stri
   // ----- articoli spuntati (raggruppati per autore)
   const done = new Map<string, string[]>() // autore → nomi
   for (const c of Object.values(next.shopping.checks)) {
-    if (c.deleted || !c.by || c.by === me || !isChecked(next, c.key) || isChecked(prev, c.key)) continue
+    if (c.deleted || !c.by || c.by === me || !isChecked(next, c.key) || (isChecked(prev, c.key) && prev.shopping.checks[c.key].purchase === c.purchase)) continue
     done.set(c.by, [...(done.get(c.by) ?? []), foodName(c.key)])
   }
   const prevExtraChecked = new Map(prev.shopping.extras.map((e) => [e.id, extraChecked(prev, e)]))
