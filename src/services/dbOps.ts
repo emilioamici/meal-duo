@@ -555,6 +555,32 @@ export function setPantryQuantity(db: AppDatabase, foodId: string, unit: string,
 }
 
 /**
+ * «Svuota dispensa»: porta a zero tutto ciò che c'è in casa. Gli acquisti della spesa in corso si annullano (così togliere dopo la
+ * spunta in lista non li sottrae due volte), il resto si azzera con una correzione; i pasti completati non si toccano (servono allo storico).
+ * L'id della correzione dipende dallo stato di partenza: se due dispositivi svuotano la stessa dispensa, nel merge conta una volta sola.
+ */
+export function emptyPantryStock(db: AppDatabase): AppDatabase {
+  const full = [...pantryStock(db)].filter(([, q]) => q > 1e-9).map(([k]) => k)
+  if (!full.length) return db
+  const at = nowIso(), by = getActor()
+  const keys = new Set(full)
+  const current = `|${db.shopping.resetAt}`
+  const purchases = Object.fromEntries(Object.entries(db.pantry.purchases).map(([k, p]) =>
+    [k, !p.deleted && k.endsWith(current) && keys.has(stockKey(p.foodId, p.unit)) ? { ...p, deleted: true, by, updatedAt: at } : p]))
+  const next = { ...db, pantry: { ...db.pantry, purchases } }
+  const rest = pantryStock(next)
+  const adjustments = { ...db.pantry.adjustments }
+  for (const k of full) {
+    const q = rest.get(k) ?? 0
+    if (Math.abs(q) < 1e-9) continue
+    const [foodId, unit] = k.split('|')
+    const id = `empty|${k}|${db.lastUpdated}`
+    adjustments[id] = { id, foodId, unit, quantity: -q, by, updatedAt: at }
+  }
+  return touch({ ...next, pantry: { ...next.pantry, adjustments } }, at)
+}
+
+/**
  * Completa (o riapre) un pasto di quella data: completandolo si scalano dalla dispensa gli alimenti, riaprendolo si rimettono.
  * Si possono segnare anche i giorni passati (è così che si recupera lo storico), mai quelli futuri. Al completamento si
  * conservano nome e alimenti previsti: lo storico non dipende da come sarà il piano in futuro.
@@ -607,6 +633,23 @@ export function resetShopping(db: AppDatabase): AppDatabase {
       checks: {},
       resetAt: at,
       extras: db.shopping.extras.map((e) => (!e.deleted && e.checked ? { ...e, deleted: true, updatedAt: at } : e)),
+    },
+  }, at)
+}
+
+/**
+ * «Svuota lista»: toglie dalla lista le righe `lineKeys` (si riportano con «Ripristina»), quelle già eliminate e tutti gli extra.
+ * Chiude anche la spesa in corso, come «Nuova spesa»: ciò che è già stato preso resta in dispensa.
+ */
+export function emptyShoppingList(db: AppDatabase, lineKeys: string[]): AppDatabase {
+  const at = nowIso(), by = getActor()
+  const gone = Object.values(db.shopping.checks).filter((c) => c.hidden && !c.deleted && c.updatedAt >= db.shopping.resetAt).map((c) => c.key)
+  return touch({
+    ...db,
+    shopping: {
+      checks: Object.fromEntries([...new Set([...lineKeys, ...gone])].map((key) => [key, { key, checked: false, hidden: true, by, updatedAt: at }])),
+      resetAt: at,
+      extras: db.shopping.extras.map((e) => (e.deleted ? e : { ...e, deleted: true, updatedAt: at })),
     },
   }, at)
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fixtureDb, put } from '../test-helpers'
-import { checkLine, hideLine, mergeFoods, removeVariant, resetShopping, restoreLines, setMealDone, setPantryQuantity, setPurchaseQuantity, setVariant, uncheckLine } from './dbOps'
+import { addExtra, checkLine, emptyPantryStock, emptyShoppingList, hideLine, mergeFoods, removeVariant, resetShopping, restoreLines, setMealDone, setPantryQuantity, setPurchaseQuantity, setVariant, uncheckLine } from './dbOps'
 import { pantryList, pantryStock } from './pantry'
 import { currentWeekStart, dateOfDay, weekStartOf } from '../lib/weeks'
 import { variantQuantities, variantsOf } from './variants'
@@ -91,6 +91,38 @@ describe('lista: elimina con lo swipe e quantità modificabile', () => {
     let db = checkLine(withRice(), line(withRice(), 'riso|g'), 500)
     db = hideLine(db, 'riso|g')
     expect(stock(db, 'riso')).toBe(0)
+  })
+  it('«Svuota lista» toglie righe ed extra, lascia in dispensa ciò che è già preso e si può ripristinare', () => {
+    let db = checkLine(addExtra(withRice(), 'Carta forno'), line(withRice(), 'riso|g'), 500)
+    db = emptyShoppingList(db, ['riso|g'])
+    expect([buildShoppingList(db), db.shopping.extras.filter((e) => !e.deleted), stock(db, 'riso')]).toEqual([[], [], 500])
+    db = restoreLines(db, ['riso|g'])
+    expect(line(db, 'riso|g')).toMatchObject({ checked: false, inPantry: 500 })
+    // una nuova spunta si somma a quanto c'è, non lo sostituisce
+    expect(stock(checkLine(db, line(db, 'riso|g'), 100), 'riso')).toBe(600)
+  })
+  it('«Svuota lista» non fa ricomparire le righe già eliminate', () => {
+    expect(buildShoppingList(emptyShoppingList(hideLine(withRice(), 'riso|g'), []))).toEqual([])
+  })
+  it('«Svuota dispensa» azzera tutto, anche acquisti vecchi e correzioni; togliere dopo la spunta non va sotto zero', () => {
+    let db = resetShopping(checkLine(withRice(), line(withRice(), 'riso|g'), 500))
+    db = setPantryQuantity(checkLine(db, line(db, 'riso|g'), 200), 'pollo', 'g', 300)
+    db = setMealDone(db, 'a', 0, mealId(db), true)
+    const done = db.pantry.meals
+    db = emptyPantryStock(db)
+    expect(pantryList(db)).toEqual([])
+    expect(db.pantry.meals).toBe(done)
+    expect(emptyPantryStock(db)).toBe(db)
+    db = uncheckLine(db, 'riso|g')
+    expect(pantryStock(db).get('riso|g')).toBe(0)
+    expect(stock(checkLine(db, line(db, 'riso|g'), 400), 'riso')).toBe(400)
+  })
+  it('due dispositivi che svuotano la stessa dispensa: conta una volta sola', async () => {
+    const base = setPantryQuantity(withRice(), 'riso', 'g', 300)
+    const a = emptyPantryStock(base)
+    await sleep()
+    const m = mergeDatabases(a, emptyPantryStock(base))
+    expect(pantryStock(m).get('riso|g')).toBe(0)
   })
   it('«Nuova spesa» riporta le righe eliminate', () => {
     const db = resetShopping(hideLine(withRice(), 'riso|g'))
